@@ -42,3 +42,15 @@ function pilotList_(id){
  const ss=db_();
  return pilotRoute_({recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',9),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)},id);
 }
+
+/** Institution editor only. Read-only readiness check; never output names, addresses, or codes. */
+function auditPilotReadiness_(){
+ adminIdentity_();const p=P(),id=p.getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');
+ const ss=SpreadsheetApp.openById(id),d={recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',9),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)};
+ const errors=[],counts=[];let r,t,a;
+ try{r=pilotRecords_(d.recipients,'recipients');t=pilotRecords_(d.teams,'teams');a=pilotRecords_(d.assignments,'assignments');}catch(_){Logger.log('SCHEMA_ERROR: header, duplicate ID or demo row');return 'SCHEMA_ERROR';}
+ if(r.length!==35)errors.push('RECIPIENT_COUNT_CHANGED');if(t.length!==5)errors.push('TEAM_COUNT_CHANGED');if(a.length!==35)errors.push('ASSIGNMENT_COUNT_CHANGED');
+ for(let i=1;i<=5;i++){const team='TEAM-'+String(i).padStart(2,'0');try{const out=pilotRoute_(d,team);counts.push({team:team,count:out.rows.length});if(out.rows.length!==7)errors.push(team+': COUNT_CHANGED');}catch(_){errors.push(team+': SCHEMA_OR_ACCESS_ERROR');}}
+ const assigned=new Set(a.map(x=>pilotClean_(x[2])));if(assigned.size!==r.length||r.some(x=>!assigned.has(pilotClean_(x[0]))))errors.push('RECIPIENT_COVERAGE');
+ const result={recipients:r.length,teams:t.length,assignments:a.length,counts:counts,errors:errors,ready:errors.length===0};Logger.log(JSON.stringify(result));return JSON.stringify(result);
+}
