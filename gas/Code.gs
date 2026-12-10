@@ -17,7 +17,7 @@ function db_(){if(P().getProperty('MODE')!=='POC_ONLY'||String(P().getProperty('
 function records_(name){const s=sheet_(db_(),name);const v=s.getDataRange().getDisplayValues();if(!v.length||SHEET_HEADERS[name].some((h,i)=>v[0][i]!==h))throw Error('NOT_CONFIGURED');return v.slice(1).filter(r=>r[0]).map(r=>Object.fromEntries(HEADERS[name].map((k,i)=>[k,decodeCell_(name,k,r[i]||'')])));}
 function json_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
 function locked_(fn){const l=LockService.getScriptLock();if(!l.tryLock(8000))throw Error('BUSY_RETRY');try{return fn();}finally{l.releaseLock();}}
-function doGet(e){if(e&&e.parameter&&e.parameter.view==='admin'){try{adminIdentity_();db_();return HtmlService.createHtmlOutputFromFile('Admin').setTitle('세교 맛-잇다 기관 관리자');}catch(_){return HtmlService.createHtmlOutput('<p>기관 관리자 접근이 확인되지 않았습니다.</p>');}}return json_({ok:false,error:'POST_REQUIRED'});}
+function doGet(e){if(e&&e.parameter&&e.parameter.view==='admin'){try{adminIdentity_();if(P().getProperty('MODE')==='INSTITUTION_ADMIN')institutionDb_();else db_();return HtmlService.createHtmlOutputFromFile('Admin').setTitle('세교 맛-잇다 기관 관리자');}catch(_){return HtmlService.createHtmlOutput('<p>기관 관리자 접근이 확인되지 않았습니다.</p>');}}return json_({ok:false,error:'POST_REQUIRED'});}
 function doPost(e){try{const raw=e&&e.postData&&e.postData.contents;if(!raw||raw.length>5000)throw Error('INVALID_REQUEST');const q=JSON.parse(raw);if(!q||typeof q.action!=='string')throw Error('INVALID_REQUEST');db_();return json_({ok:true,data:locked_(()=>dispatch_(q))});}catch(e){const allowed=['NOT_CONFIGURED','INVALID_REQUEST','AUTH_REQUIRED','AUTH_FAILED','LOCKED','FORBIDDEN','CONFLICT','BUSY_RETRY','INVALID_RESULT','REQUEST_CONFLICT'];return json_({ok:false,error:allowed.includes(e.message)?e.message:'SERVER_ERROR'});}}
 function active_(v){return ['이용 중','활동 중','운영 중'].includes(String(v).trim());}
 function session_(token){if(typeof token!=='string'||!/^([a-f0-9]{64})$/.test(token))throw Error('AUTH_REQUIRED');const k='session:'+digest_(token);const s=JSON.parse(P().getProperty(k)||'null');if(!s||s.exp<=now_()||!Number.isFinite(s.last)||now_()-s.last>=15*60*1000||!records_('VOLUNTEERS').some(v=>v.volunteer_id===s.id&&active_(v.active)&&v.code_hash===s.credential)){P().deleteProperty(k);throw Error('AUTH_REQUIRED');}s.last=now_();P().setProperty(k,JSON.stringify(s));return {id:s.id,key:k};}
@@ -65,5 +65,38 @@ function adminSnapshot(year,month){
  const ss=db_(),r=records_('RECIPIENTS'),v=records_('VOLUNTEERS'),logs=records_('DELIVERY_LOG');if(!r.every(fakeRecipient_))throw Error('FORBIDDEN');const prefix=year+'-'+String(month).padStart(2,'0');
  const l=logs.filter(x=>x.service_date.startsWith(prefix)),d=l.filter(x=>x.result.startsWith('DELIVERED_'));
  return {year,month,activeRecipients:r.filter(x=>active_(x.active)).length,activeVolunteers:v.filter(x=>active_(x.active)).length,processed:l.length,delivered:d.length,people:new Set(d.map(x=>x.recipient_id)).size,quantity:d.reduce((n,x)=>n+Number(x.quantity||0),0),volunteers:new Set(l.map(x=>x.volunteer_id)).size,followup:l.filter(x=>['FOLLOW_UP','URGENT'].includes(x.wellness)).length,trend:Array.from({length:12},(_,i)=>logs.filter(x=>x.service_date.startsWith(year+'-'+String(i+1).padStart(2,'0'))&&x.result.startsWith('DELIVERED_')).length),sheetUrl:ss.getUrl()};
+ });
+}
+
+
+// Institution-only read mode. Public POST/volunteer routes remain POC_ONLY.
+function institutionDb_(){
+ adminIdentity_();
+ if(P().getProperty('MODE')!=='INSTITUTION_ADMIN'||!P().getProperty('SPREADSHEET_ID'))throw Error('NOT_CONFIGURED');
+ return SpreadsheetApp.openById(P().getProperty('SPREADSHEET_ID'));
+}
+function institutionRows_(ss,key,extra){
+ const headers=SHEET_HEADERS[key].concat(extra||[]);
+ const v=sheet_(ss,key).getDataRange().getDisplayValues();
+ if(!v.length||headers.some((h,i)=>v[0][i]!==h))throw Error('NOT_CONFIGURED');
+ return v.slice(1).filter(r=>r[0]);
+}
+function adminDashboardData(year,month){
+ adminIdentity_();
+ if(!Number.isInteger(year)||year<2020||year>2100||!Number.isInteger(month)||month<1||month>12)throw Error('INVALID_REQUEST');
+ if(P().getProperty('MODE')==='POC_ONLY')return Object.assign({mode:'POC_ONLY'},adminSnapshot(year,month));
+ return locked_(()=>{
+  const ss=institutionDb_();
+  const r=institutionRows_(ss,'RECIPIENTS',['행정동','배달팀','검수사항','원본 연번','향후 종결 안내','원본 배달 유의사항']);
+  const t=institutionRows_(ss,'VOLUNTEERS',['구분','접속코드 발급 상태']);
+  const a=institutionRows_(ss,'ASSIGNMENTS',['확정 상태','배달팀(원본)']);
+  const s=institutionRows_(ss,'SCHEDULE',[]);
+  const l=institutionRows_(ss,'DELIVERY_LOG',[]);
+  const unique=rows=>new Set(rows.map(x=>x[0])).size===rows.length;
+  if(![r,t,a,s,l].every(unique)||r.some(x=>/^R-DEMO-/.test(x[0]))||t.some(x=>/^V-DEMO-/.test(x[0]))||a.some(x=>/^D-DEMO-/.test(x[0]))||s.some(x=>/^S-DEMO-/.test(x[0]))||l.some(x=>/^D-DEMO-/.test(x[1])||/^R-DEMO-/.test(x[7])))throw Error('NOT_CONFIGURED');
+  const rid=new Set(r.map(x=>x[0])),tid=new Set(t.map(x=>x[0])),sid=new Set(s.map(x=>x[0]));
+  const invalid=a.filter(x=>!rid.has(x[2])||(x[1]&&!sid.has(x[1]))||(x[3]&&!tid.has(x[3]))||(x[7]==='확정'&&(!x[1]||!x[3]||!Number.isInteger(Number(x[4]))||Number(x[4])<1||!Number.isInteger(Number(x[5]))||Number(x[5])<1))).length;
+  const prefix=year+'-'+String(month).padStart(2,'0'),period=l.filter(x=>String(x[8]).startsWith(prefix)),done=period.filter(x=>String(x[4]).startsWith('전달완료'));
+  return {mode:'INSTITUTION_ADMIN',year,month,activeRecipients:r.filter(x=>x[6]==='이용 중').length,activeVolunteers:t.filter(x=>x[3]==='활동 중').length,registeredTeams:t.length,pendingTeams:t.filter(x=>x[3]==='활동 확인 필요').length,pendingAssignments:a.filter(x=>x[7]==='미확정').length,confirmedAssignments:a.filter(x=>x[7]==='확정').length,invalidAssignments:invalid,endingRecipients:r.filter(x=>x[15]).length,processed:period.length,delivered:done.length,people:new Set(done.map(x=>x[7])).size,quantity:done.reduce((n,x)=>n+(Number(x[9])||0),0),volunteers:new Set(period.map(x=>x[2])).size,followup:period.filter(x=>['담당자 확인 필요','긴급상황'].includes(x[5])).length,trend:Array.from({length:12},(_,i)=>l.filter(x=>String(x[8]).startsWith(year+'-'+String(i+1).padStart(2,'0'))&&String(x[4]).startsWith('전달완료')).length),recipients:r.map(x=>[x[0],x[1],x[11]||'',x[6]||'',x[12]||'',x[15]||'']),teams:t.map(x=>[x[0],x[1],x[7]||'',x[3]||'',x[8]||'']),schedules:s.filter(x=>String(x[1]).startsWith(prefix)).map(x=>[x[0],x[1],x[2],x[3],x[4]]),sheetUrl:ss.getUrl()};
  });
 }
