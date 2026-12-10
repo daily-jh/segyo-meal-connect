@@ -9,3 +9,16 @@ test('Apps Script pilotRoute_ matches Node pilotRoute for every team',()=>{const
 test('Apps Script pilotRoute_ isolates teams and hides notes',()=>{const c=ctx(),d=data(),a=plain(c.pilotRoute_(d,'TEAM-01'));assert.equal(a.rows.length,1);assert.equal(a.rows[0].name,'합성1');assert.equal(a.rows[0].quantity,null);assert.ok(!JSON.stringify(a).includes('private note'));assert.ok(!JSON.stringify(a).includes('합성2'));assert.throws(()=>c.pilotRoute_(d,'TEAM-09'),/FORBIDDEN/);});
 test('Apps Script pilotRoute_ rejects schema drift, duplicates and demo rows',()=>{const c=ctx();let d=data();d.recipients[0][2]='주소';assert.throws(()=>c.pilotRoute_(d,'TEAM-01'),/SCHEMA_ERROR/);d=data();d.assignments.push(['A-9','S','R-2026-001','TEAM-02','5','','1','확정','B팀']);assert.throws(()=>c.pilotRoute_(d,'TEAM-01'),/SCHEMA_ERROR/);d=data();d.recipients[1][0]='R-DEMO-001';assert.throws(()=>c.pilotRoute_(d,'TEAM-01'),/SCHEMA_ERROR/);d=data();d.teams[1][3]='활동 중지';assert.throws(()=>c.pilotRoute_(d,'TEAM-01'),/FORBIDDEN/);});
 test('pilotList_ stays off until the institution enables it',()=>{const c=ctx();assert.throws(()=>c.pilotList_('TEAM-01'),/NOT_CONFIGURED/);});
+import {execFileSync} from 'node:child_process';
+test('single-paste Apps Script bundle is up to date and valid',()=>{execFileSync('node',['tools/build-gas-bundle.mjs','--check']);const b=fs.readFileSync('gas/dist/Bundle.gs','utf8');for(const f of ['setupPilot_','issueAllPilotCodes_','auditPilotReadiness_','pilotRoute_','function login_'])assert.ok(b.includes(f));assert.ok(!/AKfycb|private_key/.test(b));});
+test('setupPilot_ enables read-only pilot only for institution accounts and never production',()=>{
+ const props=new Map([['PRODUCTION_ENABLED','YES']]);const store={getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,String(v)),setProperties:o=>Object.entries(o).forEach(([k,v])=>props.set(k,v)),deleteProperty:k=>props.delete(k),getProperties:()=>Object.fromEntries(props)};
+ let email='someone@gmail.com';
+ const c=vm.createContext({PropertiesService:{getScriptProperties:()=>store},Session:{getActiveUser:()=>({getEmail:()=>email}),getEffectiveUser:()=>({getEmail:()=>email})},Utilities:{getUuid:()=>crypto.randomUUID()},SpreadsheetApp:{getActiveSpreadsheet:()=>({getId:()=>'synthetic-sheet-id'})},Logger:{log(){}}});
+ vm.runInContext(fs.readFileSync('gas/dist/Bundle.gs','utf8'),c);c.auditPilotReadiness_=()=>'AUDIT';
+ assert.throws(()=>c.setupPilot_(),/FORBIDDEN/);assert.equal(props.has('PILOT_ENABLED'),false);
+ email='Admin@osgwc.or.kr';assert.equal(c.setupPilot_(),'AUDIT');
+ assert.equal(props.get('MODE'),'INSTITUTION_TEAM');assert.equal(props.get('PILOT_ENABLED'),'YES');assert.equal(props.get('SPREADSHEET_ID'),'synthetic-sheet-id');assert.ok(props.get('PEPPER').length>=100);assert.equal(props.get('ADMIN_EMAILS'),'admin@osgwc.or.kr');assert.equal(props.has('PRODUCTION_ENABLED'),false);
+ const pepper=props.get('PEPPER');c.setupPilot_();assert.equal(props.get('PEPPER'),pepper);
+ const seen=[];c.issueTeamCode_=()=>seen.push(props.get('ISSUE_TEAM_ID'));c.issueAllPilotCodes_();assert.deepEqual(seen,['TEAM-01','TEAM-02','TEAM-03','TEAM-04','TEAM-05']);
+});
