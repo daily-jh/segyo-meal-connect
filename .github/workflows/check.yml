@@ -10,5 +10,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check maps.js && node --check admin.js && node --check app.js && node --check config.js && node --check < gas/Code.gs
+      - run: node --check brand.js && node --check maps.js && node --check admin.js && node --check app.js && node --check config.js && node --check < gas/Code.gs
       - run: node --test tests/*.test.cjs
