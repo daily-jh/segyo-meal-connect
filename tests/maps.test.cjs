@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),m=require('../maps.js');
+test('public landmark only in preview',()=>{const p=m.previewLinks();assert.equal(p.keyword,'오산시청');assert.ok(p.naver.startsWith('https://map.naver.com/'));assert.ok(p.kakao.startsWith('https://map.kakao.com/'));assert.equal(p.tmap,'tmap://');});
+test('default deny map address',()=>{assert.equal(m.approvedLinks({address:'가상로 100',map_allowed:true},false),null);assert.equal(m.approvedLinks({address:'가상로 100'},true),null);});
+test('sensitive details excluded',()=>{const r={address:'예시로 100',detail:'101동 999호',name:'개인성명',phone:'010-0000-0000',map_allowed:true};const a=m.approvedLinks(r,true);assert.equal(a.keyword,r.address);assert.ok(!JSON.stringify(a).includes('999'));assert.ok(!JSON.stringify(a).includes('010-'));assert.equal(m.buildingOnly('예시로 100 101동 999호'),'');assert.equal(m.buildingOnly('예시로 100, 999호'),'');});

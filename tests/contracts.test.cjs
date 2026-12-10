@@ -14,3 +14,5 @@ test('Korean sheet schema matches internal schema widths',()=>assert.equal(vm.ru
 test('Korean result codes round trip',()=>assert.equal(vm.runInContext('RESULTS.every(k=>decode_(RESULT_KO,RESULT_KO[k])===k)&&WELL.every(k=>decode_(WELL_KO,WELL_KO[k])===k)',ctx),true));
 test('Korean active status is fail closed',()=>{assert.equal(ctx.active_('이용 중'),true);assert.equal(ctx.active_('활동 중'),true);assert.equal(ctx.active_('운영 중'),true);assert.equal(ctx.active_('이용 중지'),false);});
 test('PoC rejects real-looking recipient records',()=>{const r={recipient_id:'R-DEMO-01',name:'가상대상자 가',address:'가상로 100',detail:'가상아파트 1동 1호',phone:'시연번호 없음',contact_alternative:''};assert.equal(ctx.fakeRecipient_(r),true);assert.equal(ctx.fakeRecipient_({...r,phone:'010-1234-5678'}),false);assert.equal(ctx.fakeRecipient_({...r,name:'실제이름'}),false);});
+
+test('session enforces idle and credential revocation',()=>{const s=fs.readFileSync('gas/Code.gs','utf8');assert.match(s,/now_\(\)-s.last>=15\*60\*1000/);assert.match(s,/v.code_hash===s.credential/);assert.match(s,/map_allowed:false/);});
