@@ -10,7 +10,7 @@ function db_(){if(P().getProperty('MODE')!=='POC_ONLY'||!P().getProperty('PEPPER
 function records_(name){const s=db_().getSheetByName(name);const v=s.getDataRange().getDisplayValues();return v.slice(1).filter(r=>r[0]).map(r=>Object.fromEntries(HEADERS[name].map((k,i)=>[k,r[i]||''])));}
 function json_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
 function locked_(fn){const l=LockService.getScriptLock();if(!l.tryLock(8000))throw Error('BUSY_RETRY');try{return fn();}finally{l.releaseLock();}}
-function doGet(){return json_({ok:false,error:'POST_REQUIRED'});}
+function doGet(e){if(e&&e.parameter&&e.parameter.view==='admin'){try{adminIdentity_();db_();return HtmlService.createHtmlOutputFromFile('Admin').setTitle('세교 맛-잇다 기관 관리자');}catch(_){return HtmlService.createHtmlOutput('<p>기관 관리자 접근이 확인되지 않았습니다.</p>');}}return json_({ok:false,error:'POST_REQUIRED'});}
 function doPost(e){try{const raw=e&&e.postData&&e.postData.contents;if(!raw||raw.length>5000)throw Error('INVALID_REQUEST');const q=JSON.parse(raw);if(!q||typeof q.action!=='string')throw Error('INVALID_REQUEST');db_();return json_({ok:true,data:locked_(()=>dispatch_(q))});}catch(e){const allowed=['NOT_CONFIGURED','INVALID_REQUEST','AUTH_REQUIRED','AUTH_FAILED','LOCKED','FORBIDDEN','CONFLICT','BUSY_RETRY','INVALID_RESULT','REQUEST_CONFLICT'];return json_({ok:false,error:allowed.includes(e.message)?e.message:'SERVER_ERROR'});}}
 function active_(v){return String(v).toUpperCase()==='TRUE';}
 function session_(token){if(typeof token!=='string'||!/^([a-f0-9]{64})$/.test(token))throw Error('AUTH_REQUIRED');const k='session:'+digest_(token);const s=JSON.parse(P().getProperty(k)||'null');if(!s||s.exp<=now_()||!records_('VOLUNTEERS').some(v=>v.volunteer_id===s.id&&active_(v.active)))throw Error('AUTH_REQUIRED');return {id:s.id,key:k};}
@@ -37,5 +37,23 @@ function connectExistingDemo(){
   if(rows[0].code_hash)throw Error('Already initialized; do not overwrite');
   vs.getRange(2,5).setValue(digest_(code));p.deleteProperty('DEMO_CODE_A');SpreadsheetApp.flush();
   return 'Connected PoC workbook: '+ss.getName();
+ });
+}
+
+/** Admin read-only gate. Explicit Google identity and allowlist; deny on empty identity. */
+function adminIdentity_(){
+ const email=String(Session.getActiveUser().getEmail()||'').trim().toLowerCase();
+ const effective=String(Session.getEffectiveUser().getEmail()||'').trim().toLowerCase();
+ const allow=String(P().getProperty('ADMIN_EMAILS')||'').split(',').map(v=>v.trim().toLowerCase());
+ if(!email||email!==effective||!email.endsWith('@osgwc.or.kr')||!allow.includes(email))throw Error('FORBIDDEN');
+ return email;
+}
+function adminSnapshot(year,month){
+ adminIdentity_();
+ if(!Number.isInteger(year)||year<2020||year>2100||!Number.isInteger(month)||month<1||month>12)throw Error('INVALID_REQUEST');
+ return locked_(()=>{
+ const ss=db_(),r=records_('RECIPIENTS'),v=records_('VOLUNTEERS'),logs=records_('DELIVERY_LOG'),prefix=year+'-'+String(month).padStart(2,'0');
+ const l=logs.filter(x=>x.service_date.startsWith(prefix)),d=l.filter(x=>x.result.startsWith('DELIVERED_'));
+ return {year,month,activeRecipients:r.filter(x=>active_(x.active)).length,activeVolunteers:v.filter(x=>active_(x.active)).length,processed:l.length,delivered:d.length,people:new Set(d.map(x=>x.recipient_id)).size,quantity:d.reduce((n,x)=>n+Number(x.quantity||0),0),volunteers:new Set(l.map(x=>x.volunteer_id)).size,followup:l.filter(x=>['FOLLOW_UP','URGENT'].includes(x.wellness)).length,trend:Array.from({length:12},(_,i)=>logs.filter(x=>x.service_date.startsWith(year+'-'+String(i+1).padStart(2,'0'))&&x.result.startsWith('DELIVERED_')).length),sheetUrl:ss.getUrl()};
  });
 }
