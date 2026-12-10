@@ -34,7 +34,7 @@ const server=http.createServer(async(req,res)=>{
  try{const q=await body(req);if(!q||typeof q.action!=='string')throw Error('INVALID_REQUEST');
  if(q.action==='auth.login'){const ip=String(req.socket.remoteAddress||'unknown')+'|'+String(req.headers['x-forwarded-for']||'').split(',').at(-1).trim().slice(0,80);if(!throttle(ip))return reply(res,429,{ok:false,error:'LOCKED'});const h=await hashes(),id=matchCode(q.code,h);if(!id)return reply(res,401,{ok:false,error:'AUTH_FAILED'});const data=pilotRoute(await source(),id);return reply(res,200,{ok:true,data:{token:sessions.issue(id,h[id]),...data}});}
  if(q.action==='auth.logout'){sessions.revoke(q.token);return reply(res,200,{ok:true,data:{done:true}});}
- if(q.action!=='delivery.list')throw Error('FORBIDDEN');const id=sessions.get(q.token,await hashes());if(!id)return reply(res,401,{ok:false,error:'AUTH_REQUIRED'});return reply(res,200,{ok:true,data:pilotRoute(await source(),id)});
+ if(!['delivery.list','pilot.list'].includes(q.action))throw Error('FORBIDDEN');const id=sessions.get(q.token,await hashes());if(!id)return reply(res,401,{ok:false,error:'AUTH_REQUIRED'});return reply(res,200,{ok:true,data:pilotRoute(await source(),id)});
  }catch(e){const code=['FORBIDDEN','SCHEMA_ERROR','SOURCE_UNAVAILABLE','INVALID_REQUEST'].includes(e.message)?e.message:'SERVER_ERROR';return reply(res,code==='FORBIDDEN'?403:code==='INVALID_REQUEST'?400:503,{ok:false,error:code});}
 });
 server.requestTimeout=20000;server.headersTimeout=10000;server.listen(Number(env.PORT||8792),'127.0.0.1');
