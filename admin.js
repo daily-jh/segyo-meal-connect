@@ -1,7 +1,7 @@
 'use strict';
-const recipients=[['R-DEMO-01','가상대상자 가','가상로 100','가상아파트 101동 101호','시연번호 없음','이용 중'],['R-DEMO-02','가상대상자 나','가상로 200','가상아파트 102동 202호','시연번호 없음','이용 중']];
+const recipients=MealRoutes.copyStops().map((x,i)=>['R-DEMO-0'+(i+1),x.name,x.address,x.detail,x.phone,'이용 중']);
 const volunteers=[['V-DEMO-A','가상봉사자 A','A조','활동 중']];
-const schedule=[['S-DEMO-H','2026-11-26','10:00–12:00','2가정'],['S-DEMO-01','2026-12-10','00:00–23:59','2가정']];
+const schedule=[['S-DEMO-H','2026-11-26','10:00–12:00','2가정'],['S-DEMO-01','2026-12-10','00:00–23:59','5가정']];
 const logs=[{date:'2026-11-26',recipient:'R-DEMO-01',volunteer:'V-DEMO-A',schedule:'S-DEMO-H',result:'DELIVERED_DIRECT',wellness:'NORMAL',qty:1},{date:'2026-11-26',recipient:'R-DEMO-02',volunteer:'V-DEMO-A',schedule:'S-DEMO-H',result:'ABSENT',wellness:'UNCHECKED',qty:1}];
 function stats(month){const l=logs.filter(x=>x.date.startsWith(month)),d=l.filter(x=>x.result.startsWith('DELIVERED_'));return {processed:l.length,delivered:d.length,people:new Set(d.map(x=>x.recipient)).size,volunteers:new Set(l.map(x=>x.volunteer)).size,quantity:d.reduce((n,x)=>n+x.qty,0),followup:l.filter(x=>['FOLLOW_UP','URGENT'].includes(x.wellness)).length};}
 const $=id=>document.getElementById(id);
