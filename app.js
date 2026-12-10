@@ -29,3 +29,6 @@ window.addEventListener('pagehide',()=>{if(cfg.mode!=='demo')clearPrivateView();
 $('routeMode').addEventListener('change',e=>{routeMode=e.target.value;render();});$('returnCenter').addEventListener('change',render);$('nextStop').addEventListener('click',()=>{const n=plannedRows()[0];if(n)show(n);});if(cfg.mode!=='demo'){$('routeMode').disabled=true;$('returnCenter').disabled=true;}
 
 $('mapPreview').addEventListener('close',()=>{$('mapLinks').replaceChildren();});
+
+// Public launch uses only the deployed Apps Script URL, never actual codes in the demo.
+{const link=$('teamAccess'),status=$('teamAccessStatus');if(link&&status){const url=String(cfg.teamUrl||'');if(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?view=team$/.test(url)){link.href=url;link.hidden=false;status.textContent='기관 운영 배달팀 페이지에서 접속코드를 입력하세요.';}else{link.hidden=true;status.textContent='기관 운영 서버 미연결 · 실제 접속코드는 아직 사용할 수 없습니다.';}}}
