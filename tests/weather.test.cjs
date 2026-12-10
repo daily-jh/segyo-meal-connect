@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const script=fs.readFileSync('weather.js','utf8');
+test('forecast uses fixed Osan location, seven days and no user location',()=>{assert.match(script,/latitude=37\.1498&longitude=127\.0772/);assert.match(script,/forecast_days=7/);assert.match(script,/timezone=Asia%2FSeoul/);assert.ok(!script.includes('geolocation'));assert.match(script,/900000/);assert.match(script,/credentials:'omit'/)});
+test('weather present on all four pages; inline scripts parse',()=>{for(const p of ['index.html','admin.html','gas/Admin.html','gas/Team.html']){const html=fs.readFileSync(p,'utf8');assert.match(html,/id="weather"/);assert.match(html,/Open-Meteo/);assert.match(html,/기상청/);for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);if(p.startsWith('gas/'))assert.ok(html.includes(script));}});
