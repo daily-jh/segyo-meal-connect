@@ -61,7 +61,7 @@ const MasterView=(()=>{
   const tseg=el('div','','m-ops-switch m-ops-time');tseg.setAttribute('role','group');tseg.setAttribute('aria-label','봉사팀 화면 여는 시간');
   for(const [any,text] of [[false,'배달 시간에만'],[true,'시간 제한 없음']]){const b=el('button',text);b.type='button';b.dataset.anytime=String(any);b.setAttribute('aria-pressed',String(!!sv.anytime===any));b.disabled=!sv.enabled||!(opts&&opts.onAnytime)||!!sv.anytime===any;b.addEventListener('click',()=>opts.onAnytime(any));tseg.append(b);}
   box.append(tseg);
-  const lines=[(sv.anytime?'시간 제한 없음 · 원래 배달일: ':'배달일: ')+'매월 둘째·넷째 월요일 '+(sv.hours||'12:00~17:00')+(sv.next?' · 다음 배달일 '+dayText(sv.next):'')];
+  const lines=[(sv.anytime?'시간 제한 없음 · 원래 배달일: ':'배달일: ')+'매월 둘째·넷째 월요일 '+(sv.hours||'09:00~18:00')+(sv.next?' · 다음 배달일 '+dayText(sv.next):'')];
   if(!sv.enabled)lines.push('기관 편집기에서 enableOperation을 한 번 실행하면 버튼이 켜져요.');else if(!sv.open)lines.push('운영을 누르면 배달 시간 동안 봉사팀이 접속해 결과를 기록할 수 있어요.');else lines.push('미운영을 누르면 배달 시간이어도 봉사팀 화면이 바로 닫혀요.');
   if(sv.changedAt)lines.push('마지막 변경 '+String(sv.changedAt).replace('T',' ').slice(0,16));
   for(const l of lines)box.append(el('p',l,'access-note'));

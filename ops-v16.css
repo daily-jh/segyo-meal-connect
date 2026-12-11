@@ -72,3 +72,4 @@
 .ops-route-segment a{min-height:44px;display:flex;align-items:center;justify-content:center}
 .ops-map-route .ops-route-go{display:flex;flex-wrap:wrap;gap:8px}
 .ops-map-route .ops-route-go [hidden]{display:none!important}
+button:focus-visible,a.button:focus-visible{outline:3px solid #155db1;outline-offset:2px}button:not(:disabled):active{filter:brightness(.94)}

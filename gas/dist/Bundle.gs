@@ -194,22 +194,22 @@ function pilotList_(id){
 // 기록은 배달기록 탭에 추가만 한다(수정·삭제 없음). 같은 배정은 하루 한 번만 기록되고 정정은 기관 담당자가 시트에서 한다.
 const OPS_RESULT_CODE=Object.keys(RESULT_KO).reduce((m,k)=>{m[RESULT_KO[k]]=k;return m;},{});
 const OPS_WELL_CODE=Object.keys(WELL_KO).reduce((m,k)=>{m[WELL_KO[k]]=k;return m;},{});
-// 배달 일정(지훈 팀장 안내, 2026-12-11): 매월 둘째·넷째 월요일 12:00~17:00(한국 시간). 시간은 스크립트 속성 OPS_OPEN_HOUR/OPS_CLOSE_HOUR로 바꿀 수 있다.
+// 배달 일정(지훈 팀장 안내, 2026-12-11): 매월 둘째·넷째 월요일 09:00~18:00(한국 시간). 시간은 스크립트 속성 OPS_OPEN_HOUR/OPS_CLOSE_HOUR로 바꿀 수 있다.
 // 봉사팀 화면은 마스터가 '운영'으로 켜 두었고, 지금이 배달 시간일 때만 열린다. '미운영'이면 배달 시간이어도 닫힌다.
 // 마스터가 '시간 제한 없음'(SERVICE_ANYTIME=YES)을 고르면 운영 중에는 날짜·시간과 상관없이 열린다(지훈 팀장 요청, 2026-12-11).
 function opsIsDeliveryDay_(y,m,d){const dow=new Date(Date.UTC(y,m,d)).getUTCDay();return dow===1&&((d>=8&&d<=14)||(d>=22&&d<=28));}
 function opsWindow_(now,openHour,closeHour){
- const o=Number.isInteger(openHour)?openHour:12,c=Number.isInteger(closeHour)?closeHour:17;
+ const o=Number.isInteger(openHour)?openHour:9,c=Number.isInteger(closeHour)?closeHour:18;
  const k=new Date(now.getTime()+9*3600000),y=k.getUTCFullYear(),m=k.getUTCMonth(),d=k.getUTCDate(),h=k.getUTCHours()+k.getUTCMinutes()/60;
  const pad=n=>String(n).padStart(2,'0'),fmt=x=>x.getUTCFullYear()+'-'+pad(x.getUTCMonth()+1)+'-'+pad(x.getUTCDate());
  const today=opsIsDeliveryDay_(y,m,d),inWindow=today&&h>=o&&h<c;
  let next='';for(let i=(today&&h<c)?0:1;i<70&&!next;i++){const x=new Date(Date.UTC(y,m,d+i));if(opsIsDeliveryDay_(x.getUTCFullYear(),x.getUTCMonth(),x.getUTCDate()))next=fmt(x);}
  return {deliveryDay:today,inWindow:inWindow,next:next,hours:pad(o)+':00~'+pad(c)+':00'};
 }
-function opsHour_(p,k,def){const v=Number(p.getProperty(k));return Number.isInteger(v)&&v>=0&&v<=24?v:def;}
+function opsHour_(p,k,def){const raw=p.getProperty(k);if(raw==null||String(raw).trim()==='')return def;const v=Number(raw);return Number.isInteger(v)&&v>=0&&v<=24?v:def;}
 function opsState_(){
  const p=P(),enabled=p.getProperty('PRODUCTION_ENABLED')==='YES',open=enabled&&p.getProperty('SERVICE_OPEN')==='YES';
- const w=opsWindow_(new Date(),opsHour_(p,'OPS_OPEN_HOUR',12),opsHour_(p,'OPS_CLOSE_HOUR',17)),anytime=enabled&&p.getProperty('SERVICE_ANYTIME')==='YES',inWindow=anytime||w.inWindow;
+ const w=opsWindow_(new Date(),opsHour_(p,'OPS_OPEN_HOUR',9),opsHour_(p,'OPS_CLOSE_HOUR',18)),anytime=enabled&&p.getProperty('SERVICE_ANYTIME')==='YES',inWindow=anytime||w.inWindow;
  return {enabled:enabled,open:open,anytime:anytime,available:open&&inWindow,deliveryDay:w.deliveryDay,inWindow:inWindow,next:w.next,hours:w.hours,changedAt:p.getProperty('SERVICE_CHANGED_AT')||'',date:date_()};
 }
 function opsGate_(s){if(!s.open)throw Error('CLOSED');if(!s.inWindow)throw Error('OFF_HOURS');}

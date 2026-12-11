@@ -39,7 +39,7 @@ test('merge shows only today\'s results by code, for team and master views',()=>
 test('volunteer list closes while not operating; master can always open it',()=>{
  const p=props({PILOT_ENABLED:'YES',PRODUCTION_ENABLED:'YES',SERVICE_OPEN:'NO'});const c=load(p);const d=data();
  c.db_=()=>({});c.pilotData_=()=>d;c.opsLogGrid_=()=>[LOG];
- const win=inWindow=>()=>({deliveryDay:inWindow,inWindow,next:'2026-12-14',hours:'12:00~17:00'});c.opsWindow_=win(true);
+ const win=inWindow=>()=>({deliveryDay:inWindow,inWindow,next:'2026-12-14',hours:'09:00~18:00'});c.opsWindow_=win(true);
  assert.throws(()=>c.pilotList_('TEAM-01'),/CLOSED/);
  const m=plain(c.pilotList_('TEAM-00'));assert.equal(m.master,true);assert.equal(m.mode,'OPERATION');assert.equal(m.service.open,false);
  p.m.set('SERVICE_OPEN','YES');const t=plain(c.pilotList_('TEAM-01'));assert.equal(t.service.open,true);assert.equal(t.service.available,true);assert.equal(t.rows[0].status,'PENDING');
@@ -53,8 +53,8 @@ test('only the master can switch operation, and only after the institution enabl
  p.m.set('PRODUCTION_ENABLED','YES');
  assert.throws(()=>c.opsSetOpen_('TEAM-01',true),/FORBIDDEN/);assert.throws(()=>c.opsSetOpen_('TEAM-00','yes'),/FORBIDDEN/);
  assert.equal(plain(c.opsSetOpen_('TEAM-00',true)).open,true);assert.equal(p.m.get('SERVICE_OPEN'),'YES');
- assert.equal(plain(c.opsSetOpen_('TEAM-00',false)).open,false);c.opsWindow_=()=>({deliveryDay:false,inWindow:false,next:'2026-12-14',hours:'12:00~17:00'});
- assert.deepEqual(plain(c.opsPublicStatus_()),{enabled:true,open:false,anytime:false,available:false,next:'2026-12-14',hours:'12:00~17:00'});
+ assert.equal(plain(c.opsSetOpen_('TEAM-00',false)).open,false);c.opsWindow_=()=>({deliveryDay:false,inWindow:false,next:'2026-12-14',hours:'09:00~18:00'});
+ assert.deepEqual(plain(c.opsPublicStatus_()),{enabled:true,open:false,anytime:false,available:false,next:'2026-12-14',hours:'09:00~18:00'});
 });
 test('recording needs operation enabled and open',()=>{
  const p=props({PILOT_ENABLED:'YES'});const c=load(p);
@@ -70,12 +70,12 @@ test('enableOperation starts closed and needs the pilot set up first',()=>{
  p.m.set('PILOT_ENABLED','YES');c.enableOperation_();assert.equal(p.m.get('PRODUCTION_ENABLED'),'YES');assert.equal(p.m.get('SERVICE_OPEN'),'NO');
  c.disableOperation_();assert.equal(p.m.has('PRODUCTION_ENABLED'),false);assert.equal(p.m.has('SERVICE_OPEN'),false);
 });
-test('delivery window is the 2nd and 4th Monday, 12:00 to 17:00 Korea time',()=>{
+test('delivery window is the 2nd and 4th Monday, 09:00 to 18:00 Korea time',()=>{
  const c=load(props());const at=(iso)=>plain(c.opsWindow_(new Date(iso)));
- assert.deepEqual(at('2026-12-11T10:00:00+09:00'),{deliveryDay:false,inWindow:false,next:'2026-12-14',hours:'12:00~17:00'});
- assert.equal(at('2026-12-14T11:59:00+09:00').inWindow,false);assert.equal(at('2026-12-14T11:59:00+09:00').next,'2026-12-14');
- assert.equal(at('2026-12-14T12:00:00+09:00').inWindow,true);assert.equal(at('2026-12-14T16:59:00+09:00').inWindow,true);
- const after=at('2026-12-14T17:00:00+09:00');assert.equal(after.inWindow,false);assert.equal(after.next,'2026-12-28');
+ assert.deepEqual(at('2026-12-11T10:00:00+09:00'),{deliveryDay:false,inWindow:false,next:'2026-12-14',hours:'09:00~18:00'});
+ assert.equal(at('2026-12-14T08:59:00+09:00').inWindow,false);assert.equal(at('2026-12-14T08:59:00+09:00').next,'2026-12-14');
+ assert.equal(at('2026-12-14T09:00:00+09:00').inWindow,true);assert.equal(at('2026-12-14T17:59:00+09:00').inWindow,true);
+ const after=at('2026-12-14T18:00:00+09:00');assert.equal(after.inWindow,false);assert.equal(after.next,'2026-12-28');
  assert.equal(at('2026-12-07T13:00:00+09:00').deliveryDay,false,'1st Monday');assert.equal(at('2026-12-21T13:00:00+09:00').deliveryDay,false,'3rd Monday');
  assert.equal(at('2026-12-28T13:00:00+09:00').inWindow,true,'4th Monday');assert.equal(at('2026-12-28T18:00:00+09:00').next,'2027-01-11');
  assert.equal(at('2026-12-14T03:30:00Z').inWindow,true,'UTC input converted to Korea time');
@@ -84,7 +84,7 @@ test('delivery window is the 2nd and 4th Monday, 12:00 to 17:00 Korea time',()=>
 test('master can open without the time limit; editor shortcuts open, follow schedule and close',()=>{
  const p=props({PILOT_ENABLED:'YES',PRODUCTION_ENABLED:'YES',SERVICE_OPEN:'YES'});const c=load(p);const d=data();
  c.db_=()=>({});c.pilotData_=()=>d;c.opsLogGrid_=()=>[LOG];c.adminIdentity_=()=>{};
- c.opsWindow_=()=>({deliveryDay:false,inWindow:false,next:'2026-12-14',hours:'12:00~17:00'});
+ c.opsWindow_=()=>({deliveryDay:false,inWindow:false,next:'2026-12-14',hours:'09:00~18:00'});
  assert.throws(()=>c.pilotList_('TEAM-01'),/OFF_HOURS/);
  assert.throws(()=>c.opsSetAnytime_('TEAM-01',true),/FORBIDDEN/);assert.throws(()=>c.opsSetAnytime_('TEAM-00','YES'),/FORBIDDEN/);
  const s=plain(c.opsSetAnytime_('TEAM-00',true));assert.equal(s.anytime,true);assert.equal(s.available,true);
