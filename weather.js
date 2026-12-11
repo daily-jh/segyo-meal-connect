@@ -29,7 +29,7 @@ async function load(){
    item.append(el('small',hour===nowHour?'현재 · '+hour+'시':hour+'시','weather-hour'),el('span',icon+' '+label,'weather-condition'),el('b',fmt(h.temperature_2m[i],'°C')),el('small','강수 '+fmt(h.precipitation_probability[i],'%')),el('small','바람 '+fmt(h.wind_speed_10m[i],' km/h')));
    hours.append(item);
   });
-  if(lastDate!==date&&active){hours.scrollLeft=active.offsetLeft-hours.offsetLeft;}else{hours.scrollLeft=oldScroll;}
+  if(lastDate!==date&&active){hours.scrollLeft=active.offsetLeft;}else{hours.scrollLeft=oldScroll;}
   lastDate=date;last=Date.now();status.textContent=date.replaceAll('-','.')+' · '+c.time.slice(11,16)+' KST · 모델 기반 예보';
  }catch(_){current.replaceChildren();hours.replaceChildren();lastDate='';status.textContent='날씨 정보를 불러오지 못했습니다. 다시 조회해 주세요.';}
  finally{busy=false;refresh.disabled=false;}
