@@ -68,8 +68,9 @@ test('volunteer flow: status pill, login, next stop, record with a stable reques
  p.form.fire('submit');for(let i=0;i<6;i++)await flush();
  const sent=p.calls.find(c=>c.action==='ops.record');assert.deepEqual(sent,{action:'ops.record',token:'t',assignment_id:'D-1',request_id:'0f8fad5b-d9cb-469f-a165-70867728950e',result:'DELIVERED_DIRECT',wellness:'NORMAL'});
  assert.equal(p.ids.recordDialog.open,false);assert.equal(p.ids.doneText.textContent,'기록 2 / 3가정');
- const maps=findAll(p.ids.nextCard,n=>n.tagName==='a'&&/카카오맵|네이버지도/.test(n.textContent));assert.equal(maps.length,2,'next stop has kakao and naver map links');
- for(const a of maps){assert.equal(a.target,'_blank');assert.equal(a.rel,'noopener noreferrer');assert.ok(!decodeURIComponent(a.href).includes('합성3'),'no name in map link');}
+ const view=find(p.ids.nextCard,n=>n.tagName==='button'&&n.textContent==='지도 보기');assert.ok(view,'next stop has a map view button');view.listeners.click[0]();await flush();
+ assert.equal(p.ids.mapDialog.open,true);assert.match(p.ids.mapFrame.getAttribute('src'),/output=embed/);
+ for(const a of [p.ids.mapKakao,p.ids.mapNaver,p.ids.mapGoogle]){assert.equal(a.hidden,false);assert.ok(!/합성[0-9]/.test(decodeURIComponent(a.href)),'no name in map link');}
  assert.ok(!p.calls.some(c=>JSON.stringify(c).includes('synthetic-code')&&c.action!=='auth.login'),'code only sent to login');
 });
 

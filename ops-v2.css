@@ -260,6 +260,32 @@ a.ops-go-kakao{background:#fee500!important;color:#191600!important}a.ops-go-nav
 @keyframes ops-moved{0%{transform:scale(.97);background:var(--blue-soft)}100%{transform:none}}
 @media(min-width:760px){.ops-route-dialog .ops-sheet-body{grid-template-columns:1fr 1fr;align-items:start}.ops-route-dialog .ops-map-frame,.ops-route-dialog #routeMapNote,.ops-route-dialog .ops-route-go,.ops-route-dialog #routeGoNote{grid-column:2}.ops-route-dialog .ops-sheet-body>p:not([id]){grid-column:2}.ops-route-list{grid-column:1;grid-row:1/span 6}.ops-map-frame{max-height:none}}
 
+
+/* V1.5 배달지 위치 지도 창 */
+.ops-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ops-map-dialog{width:min(640px,calc(100vw - 24px))}
+.ops-map-nav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
+.ops-map-nav button{min-height:44px;margin:0;padding:0 14px;font-size:var(--fs-sub)}.ops-map-nav button:disabled{opacity:.35}
+.ops-map-nav strong{text-align:center;font-size:var(--fs-sub);color:var(--sub);font-variant-numeric:tabular-nums}
+.ops-map-dialog .ops-sheet-body{grid-auto-rows:max-content}
+.ops-map-dialog .ops-map-frame{aspect-ratio:auto;height:clamp(180px,52vw,36dvh)}@media(min-width:760px){.ops-map-dialog .ops-map-frame{height:min(380px,46dvh)}}
+.ops-map-empty{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--sub)}
+.ops-map-addr{margin:0;font-size:var(--fs-body);font-weight:700}
+#mapRecord{width:100%;min-height:54px;margin:0;gap:8px}
+#mapRecord::before{content:"";width:20px;height:20px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+
+
+/* V1.5 Lucian Labs 패턴 적용: 불러오는 동안 뼈대 화면, 검색 지우기, 시트 손잡이 */
+.ops-loading{padding:18px 16px;background:transparent;box-shadow:none;display:grid;gap:12px}
+.ops-loading p{margin:4px 0 0;text-align:center;color:var(--sub);font-size:var(--fs-foot)}
+.ops-sk{border-radius:var(--r-card);background:linear-gradient(90deg,#e8ebf1 0%,#f6f7fa 40%,#e8ebf1 80%) 0 0/300% 100%;animation:ops-shimmer 1.3s linear infinite}
+.ops-sk-bar{height:118px}.ops-sk-card{height:150px}
+.ops-search{position:relative}.ops-search input{padding-right:76px}
+.ops-search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px!important;margin:0!important;padding:0 12px;width:auto!important;font-size:var(--fs-foot);background:var(--fill)!important;color:var(--sub)!important;border-radius:var(--r-pill)}
+.ops-grab{display:none}
+@keyframes ops-shimmer{to{background-position:-150% 0}}
+@media(max-width:580px){.ops-grab{display:block;width:40px;height:5px;margin:8px auto -4px;border-radius:3px;background:#c7ccd6;touch-action:none}.ops-dialog .ops-dialog-head{touch-action:none}}
+
 @keyframes ops-spin{to{transform:rotate(360deg)}}
 @keyframes ops-live{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes ops-shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
@@ -287,3 +313,7 @@ a.ops-go-kakao{background:#fee500!important;color:#191600!important}a.ops-go-nav
 }
 @media(max-width:350px){.ops-actions{grid-template-columns:1fr 1fr}.ops-choices{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* V1.5: 검색칸은 '지우기' 버튼 하나만, 위치 창 길찾기 버튼은 휴대폰에서도 한 줄 */
+#stopSearch::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.ops-map-dialog .ops-route-go{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ops-map-dialog .ops-route-go .button{padding-inline:6px;font-size:var(--fs-sub)}
