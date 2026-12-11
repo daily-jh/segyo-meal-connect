@@ -98,7 +98,7 @@ const MasterView=(()=>{
   box.append(el('p','전달 '+t.delivered+'가정 · 전달 수량 '+t.deliveredQty+'개'+(t.pending?' · 미확정 '+t.pending+'건은 기록할 수 없어 남은 배달에서 뺐어요.':''),'access-note'));
   return box;
  }
- function stopCard(r){const a=el('article','','stop');if(r.status&&r.status!=='PENDING')a.dataset.status=r.status;a.append(el('h4',r.sequence+'. '+r.name),el('p',r.address+' '+(r.detail||'')),el('p','연락처: '+(r.phone||'미등록')),el('p',(r.area||'행정동 미기재')+' · '+r.assignment+' · 수령 '+r.receipt+' · 수량 '+(r.quantity??'미확정')));if(r.status)a.append(el('p',r.status==='PENDING'?'오늘 기록 전':'오늘 '+(RESULT[r.status]||'기록됨')+(r.recordedAt?' '+r.recordedAt:'')+(WELL[r.wellness]?' · 안부 '+WELL[r.wellness]:''),r.wellness==='URGENT'||r.wellness==='FOLLOW_UP'?'m-flag':'access-note'));return a;}
+ function stopCard(r){const a=el('article','','stop');if(r.status&&r.status!=='PENDING')a.dataset.status=r.status;a.dataset.wellness=r.wellness||'';a.append(el('h4',r.sequence+'. '+r.name),el('p',r.address+' '+(r.detail||'')),el('p','연락처: '+(r.phone||'미등록')),el('p',(r.area||'행정동 미기재')+' · '+r.assignment+' · 수령 '+r.receipt+' · 수량 '+(r.quantity??'미확정')));if(r.status)a.append(el('p',r.status==='PENDING'?'오늘 기록 전':'오늘 '+(RESULT[r.status]||'기록됨')+(r.recordedAt?' '+r.recordedAt:'')+(WELL[r.wellness]?' · 안부 '+WELL[r.wellness]:''),r.wellness==='URGENT'||r.wellness==='FOLLOW_UP'?'m-flag':'access-note'));return a;}
  function render(root,data,opts){
   const s=summarize(data);root.replaceChildren();
   const state={team:'',area:'',q:'',show:''};
