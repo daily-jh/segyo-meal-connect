@@ -113,3 +113,16 @@ test('내방 전용 계정(TEAM-90): 내방 대상자만 보이고, 배달팀 �
  assert.throws(()=>c.opsPlanRecord_(d,[LOG],'TEAM-01',q({assignment_id:'V-R-2026-009',result:'VISITED'}),'2026-12-11','t'),/FORBIDDEN/);
  const m=plain(c.pilotRoute_(d,'TEAM-00'));assert.ok(m.teams.some(t=>t.id==='TEAM-90'&&t.count===1));
 });
+
+test('배달 대상자를 시트에서 내방으로 바꾸면 배달 화면에서 빠지고 내방 명단에 들어간다(배정 줄은 그대로)',()=>{
+ const c=load(props()),d=data();
+ d.teams.push(['TEAM-90','내방 수령','','활동 중','','','','내방','발급 완료']);
+ assert.ok(plain(c.pilotRoute_(d,'TEAM-01')).rows.some(r=>r.id==='D-1'),'바꾸기 전에는 배달 명단에 있음');
+ d.recipients[1][7]='내방';
+ assert.ok(!plain(c.pilotRoute_(d,'TEAM-01')).rows.some(r=>r.id==='D-1'),'내방으로 바꾸면 배달 명단에서 빠짐');
+ assert.ok(plain(c.pilotRoute_(d,'TEAM-90')).rows.some(r=>r.id==='V-R-2026-001'),'내방 명단에 들어감');
+ assert.equal(d.assignments.length,4,'배달배정 줄은 지우지 않음');
+ d.recipients[1][7]='배달';
+ assert.ok(plain(c.pilotRoute_(d,'TEAM-01')).rows.some(r=>r.id==='D-1'),'다시 배달로 바꾸면 돌아옴');
+ assert.ok(!plain(c.pilotRoute_(d,'TEAM-90')).rows.some(r=>r.id==='V-R-2026-001'));
+});
