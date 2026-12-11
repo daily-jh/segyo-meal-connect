@@ -65,8 +65,8 @@ function followSchedule_(){adminIdentity_();const p=P();p.setProperties({SERVICE
 function closeService_(){adminIdentity_();const p=P();p.setProperties({SERVICE_OPEN:'NO',SERVICE_CHANGED_AT:Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX")});return '미운영: 봉사팀 화면이 닫혔어요.';}
 
 // 편집기 실행 목록에는 이름이 _로 끝나는 함수가 보이지 않으므로, 아래 공개 이름으로 실행한다.
-function setupPilot(){return setupPilot_();}
-function issueAllPilotCodes(){return issueAllPilotCodes_();}
+function setupPilot(){clearGridCache_();return setupPilot_();}
+function issueAllPilotCodes(){clearGridCache_();try{return issueAllPilotCodes_();}finally{clearGridCache_();}}
 function auditPilot(){return auditPilotReadiness_();}
 function addDeliveryTeams(){return addDeliveryTeams_();}
 function issueMasterCode(){return issueMasterCode_();}
@@ -78,4 +78,4 @@ function openAnytime(){const m=openAnytime_();Logger.log(m);return m;}
 function followSchedule(){const m=followSchedule_();Logger.log(m);return m;}
 function closeService(){const m=closeService_();Logger.log(m);return m;}
 function previewTrialRecords(){const m=previewTrialRecords_();Logger.log(m);return m;}
-function clearTrialRecords(){const m=clearTrialRecords_();Logger.log(m);return m;}
+function clearTrialRecords(){clearGridCache_();const m=clearTrialRecords_();clearGridCache_();Logger.log(m);return m;}

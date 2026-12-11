@@ -24,6 +24,7 @@ function linkPlan_(rec,assigns,mode){
 }
 // 설치형 편집 트리거 처리기: 대상자관리 H열(수령 방식) 한 칸을 바꿀 때만 동작한다.
 function onRecipientEdit(e){
+ clearGridCache_();
  try{
   const r0=e&&e.range;if(r0&&r0.getNumColumns()===1&&r0.getRow()>=2&&r0.getNumRows()<=200){const n=r0.getSheet().getName(),col=r0.getColumn();
    if(n===SHEET_NAMES.ASSIGNMENTS&&col===9)return r0.getNumRows()===1?linkTeamEdit_(e):linkTeamSyncRun_(r0.getSheet().getParent(),'I',e);
@@ -169,8 +170,8 @@ function linkTeamSyncRun_(ss,source,e){
 }
 function syncTeamsFromAssignments_(){adminIdentity_();const id=P().getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');const r=locked_(()=>linkTeamSync_(SpreadsheetApp.openById(id),'I'));return r.text;}
 function syncTeamsFromRecipients_(){adminIdentity_();const id=P().getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');const r=locked_(()=>linkTeamSync_(SpreadsheetApp.openById(id),'M'));return r.text;}
-function syncTeamsFromAssignments(){const m=syncTeamsFromAssignments_();Logger.log(m);return m;}
-function syncTeamsFromRecipients(){const m=syncTeamsFromRecipients_();Logger.log(m);return m;}
+function syncTeamsFromAssignments(){clearGridCache_();const m=syncTeamsFromAssignments_();clearGridCache_();Logger.log(m);return m;}
+function syncTeamsFromRecipients(){clearGridCache_();const m=syncTeamsFromRecipients_();clearGridCache_();Logger.log(m);return m;}
 
 // V1.9: 시트 드롭다운. 배달배정 확정 상태(H)·배달팀(원본)(I), 대상자관리 배달팀(M)을 목록에서 고르게 한다. 팀이 늘면 다시 실행한다.
 // 팀 목록은 봉사자관리에서 읽되 마스터(TEAM-00)·내방(TEAM-90)은 뺀다(내방은 수령 방식에서 고름). 머리글·열 순서·값은 바꾸지 않는다.
