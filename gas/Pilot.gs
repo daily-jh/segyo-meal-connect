@@ -58,7 +58,9 @@ function pilotRoute_(data,id){
  return {team:pilotClean_(t[1]),mode:'READ_ONLY_PILOT',rows:rows};
 }
 function pilotGrid_(ss,key,cols){
- const s=sheet_(ss,key),n=Math.min(Math.max(s.getLastRow(),1),1000);
+ const s=sheet_(ss,key);
+ if(GRID_MEMO_){return gridOf_(key,s).slice(0,1000).map(r=>{const o=r.slice(0,cols);while(o.length<cols)o.push('');return o;});}
+ const n=Math.min(Math.max(s.getLastRow(),1),1000);
  return s.getRange(1,1,n,cols).getDisplayValues();
 }
 function pilotData_(ss){return {recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',9),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)};}
@@ -66,9 +68,10 @@ function pilotData_(ss){return {recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:
 // V1.0: 운영(PRODUCTION_ENABLED=YES)에서는 오늘 기록 상태를 붙이고, 미운영(SERVICE_OPEN≠YES)이면 봉사팀 화면을 닫는다(마스터는 항상 접속).
 function pilotList_(id){
  if(P().getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');
- const s=opsState_();if(s.enabled&&id!==PILOT_MASTER_ID)opsGate_(s);
- const ss=db_(),out=pilotRoute_(pilotData_(ss),id);
- if(s.enabled)opsMerge_(out,opsLogGrid_(ss),s.date);
+ const s=opsState_();if(s.enabled&&id!==PILOT_MASTER_ID)opsGate_(s);tick_('운영 상태');
+ const ss=db_(),data=pilotData_(ss);tick_('시트 읽기');
+ const out=pilotRoute_(data,id);tick_('명단 만들기');
+ if(s.enabled){const lg=opsLogGrid_(ss);tick_('배달기록 읽기');opsMerge_(out,lg,s.date);}
  out.mode=s.enabled?'OPERATION':'READ_ONLY_PILOT';out.service=s;
  return out;
 }
