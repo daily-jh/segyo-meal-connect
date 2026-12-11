@@ -118,3 +118,35 @@ test('내방 결과 목록과 이름 찾기',()=>{
  assert.equal(O.progress([{status:'VISITED'},{status:'PENDING'}]).delivered,1);
  assert.deepEqual(JSON.parse(JSON.stringify(O.search([{name:'합성 일'},{name:'합성이'}],'합성일').map(r=>r.name))),['합성 일']);assert.equal(O.search([{name:'a'}],'').length,1);
 });
+
+test('V1.3: route strip, save label, finish card and code toggle',async()=>{
+ let list={team:'A팀',rows:JSON.parse(JSON.stringify(rows)),mode:'OPERATION',service:service()};
+ const p=page({'ops.status':{ok:true,data:{enabled:true,open:true,available:true}},'auth.login':{ok:true,data:{token:'t'}},'pilot.list':()=>({ok:true,data:list}),'ops.record':{ok:true,data:{saved:true}}});
+ p.start();await flush();
+ p.ids.codeToggle.listeners.click[0]();assert.equal(p.ids.code.type,'text');assert.equal(p.ids.codeToggle.getAttribute('aria-pressed'),'true');
+ p.ids.code.value='synthetic-code';p.ids.loginForm.fire('submit');for(let i=0;i<5;i++)await flush();
+ assert.equal(p.ids.code.type,'password','code hidden again after login');
+ const dots=findAll(p.ids.route,n=>n.className==='ops-dot');assert.equal(dots.length,3);
+ assert.deepEqual(dots.map(d=>d.dataset.state),['next','hold','other']);
+ assert.ok(dots.every(d=>/번 /.test(d.getAttribute('aria-label'))),'dots are labelled');
+ assert.equal(p.ids.opsTabs.dataset.at,'pending');assert.match(p.ids.syncText.textContent,/불러온 명단/);
+ find(p.ids.nextCard,n=>n.tagName==='button'&&n.textContent==='결과 기록').fire('click');
+ p.form.elements.result.value='ABSENT';p.form.elements.wellness.value='UNCHECKED';
+ const radio=findAll(p.ids.resultChoices,n=>n.tagName==='input')[0];radio.fire('change');
+ assert.equal(p.ids.recordSave.textContent,'부재 · 확인하지 못함 저장');
+ list={...list,rows:list.rows.map(r=>({...r,assignment:'확정',status:r.status==='PENDING'?'DELIVERED_DIRECT':r.status,wellness:r.wellness||'NORMAL'}))};
+ p.form.fire('submit');for(let i=0;i<6;i++)await flush();
+ assert.match(p.ids.nextCard.text,/오늘 배달을 모두 기록했어요/);
+ assert.ok(findAll(p.ids.route,n=>n.className==='ops-dot').filter(d=>d.dataset.state==='done').length===2);
+});
+
+test('V1.3: countdown to the next delivery start (KST) and the bottom dock',async()=>{
+ const o=loadOps();
+ assert.deepEqual(JSON.parse(JSON.stringify(o.until('2026-12-14','12:00~17:00',Date.UTC(2026,11,11,3,0)))),{d:3,h:0,m:0});
+ assert.equal(o.until('2026-12-14','12:00',Date.UTC(2026,11,14,3,0)),null,'start time reached');assert.equal(o.until('',null,0),null);
+ const p=page({'ops.status':{ok:true,data:{enabled:true,open:true,available:false,next:'2999-01-01',hours:'12:00~17:00'}}});
+ p.start();await flush();await flush();
+ assert.equal(p.ids.countdown.hidden,false);assert.equal(findAll(p.ids.countTiles,n=>n.tagName==='li').length,3);
+ const html=fs.readFileSync('index.html','utf8');for(const g of ['nextCard','opsTabs','refresh','safety'])assert.match(html,new RegExp('data-go="'+g+'"'));
+ assert.match(html,/ops-v2\.css/);assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
+});
