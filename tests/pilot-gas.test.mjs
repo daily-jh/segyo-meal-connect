@@ -23,3 +23,31 @@ test('setupPilot_ enables read-only pilot only for institution accounts and neve
  const seen=[];c.issueTeamCode_=()=>seen.push(props.get('ISSUE_TEAM_ID'));c.issueAllPilotCodes_();assert.deepEqual(seen,['TEAM-01','TEAM-02','TEAM-03','TEAM-04','TEAM-05']);
 });
 test('editor-runnable public wrappers exist (names ending in _ are hidden in the Apps Script run list)',()=>{const b=fs.readFileSync('gas/dist/Bundle.gs','utf8');for(const f of ['setupPilot','issueAllPilotCodes','auditPilot'])assert.match(b,new RegExp('function '+f+'\\(\\)'));});
+test('TEAM-00 delivery master sees every active team read-only, labelled by team, same in Node and Apps Script',()=>{
+ const c=ctx(),d=data();d.teams.push(['TEAM-00','배달 마스터','','활동 중','','','','마스터','발급 완료']);
+ const g=plain(c.pilotRoute_(d,'TEAM-00')),n=plain(pilotRoute(d,'TEAM-00'));assert.deepEqual(g,n);
+ assert.equal(g.master,true);assert.equal(g.mode,'READ_ONLY_PILOT');assert.deepEqual(g.rows.map(r=>[r.team,r.name]),[['A팀','합성1'],['B팀','합성2']]);assert.ok(!JSON.stringify(g).includes('private note'));
+ d.teams[2][3]='활동 중지';assert.deepEqual(plain(c.pilotRoute_(d,'TEAM-00')).rows.map(r=>r.team),['A팀']);
+ d.teams[3][3]='활동 중지';assert.throws(()=>c.pilotRoute_(d,'TEAM-00'),/FORBIDDEN/);assert.throws(()=>pilotRoute(d,'TEAM-00'),/FORBIDDEN/);
+ assert.throws(()=>c.pilotRoute_(data(),'TEAM-00'),/FORBIDDEN/);
+ const bad=data();bad.teams.push(['TEAM-00','배달 마스터','','활동 중','','','','마스터','발급 완료']);bad.assignments.push(['A-9','S','R-2026-001','TEAM-02','5','','1','확정','B팀']);assert.throws(()=>c.pilotRoute_(bad,'TEAM-00'),/SCHEMA_ERROR/);
+ assert.equal(plain(c.pilotRoute_(d,'TEAM-01')).master,undefined);
+});
+test('staff and master codes are issued separately without touching TEAM-01~05',()=>{
+ const props=new Map();const store={getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,String(v)),deleteProperty:k=>props.delete(k),getProperties:()=>Object.fromEntries(props)};
+ const c=vm.createContext({PropertiesService:{getScriptProperties:()=>store},Utilities:{},Logger:{log(){}}});vm.runInContext(fs.readFileSync('gas/dist/Bundle.gs','utf8'),c);
+ const seen=[];c.issueTeamCode_=()=>seen.push(props.get('ISSUE_TEAM_ID'));
+ c.issueStaffCodes_();assert.deepEqual(seen,['TEAM-06','TEAM-07']);seen.length=0;c.issueMasterCode_();assert.deepEqual(seen,['TEAM-00']);
+ const b=fs.readFileSync('gas/dist/Bundle.gs','utf8');for(const f of ['addDeliveryTeams','issueStaffCodes','issueMasterCode'])assert.match(b,new RegExp('function '+f+'\\(\\)'));
+});
+test('addDeliveryTeams_ appends staff and master rows once, with no personal data',()=>{
+ const props=new Map([['SPREADSHEET_ID','x']]);const store={getProperty:k=>props.get(k)||null};
+ const vals=[[...H.teams],['TEAM-01','A팀','','활동 중','h','','','','발급 완료']],reg=[['배달팀 접속코드'],['팀번호','팀명','예비 접속코드','상태','발급일'],['TEAM-01','A팀','(원문 미저장)','발급 완료','']];
+ const sh=a=>({getDataRange:()=>({getDisplayValues:()=>a.map(r=>r.map(String))}),appendRow:r=>a.push(r)});
+ const c=vm.createContext({PropertiesService:{getScriptProperties:()=>store},Utilities:{},Logger:{log(){}},SpreadsheetApp:{openById:()=>({getSheetByName:n=>n==='배달팀 접속코드'?sh(reg):sh(vals)}),flush(){}}});
+ vm.runInContext(fs.readFileSync('gas/dist/Bundle.gs','utf8'),c);c.adminIdentity_=()=>{};c.locked_=f=>f();c.sheet_=(ss,k)=>ss.getSheetByName(k);
+ assert.equal(c.addDeliveryTeams_(),'추가 완료: TEAM-06, TEAM-07, TEAM-00');
+ assert.deepEqual(vals.slice(2).map(r=>[r[0],r[1],r[3],r[7],r[8]]),[['TEAM-06','직원 배달 A','활동 중','직원','미발급'],['TEAM-07','직원 배달 B','활동 중','직원','미발급'],['TEAM-00','배달 마스터','활동 중','마스터','미발급']]);
+ assert.deepEqual(reg.slice(3).map(r=>r[0]),['TEAM-06','TEAM-07','TEAM-00']);
+ assert.equal(c.addDeliveryTeams_(),'추가할 행 없음(이미 있음)');assert.equal(vals.length,5);assert.equal(reg.length,6);
+});
