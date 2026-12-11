@@ -140,18 +140,19 @@ function opsRecord_(id,q){
  const log=sheet_(ss,'DELIVERY_LOG');
  if(q.action==='ops.recordPhoto'){
   if(id===PILOT_VISIT_ID||typeof q.photo!=='string'||q.photo.length>500000||!q.photo.startsWith('/9j/'))throw Error('INVALID_REQUEST');
-  const row=log.getLastRow()+1;
-  if(row>log.getMaxRows())log.insertRowAfter(log.getMaxRows());
-  if(log.getMaxColumns()<12)log.insertColumnsAfter(log.getMaxColumns(),12-log.getMaxColumns());
-  const blob=Utilities.newBlob(Utilities.base64Decode(q.photo),'image/jpeg','absence.jpg');
-  const image=log.insertImage(blob,12,row);
-  try{
-   image.setAltTextTitle(q.request_id);
-   const width=image.getWidth(),height=image.getHeight();
-   image.setWidth(120).setHeight(Math.max(1,Math.round(120*height/width)));
-   log.setRowHeight(row,image.getHeight()+4);
-   log.getRange(row,1,1,12).setValues([[...plan.row,'부재 사진']]);
-  }catch(error){image.remove();throw error;}
+  const rootId=P().getProperty('ABSENCE_PHOTO_FOLDER_ID');
+  if(!rootId)throw Error('NOT_CONFIGURED');
+  const root=DriveApp.getFolderById(rootId);
+  const child=(parent,name)=>{
+   const matches=parent.getFoldersByName(name);
+   return matches.hasNext()?matches.next():parent.createFolder(name);
+  };
+  const month=child(root,s.date.slice(0,7));
+  const week=child(month,Math.ceil(Number(s.date.slice(8,10))/7)+'주차');
+  const name=s.date+'_'+q.assignment_id+'_'+q.request_id+'.jpg';
+  const files=week.getFilesByName(name);
+  const file=files.hasNext()?files.next():week.createFile(Utilities.newBlob(Utilities.base64Decode(q.photo),'image/jpeg',name));
+  log.appendRow([...plan.row,file.getUrl()]);
  }else log.appendRow(plan.row);
  SpreadsheetApp.flush();
  return {saved:true};
