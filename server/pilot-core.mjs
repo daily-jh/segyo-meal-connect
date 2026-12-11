@@ -11,8 +11,17 @@ const headers={
  assignments:['배정번호','일정번호','대상자번호','봉사자번호','방문 순서','제공 수량','수정 버전','확정 상태','배달팀(원본)']
 };
 function records(grid,key){if(!Array.isArray(grid)||!headers[key].every((h,i)=>grid[0]?.[i]===h))throw Error('SCHEMA_ERROR');const rows=grid.slice(1).filter(r=>clean(r[0]));if(new Set(rows.map(r=>clean(r[0]))).size!==rows.length||rows.some(r=>/^(R|V|D|S)-DEMO-/.test(clean(r[0]))))throw Error('SCHEMA_ERROR');return rows;}
+export const MASTER_ID='TEAM-00';
+const live=t=>['활동 중','활동 확인 필요'].includes(clean(t[3]));
+function masterRoute(data){
+ const teams=records(data.teams,'teams'),m=teams.find(r=>clean(r[0])===MASTER_ID);if(!m||!live(m))throw Error('FORBIDDEN');
+ const rows=[];
+ for(const t of teams.filter(t=>clean(t[0])!==MASTER_ID&&teamId(clean(t[0]))&&live(t)).sort((a,b)=>clean(a[0]).localeCompare(clean(b[0])))){const out=pilotRoute(data,clean(t[0]));for(const r of out.rows){r.team=out.team;rows.push(r);}}
+ return {team:clean(m[1])||'배달 마스터',mode:'READ_ONLY_PILOT',master:true,rows};
+}
 export function pilotRoute(data,id){
  if(!teamId(id))throw Error('FORBIDDEN');
+ if(id===MASTER_ID)return masterRoute(data);
  const recipients=records(data.recipients,'recipients'),teams=records(data.teams,'teams'),assignments=records(data.assignments,'assignments');
  const t=teams.find(r=>clean(r[0])===id);if(!t||!['활동 중','활동 확인 필요'].includes(clean(t[3])))throw Error('FORBIDDEN');
  const selected=assignments.filter(a=>clean(a[3])===id&&['미확정','확정'].includes(clean(a[7])));

@@ -14,8 +14,19 @@ function pilotRecords_(grid,key){
  if(new Set(ids).size!==rows.length||ids.some(id=>/^(R|V|D|S)-DEMO-/.test(id)))throw Error('SCHEMA_ERROR');
  return rows;
 }
+// V0.9.6: TEAM-00 = 배달 전용 마스터(모든 배달팀 명단 조회 전용). 직원 배달 A·B = TEAM-06·TEAM-07.
+const PILOT_MASTER_ID='TEAM-00';
+const PILOT_STAFF_TEAMS=[['TEAM-06','직원 배달 A'],['TEAM-07','직원 배달 B']];
+function pilotMasterRoute_(data){
+ const teams=pilotRecords_(data.teams,'teams'),m=teams.find(r=>pilotClean_(r[0])===PILOT_MASTER_ID);
+ if(!m||!['활동 중','활동 확인 필요'].includes(pilotClean_(m[3])))throw Error('FORBIDDEN');
+ const rows=[];
+ teams.filter(t=>pilotClean_(t[0])!==PILOT_MASTER_ID&&/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).sort((a,b)=>pilotClean_(a[0]).localeCompare(pilotClean_(b[0]))).forEach(t=>{const out=pilotRoute_(data,pilotClean_(t[0]));out.rows.forEach(r=>{r.team=out.team;rows.push(r);});});
+ return {team:pilotClean_(m[1])||'배달 마스터',mode:'READ_ONLY_PILOT',master:true,rows:rows};
+}
 function pilotRoute_(data,id){
  if(!/^TEAM-\d{2,}$/.test(id))throw Error('FORBIDDEN');
+ if(id===PILOT_MASTER_ID)return pilotMasterRoute_(data);
  const recipients=pilotRecords_(data.recipients,'recipients'),teams=pilotRecords_(data.teams,'teams'),assignments=pilotRecords_(data.assignments,'assignments');
  const t=teams.find(r=>pilotClean_(r[0])===id);
  if(!t||!['활동 중','활동 확인 필요'].includes(pilotClean_(t[3])))throw Error('FORBIDDEN');
@@ -47,10 +58,11 @@ function pilotList_(id){
 function auditPilotReadiness_(){
  adminIdentity_();const p=P(),id=p.getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');
  const ss=SpreadsheetApp.openById(id),d={recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',9),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)};
- const errors=[],counts=[];let r,t,a;
+ const errors=[],warnings=[],counts=[];let r,t,a;
  try{r=pilotRecords_(d.recipients,'recipients');t=pilotRecords_(d.teams,'teams');a=pilotRecords_(d.assignments,'assignments');}catch(_){Logger.log('SCHEMA_ERROR: header, duplicate ID or demo row');return 'SCHEMA_ERROR';}
- if(r.length!==35)errors.push('RECIPIENT_COUNT_CHANGED');if(t.length!==5)errors.push('TEAM_COUNT_CHANGED');if(a.length!==35)errors.push('ASSIGNMENT_COUNT_CHANGED');
- for(let i=1;i<=5;i++){const team='TEAM-'+String(i).padStart(2,'0');try{const out=pilotRoute_(d,team);counts.push({team:team,count:out.rows.length});if(out.rows.length!==7)errors.push(team+': COUNT_CHANGED');}catch(_){errors.push(team+': SCHEMA_OR_ACCESS_ERROR');}}
+ const ids=t.map(x=>pilotClean_(x[0])).filter(x=>x!==PILOT_MASTER_ID).sort();
+ for(const team of ids){try{const out=pilotRoute_(d,team);counts.push({team:team,count:out.rows.length});if(!out.rows.length)warnings.push(team+': NO_DELIVERY');}catch(_){errors.push(team+': SCHEMA_OR_ACCESS_ERROR');}}
+ if(t.some(x=>pilotClean_(x[0])===PILOT_MASTER_ID)){try{counts.push({team:PILOT_MASTER_ID,count:pilotRoute_(d,PILOT_MASTER_ID).rows.length});}catch(_){errors.push(PILOT_MASTER_ID+': SCHEMA_OR_ACCESS_ERROR');}}
  const assigned=new Set(a.map(x=>pilotClean_(x[2])));if(assigned.size!==r.length||r.some(x=>!assigned.has(pilotClean_(x[0]))))errors.push('RECIPIENT_COVERAGE');
- const result={recipients:r.length,teams:t.length,assignments:a.length,counts:counts,errors:errors,ready:errors.length===0};Logger.log(JSON.stringify(result));return JSON.stringify(result);
+ const result={recipients:r.length,teams:t.filter(x=>pilotClean_(x[0])!==PILOT_MASTER_ID).length,master:t.some(x=>pilotClean_(x[0])===PILOT_MASTER_ID),assignments:a.length,counts:counts,errors:errors,warnings:warnings,ready:errors.length===0};Logger.log(JSON.stringify(result));return JSON.stringify(result);
 }
