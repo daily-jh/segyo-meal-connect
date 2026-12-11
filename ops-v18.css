@@ -43,3 +43,10 @@
 @media(max-width:580px){footer,.site-footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 
 @media(prefers-reduced-motion:reduce){.ops-rl,.ops-route-segment a.button{transition:none}}
+
+#recordDialog .ops-choice[data-code="DELIVERED_DIRECT"]{--tone:#166644;--wash:#e2f5e9}
+#recordDialog .ops-choice[data-code="DELIVERED_CONTACTLESS"]{--tone:#175b98;--wash:#e4f1ff}
+#recordDialog .ops-choice[data-code="FOLLOW_UP"]{--tone:#aa2336;--wash:#ffe5e7}
+#recordDialog .ops-choice:is([data-code="FOLLOW_UP"],[data-code^="DELIVERED_"]):not([data-code="DELIVERED_PROXY"]){background:var(--wash);color:var(--tone);border:1px solid var(--tone);border-left-width:5px}
+#recordDialog .ops-choice:is([data-code="FOLLOW_UP"],[data-code="DELIVERED_DIRECT"],[data-code="DELIVERED_CONTACTLESS"]):has(:checked){background:var(--tone);outline:2px solid var(--tone);outline-offset:2px}
+#recordDialog .ops-choice:has(:checked):is([data-code="FOLLOW_UP"],[data-code="DELIVERED_DIRECT"],[data-code="DELIVERED_CONTACTLESS"]) :is(strong,small){color:white}

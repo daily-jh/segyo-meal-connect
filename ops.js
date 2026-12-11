@@ -200,7 +200,20 @@ const OpsApp=(()=>{
    try{await api('ops.setAnytime',{anytime});if(g!==epoch)return;busy=false;await refresh();toast(anytime?'시간 제한 없이 열었어요.':'배달 시간에만 열려요.');}catch(e){if(g===epoch)fail(e);}finally{if(g===epoch)busy=false;}
   }
   function choices(box,name,list,onChange){box.replaceChildren();for(const [code,title,hint] of list){const l=el('label','','ops-choice');l.dataset.code=code;const i=el('input');i.type='radio';i.name=name;i.value=code;i.required=true;i.addEventListener('change',onChange);const t=el('span','','ops-choice-text');t.append(el('strong',title),el('small',hint));l.append(i,t);box.append(l);}}
-  function syncWell(){const f=$('recordForm'),result=f.elements.result.value;for(const i of f.querySelectorAll('input[name="wellness"]')){const ok=wellnessAllowed(result,i.value);i.disabled=!ok;if(!ok&&i.checked)i.checked=false;i.closest('label').classList.toggle('is-off',!ok);}$('urgentNote').hidden=f.elements.wellness.value!=='URGENT';pending=null;const w=f.elements.wellness.value,list=data&&data.visit?VISIT_RESULTS:RESULTS,save=$('recordSave');save.textContent=result&&w?label(list,result)+' · '+label(WELLNESS,w)+' 저장':'기록 저장';if(save.classList)save.classList.toggle('is-ready',!!(result&&w));}
+  async function preparePhoto(file){
+   const image = await createImageBitmap(file);
+   try {
+    const scale = Math.min(1, 960 / Math.max(image.width,image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1,Math.round(image.width*scale));
+    canvas.height = Math.max(1,Math.round(image.height*scale));
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    const jpeg = canvas.toDataURL('image/jpeg',0.68).split(',')[1];
+    if(!jpeg || jpeg.length>500000)throw Error('PHOTO_FAILED');
+    return jpeg;
+   } finally {image.close();}
+  }
+  function syncWell(){const f=$('recordForm'),result=f.elements.result.value;const panel=$('photoPanel');if(panel){panel.hidden=result!=='ABSENT'||!!data.visit;if(panel.hidden)$('absencePhoto').value='';}for(const i of f.querySelectorAll('input[name="wellness"]')){const ok=wellnessAllowed(result,i.value);i.disabled=!ok;if(!ok&&i.checked)i.checked=false;i.closest('label').classList.toggle('is-off',!ok);}$('urgentNote').hidden=f.elements.wellness.value!=='URGENT';pending=null;const w=f.elements.wellness.value,list=data&&data.visit?VISIT_RESULTS:RESULTS,save=$('recordSave');save.textContent=result&&w?label(list,result)+' · '+label(WELLNESS,w)+' 저장':'기록 저장';if(save.classList)save.classList.toggle('is-ready',!!(result&&w));}
   let countTimer=0;const stopCount=()=>{if(countTimer&&typeof clearInterval==='function')clearInterval(countTimer);countTimer=0;};
   function countdown(s){
    stopCount();const box=$('countdown');const tick=()=>{const u=s&&s.enabled&&s.open&&!s.available&&!s.anytime?until(s.next,s.hours,Date.now()):null;box.hidden=!u;if(!u)return stopCount();
@@ -276,7 +289,7 @@ const OpsApp=(()=>{
   function stepMap(d){const list=pick(data&&data.rows,'all'),k=list.findIndex(r=>r.id===mapAt)+d;if(list[k]){mapAt=list[k].id;drawMap();}}
   function closeRecord(){const d=$('recordDialog');pending=null;if(!d.open)return;if(calm()||!d.dataset){d.close();return;}d.dataset.phase='closing';setTimeout(()=>{delete d.dataset.phase;if(d.open)d.close();},200);}
   function openRecord(r){
-   if(orderUnverified)return say('저장된 순서를 먼저 확인해 주세요.');if(!canAdvance(data,r))return say('현재 배달지의 결과를 먼저 기록해 주세요.');current=r;pending=null;$('recordTitle').textContent=r.sequence+'. '+r.name;$('recordAddress').textContent=[r.address,r.detail].filter(Boolean).join(' ');
+   if(orderUnverified)return say('저장된 순서를 먼저 확인해 주세요.');if(!canAdvance(data,r))return say('현재 배달지의 결과를 먼저 기록해 주세요.');current=r;pending=null;if($('absencePhoto'))$('absencePhoto').value='';$('recordTitle').textContent=r.sequence+'. '+r.name;$('recordAddress').textContent=[r.address,r.detail].filter(Boolean).join(' ');
    choices($('resultChoices'),'result',data&&data.visit?VISIT_RESULTS:RESULTS,syncWell);choices($('wellChoices'),'wellness',WELLNESS,syncWell);syncWell();$('recordSave').disabled=false;$('recordDialog').showModal();
   }
   async function save(e){
@@ -285,7 +298,7 @@ const OpsApp=(()=>{
    const ok=await ask({title:'이대로 저장할까요?',message:current.name+' · '+label(data&&data.visit?VISIT_RESULTS:RESULTS,result)+' · 안부: '+label(WELLNESS,wellness)+'\n저장한 뒤에는 고칠 수 없어요.',confirmText:'저장'});if(!ok)return;
    const key=current.id+'|'+result+'|'+wellness;if(!pending||pending.key!==key)pending={key,id:(crypto.randomUUID?crypto.randomUUID():fallbackId())};
    busy=true;$('recordSave').disabled=true;busyBtn('recordSave',true);const g=epoch;
-   try{await api('ops.record',{assignment_id:current.id,request_id:pending.id,result,wellness});if(g!==epoch)return;const savedId=current.id;data.rows=data.rows.map(r=>r.id===savedId?{...r,status:result,wellness}:r);pending=null;$('recordDialog').close();busy=false;if(!data.visit)showPage('delivery');drawTeam();await refresh();if(g!==epoch)return;const nx=data&&!data.master&&!data.visit?pick(data.rows,'pending')[0]:null;buzz();toast(wellness==='URGENT'?'저장했어요. 복지관에도 바로 연락해 주세요.':nx?'저장했어요. 다음은 '+nx.sequence+'번 배달지예요.':'저장했어요. 오늘 배달을 모두 기록했어요.');const n=$('nextCard');if(nx&&n.scrollIntoView)n.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'});}
+   try{const file=result==='ABSENT'&&!data.visit&&$('absencePhoto')?.files?.[0];const photo=file?await preparePhoto(file):null;if(g!==epoch)return;await api(photo?'ops.recordPhoto':'ops.record',{assignment_id:current.id,request_id:pending.id,result,wellness,...(photo?{photo}:{})});if(g!==epoch)return;const savedId=current.id;data.rows=data.rows.map(r=>r.id===savedId?{...r,status:result,wellness}:r);pending=null;$('recordDialog').close();busy=false;if(!data.visit)showPage('delivery');drawTeam();await refresh();if(g!==epoch)return;const nx=data&&!data.master&&!data.visit?pick(data.rows,'pending')[0]:null;buzz();toast(wellness==='URGENT'?'저장했어요. 복지관에도 바로 연락해 주세요.':nx?'저장했어요. 다음은 '+nx.sequence+'번 배달지예요.':'저장했어요. 오늘 배달을 모두 기록했어요.');const n=$('nextCard');if(nx&&n.scrollIntoView)n.scrollIntoView({behavior:calm()?'auto':'smooth',block:'start'});}
    catch(e){if(g!==epoch)return;if(e.message==='CONFLICT'){$('recordDialog').close();busy=false;await refresh();}fail(e);}
    finally{busyBtn('recordSave',false);if(g===epoch){busy=false;$('recordSave').disabled=false;}}
   }

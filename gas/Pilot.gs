@@ -137,7 +137,23 @@ function opsRecord_(id,q){
  const ss=db_(),grid=opsLogGrid_(ss);
  const plan=opsPlanRecord_(pilotData_(ss),grid,id,q,s.date,Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX"));
  if(plan.duplicate)return {saved:true,duplicate:true};
- sheet_(ss,'DELIVERY_LOG').appendRow(plan.row);SpreadsheetApp.flush();
+ const log=sheet_(ss,'DELIVERY_LOG');
+ if(q.action==='ops.recordPhoto'){
+  if(id===PILOT_VISIT_ID||typeof q.photo!=='string'||q.photo.length>500000||!q.photo.startsWith('/9j/'))throw Error('INVALID_REQUEST');
+  const row=log.getLastRow()+1;
+  if(row>log.getMaxRows())log.insertRowAfter(log.getMaxRows());
+  if(log.getMaxColumns()<12)log.insertColumnsAfter(log.getMaxColumns(),12-log.getMaxColumns());
+  const blob=Utilities.newBlob(Utilities.base64Decode(q.photo),'image/jpeg','absence.jpg');
+  const image=log.insertImage(blob,12,row);
+  try{
+   image.setAltTextTitle(q.request_id);
+   const width=image.getWidth(),height=image.getHeight();
+   image.setWidth(120).setHeight(Math.max(1,Math.round(120*height/width)));
+   log.setRowHeight(row,image.getHeight()+4);
+   log.getRange(row,1,1,12).setValues([[...plan.row,'부재 사진']]);
+  }catch(error){image.remove();throw error;}
+ }else log.appendRow(plan.row);
+ SpreadsheetApp.flush();
  return {saved:true};
 }
 function opsSetOpen_(id,open){
