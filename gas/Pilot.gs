@@ -66,6 +66,7 @@ const OPS_RESULT_CODE=Object.keys(RESULT_KO).reduce((m,k)=>{m[RESULT_KO[k]]=k;re
 const OPS_WELL_CODE=Object.keys(WELL_KO).reduce((m,k)=>{m[WELL_KO[k]]=k;return m;},{});
 // 배달 일정(지훈 팀장 안내, 2026-12-11): 매월 둘째·넷째 월요일 12:00~17:00(한국 시간). 시간은 스크립트 속성 OPS_OPEN_HOUR/OPS_CLOSE_HOUR로 바꿀 수 있다.
 // 봉사팀 화면은 마스터가 '운영'으로 켜 두었고, 지금이 배달 시간일 때만 열린다. '미운영'이면 배달 시간이어도 닫힌다.
+// 마스터가 '시간 제한 없음'(SERVICE_ANYTIME=YES)을 고르면 운영 중에는 날짜·시간과 상관없이 열린다(지훈 팀장 요청, 2026-12-11).
 function opsIsDeliveryDay_(y,m,d){const dow=new Date(Date.UTC(y,m,d)).getUTCDay();return dow===1&&((d>=8&&d<=14)||(d>=22&&d<=28));}
 function opsWindow_(now,openHour,closeHour){
  const o=Number.isInteger(openHour)?openHour:12,c=Number.isInteger(closeHour)?closeHour:17;
@@ -78,11 +79,11 @@ function opsWindow_(now,openHour,closeHour){
 function opsHour_(p,k,def){const v=Number(p.getProperty(k));return Number.isInteger(v)&&v>=0&&v<=24?v:def;}
 function opsState_(){
  const p=P(),enabled=p.getProperty('PRODUCTION_ENABLED')==='YES',open=enabled&&p.getProperty('SERVICE_OPEN')==='YES';
- const w=opsWindow_(new Date(),opsHour_(p,'OPS_OPEN_HOUR',12),opsHour_(p,'OPS_CLOSE_HOUR',17));
- return {enabled:enabled,open:open,available:open&&w.inWindow,deliveryDay:w.deliveryDay,inWindow:w.inWindow,next:w.next,hours:w.hours,changedAt:p.getProperty('SERVICE_CHANGED_AT')||'',date:date_()};
+ const w=opsWindow_(new Date(),opsHour_(p,'OPS_OPEN_HOUR',12),opsHour_(p,'OPS_CLOSE_HOUR',17)),anytime=enabled&&p.getProperty('SERVICE_ANYTIME')==='YES',inWindow=anytime||w.inWindow;
+ return {enabled:enabled,open:open,anytime:anytime,available:open&&inWindow,deliveryDay:w.deliveryDay,inWindow:inWindow,next:w.next,hours:w.hours,changedAt:p.getProperty('SERVICE_CHANGED_AT')||'',date:date_()};
 }
 function opsGate_(s){if(!s.open)throw Error('CLOSED');if(!s.inWindow)throw Error('OFF_HOURS');}
-function opsPublicStatus_(){const s=opsState_();return {enabled:s.enabled,open:s.open,available:s.available,next:s.next,hours:s.hours};}
+function opsPublicStatus_(){const s=opsState_();return {enabled:s.enabled,open:s.open,anytime:s.anytime,available:s.available,next:s.next,hours:s.hours};}
 function opsLogGrid_(ss){const s=sheet_(ss,'DELIVERY_LOG'),n=Math.max(s.getLastRow(),1),g=s.getRange(1,1,n,11).getDisplayValues();if(SHEET_HEADERS.DELIVERY_LOG.some((h,i)=>g[0][i]!==h))throw Error('NOT_CONFIGURED');return g;}
 function opsToday_(grid,today){
  const m={};
@@ -126,6 +127,14 @@ function opsSetOpen_(id,open){
  const stamp=Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX");
  p.setProperties({SERVICE_OPEN:open?'YES':'NO',SERVICE_CHANGED_AT:stamp});
  try{const ss=db_(),log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'운영 상태 변경','봉사팀 화면',open?'운영':'미운영',stamp]);}catch(_){}
+ return opsState_();
+}
+function opsSetAnytime_(id,anytime){
+ if(id!==PILOT_MASTER_ID||typeof anytime!=='boolean')throw Error('FORBIDDEN');
+ const p=P();if(p.getProperty('PRODUCTION_ENABLED')!=='YES')throw Error('NOT_ENABLED');
+ const stamp=Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX");
+ p.setProperties({SERVICE_ANYTIME:anytime?'YES':'NO',SERVICE_CHANGED_AT:stamp});
+ try{const ss=db_(),log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'운영 시간 변경','봉사팀 화면',anytime?'시간 제한 없음':'배달 시간에만',stamp]);}catch(_){}
  return opsState_();
 }
 

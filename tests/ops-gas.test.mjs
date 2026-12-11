@@ -54,7 +54,7 @@ test('only the master can switch operation, and only after the institution enabl
  assert.throws(()=>c.opsSetOpen_('TEAM-01',true),/FORBIDDEN/);assert.throws(()=>c.opsSetOpen_('TEAM-00','yes'),/FORBIDDEN/);
  assert.equal(plain(c.opsSetOpen_('TEAM-00',true)).open,true);assert.equal(p.m.get('SERVICE_OPEN'),'YES');
  assert.equal(plain(c.opsSetOpen_('TEAM-00',false)).open,false);c.opsWindow_=()=>({deliveryDay:false,inWindow:false,next:'2026-12-14',hours:'12:00~17:00'});
- assert.deepEqual(plain(c.opsPublicStatus_()),{enabled:true,open:false,available:false,next:'2026-12-14',hours:'12:00~17:00'});
+ assert.deepEqual(plain(c.opsPublicStatus_()),{enabled:true,open:false,anytime:false,available:false,next:'2026-12-14',hours:'12:00~17:00'});
 });
 test('recording needs operation enabled and open',()=>{
  const p=props({PILOT_ENABLED:'YES'});const c=load(p);
@@ -80,4 +80,18 @@ test('delivery window is the 2nd and 4th Monday, 12:00 to 17:00 Korea time',()=>
  assert.equal(at('2026-12-28T13:00:00+09:00').inWindow,true,'4th Monday');assert.equal(at('2026-12-28T18:00:00+09:00').next,'2027-01-11');
  assert.equal(at('2026-12-14T03:30:00Z').inWindow,true,'UTC input converted to Korea time');
  assert.equal(plain(c.opsWindow_(new Date('2026-12-14T17:30:00+09:00'),12,18)).inWindow,true,'hours adjustable');
+});
+test('master can open without the time limit; editor shortcuts open, follow schedule and close',()=>{
+ const p=props({PILOT_ENABLED:'YES',PRODUCTION_ENABLED:'YES',SERVICE_OPEN:'YES'});const c=load(p);const d=data();
+ c.db_=()=>({});c.pilotData_=()=>d;c.opsLogGrid_=()=>[LOG];c.adminIdentity_=()=>{};
+ c.opsWindow_=()=>({deliveryDay:false,inWindow:false,next:'2026-12-14',hours:'12:00~17:00'});
+ assert.throws(()=>c.pilotList_('TEAM-01'),/OFF_HOURS/);
+ assert.throws(()=>c.opsSetAnytime_('TEAM-01',true),/FORBIDDEN/);assert.throws(()=>c.opsSetAnytime_('TEAM-00','YES'),/FORBIDDEN/);
+ const s=plain(c.opsSetAnytime_('TEAM-00',true));assert.equal(s.anytime,true);assert.equal(s.available,true);
+ assert.equal(plain(c.pilotList_('TEAM-01')).service.available,true);assert.equal(plain(c.opsPublicStatus_()).anytime,true);
+ p.m.set('SERVICE_OPEN','NO');assert.throws(()=>c.pilotList_('TEAM-01'),/CLOSED/,'미운영 still closes');
+ c.followSchedule_();assert.equal(p.m.get('SERVICE_ANYTIME'),'NO');c.openAnytime_();assert.equal(p.m.get('SERVICE_OPEN'),'YES');assert.equal(p.m.get('SERVICE_ANYTIME'),'YES');
+ c.closeService_();assert.equal(p.m.get('SERVICE_OPEN'),'NO');
+ c.disableOperation_();assert.equal(p.m.has('SERVICE_ANYTIME'),false);assert.throws(()=>c.openAnytime_(),/NOT_ENABLED/);assert.throws(()=>c.opsSetAnytime_('TEAM-00',true),/NOT_ENABLED/);
+ const b=fs.readFileSync('gas/dist/Bundle.gs','utf8');for(const f of ["q.action==='ops.setAnytime'",'function openAnytime()','function followSchedule()','function closeService()'])assert.ok(b.includes(f),f);
 });

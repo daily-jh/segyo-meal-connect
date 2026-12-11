@@ -44,6 +44,7 @@
 .m-ops-switch button{min-width:96px;min-height:48px;border-radius:10px;background:transparent;color:#536984;border:0;font-weight:800}
 .m-ops-switch button[data-open=true][aria-pressed=true]{background:#1d7a3e;color:#fff}.m-ops-switch button[data-open=false][aria-pressed=true]{background:#b3261e;color:#fff}
 .m-ops-switch button:disabled{cursor:default}.m-ops-switch button[aria-pressed=false]:not(:disabled){background:#fff;color:#164e91;box-shadow:0 1px 6px #1c4d8822}
+.m-ops-time{margin-top:10px}.m-ops-time button[aria-pressed=true]{background:#1765c1!important;color:#fff!important}
 .m-today .m-kpi{border-left-color:#1765c1;background:#eaf4ff}.m-kpi.m-hot{border-left-color:#b3261e;background:#fdecea}
 .m-urgent{background:#fdecea;color:#b3261e;border-left:4px solid #b3261e;font-weight:700}.m-flag{color:#b3261e;font-weight:700}
 @media(max-width:580px){.ops-header{grid-template-columns:1fr auto}.ops-header .institution-mark{grid-column:1/-1}.ops-choices{grid-template-columns:1fr}.ops-actions>*{flex-basis:45%}.m-ops-switch{width:100%}}

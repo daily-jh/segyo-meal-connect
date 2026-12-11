@@ -32,7 +32,7 @@ function fakeRecipient_(r){return /^R-DEMO-\d{2,4}$/.test(r.recipient_id)&&/^가
 function assigned_(id){const schedules=records_('SCHEDULE').filter(s=>s.date===date_()&&active_(s.active)&&inWindow_(s)).map(s=>s.schedule_id);const all=records_('ASSIGNMENTS');const rows=all.filter(a=>a.volunteer_id===id&&schedules.includes(a.schedule_id)&&(!teamMode_()||a.confirmed==='확정'));if(teamMode_()){const pos=x=>Number.isInteger(Number(x))&&Number(x)>0;for(const a of rows){if(!pos(a.sequence)||!pos(a.quantity)||!pos(a.row_version)||all.filter(x=>x.confirmed==='확정'&&x.schedule_id===a.schedule_id&&x.recipient_id===a.recipient_id).length!==1||rows.filter(x=>x.schedule_id===a.schedule_id&&x.sequence===a.sequence).length!==1)throw Error('NOT_CONFIGURED');}}return rows;}
 function inWindow_(s){const now=Utilities.formatDate(new Date(),'Asia/Seoul','HH:mm');return /^\d\d:\d\d$/.test(s.start)&&/^\d\d:\d\d$/.test(s.end)&&now>=s.start&&now<=s.end;}
 function permittedRecipient_(r){return teamMode_()?(/^R-\d{4}-\d{3,}$/.test(r.recipient_id)&&!!r.name&&!!r.address&&r.receipt_type==='배달'):fakeRecipient_(r);}
-function dispatch_(q){if(q.action==='auth.login')return login_(q.code);if(q.action==='ops.status')return opsPublicStatus_();const session=session_(q.token);if(q.action==='auth.logout'){P().deleteProperty(session.key);return {done:true};}if(q.action==='pilot.list'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return pilotList_(session.id);}if(q.action==='ops.record'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsRecord_(session.id,q);}if(q.action==='ops.setOpen'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsSetOpen_(session.id,q.open);}if(!['delivery.list','delivery.submit'].includes(q.action))throw Error('FORBIDDEN');if(teamMode_()&&(pilotMode_()||P().getProperty('PRODUCTION_ENABLED')!=='YES'))throw Error('FORBIDDEN');const assigned=assigned_(session.id);if(q.action==='delivery.list'){const recipients=records_('RECIPIENTS'),logs=records_('DELIVERY_LOG');return {team:teamMode_()?records_('VOLUNTEERS').find(v=>v.volunteer_id===session.id)?.name||'배달팀':'시연 배달팀',date:date_(),rows:assigned.sort((a,b)=>String(a.schedule_id).localeCompare(String(b.schedule_id))||Number(a.sequence)-Number(b.sequence)).flatMap(a=>{const r=recipients.find(r=>r.recipient_id===a.recipient_id&&active_(r.active));if(!r)return [];if(!permittedRecipient_(r))throw Error('FORBIDDEN');const last=logs.find(l=>l.assignment_id===a.assignment_id);if(last&&!RESULTS.includes(last.result))throw Error('NOT_CONFIGURED');return [{id:a.assignment_id,schedule_id:a.schedule_id,sequence:Number(a.sequence),name:r.name,address:r.address,detail:r.detail,phone:r.phone,note:teamMode_()?'배달 시 특이사항은 담당자에게 문의하세요.':'가상 배달 유의사항',map_allowed:false,map_building:/^\d{1,4}[A-Za-z]?\s*동$/.test(r.map_building)?r.map_building:'',qty:Number(a.quantity),version:Number(a.row_version),status:last?last.result:'PENDING'}];})};}if(q.action==='delivery.submit'){const a=assigned.find(a=>a.assignment_id===q.assignment_id);if(!a||!records_('RECIPIENTS').some(r=>r.recipient_id===a.recipient_id&&active_(r.active)&&permittedRecipient_(r)))throw Error('FORBIDDEN');if(typeof q.request_id!=='string'||!/^[-a-f0-9]{36}$/.test(q.request_id)||!RESULTS.includes(q.result)||!WELL.includes(q.wellness)||(q.result!=='DELIVERED_DIRECT'&&q.wellness==='NORMAL'))throw Error('INVALID_RESULT');const logs=records_('DELIVERY_LOG');const old=logs.find(l=>l.request_id===q.request_id);if(old){if(old.assignment_id!==a.assignment_id||old.volunteer_id!==session.id||Number(old.row_version)!==q.row_version||old.result!==q.result||old.wellness!==q.wellness)throw Error('REQUEST_CONFLICT');return {saved:true,duplicate:true};}if(Number(a.row_version)!==q.row_version||logs.some(l=>l.assignment_id===a.assignment_id))throw Error('CONFLICT');const round=records_('SCHEDULE').find(s=>s.schedule_id===a.schedule_id);const qty=Number(a.quantity);if(!round||!/^\d{4}-\d{2}-\d{2}$/.test(round.date)||!Number.isInteger(qty)||qty<1)throw Error('INVALID_REQUEST');sheet_(db_(),'DELIVERY_LOG').appendRow([q.request_id,a.assignment_id,session.id,q.row_version,RESULT_KO[q.result],WELL_KO[q.wellness],Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX"),a.recipient_id,round.date,qty,a.schedule_id]);SpreadsheetApp.flush();return {saved:true};}throw Error('FORBIDDEN');}
+function dispatch_(q){if(q.action==='auth.login')return login_(q.code);if(q.action==='ops.status')return opsPublicStatus_();const session=session_(q.token);if(q.action==='auth.logout'){P().deleteProperty(session.key);return {done:true};}if(q.action==='pilot.list'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return pilotList_(session.id);}if(q.action==='ops.record'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsRecord_(session.id,q);}if(q.action==='ops.setOpen'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsSetOpen_(session.id,q.open);}if(q.action==='ops.setAnytime'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsSetAnytime_(session.id,q.anytime);}if(!['delivery.list','delivery.submit'].includes(q.action))throw Error('FORBIDDEN');if(teamMode_()&&(pilotMode_()||P().getProperty('PRODUCTION_ENABLED')!=='YES'))throw Error('FORBIDDEN');const assigned=assigned_(session.id);if(q.action==='delivery.list'){const recipients=records_('RECIPIENTS'),logs=records_('DELIVERY_LOG');return {team:teamMode_()?records_('VOLUNTEERS').find(v=>v.volunteer_id===session.id)?.name||'배달팀':'시연 배달팀',date:date_(),rows:assigned.sort((a,b)=>String(a.schedule_id).localeCompare(String(b.schedule_id))||Number(a.sequence)-Number(b.sequence)).flatMap(a=>{const r=recipients.find(r=>r.recipient_id===a.recipient_id&&active_(r.active));if(!r)return [];if(!permittedRecipient_(r))throw Error('FORBIDDEN');const last=logs.find(l=>l.assignment_id===a.assignment_id);if(last&&!RESULTS.includes(last.result))throw Error('NOT_CONFIGURED');return [{id:a.assignment_id,schedule_id:a.schedule_id,sequence:Number(a.sequence),name:r.name,address:r.address,detail:r.detail,phone:r.phone,note:teamMode_()?'배달 시 특이사항은 담당자에게 문의하세요.':'가상 배달 유의사항',map_allowed:false,map_building:/^\d{1,4}[A-Za-z]?\s*동$/.test(r.map_building)?r.map_building:'',qty:Number(a.quantity),version:Number(a.row_version),status:last?last.result:'PENDING'}];})};}if(q.action==='delivery.submit'){const a=assigned.find(a=>a.assignment_id===q.assignment_id);if(!a||!records_('RECIPIENTS').some(r=>r.recipient_id===a.recipient_id&&active_(r.active)&&permittedRecipient_(r)))throw Error('FORBIDDEN');if(typeof q.request_id!=='string'||!/^[-a-f0-9]{36}$/.test(q.request_id)||!RESULTS.includes(q.result)||!WELL.includes(q.wellness)||(q.result!=='DELIVERED_DIRECT'&&q.wellness==='NORMAL'))throw Error('INVALID_RESULT');const logs=records_('DELIVERY_LOG');const old=logs.find(l=>l.request_id===q.request_id);if(old){if(old.assignment_id!==a.assignment_id||old.volunteer_id!==session.id||Number(old.row_version)!==q.row_version||old.result!==q.result||old.wellness!==q.wellness)throw Error('REQUEST_CONFLICT');return {saved:true,duplicate:true};}if(Number(a.row_version)!==q.row_version||logs.some(l=>l.assignment_id===a.assignment_id))throw Error('CONFLICT');const round=records_('SCHEDULE').find(s=>s.schedule_id===a.schedule_id);const qty=Number(a.quantity);if(!round||!/^\d{4}-\d{2}-\d{2}$/.test(round.date)||!Number.isInteger(qty)||qty<1)throw Error('INVALID_REQUEST');sheet_(db_(),'DELIVERY_LOG').appendRow([q.request_id,a.assignment_id,session.id,q.row_version,RESULT_KO[q.result],WELL_KO[q.wellness],Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX"),a.recipient_id,round.date,qty,a.schedule_id]);SpreadsheetApp.flush();return {saved:true};}throw Error('FORBIDDEN');}
 
 /** Manual editor initialization only. Existing institution PoC workbook, no overwrites. */
 function connectExistingDemo(){
@@ -181,6 +181,7 @@ const OPS_RESULT_CODE=Object.keys(RESULT_KO).reduce((m,k)=>{m[RESULT_KO[k]]=k;re
 const OPS_WELL_CODE=Object.keys(WELL_KO).reduce((m,k)=>{m[WELL_KO[k]]=k;return m;},{});
 // 배달 일정(지훈 팀장 안내, 2026-12-11): 매월 둘째·넷째 월요일 12:00~17:00(한국 시간). 시간은 스크립트 속성 OPS_OPEN_HOUR/OPS_CLOSE_HOUR로 바꿀 수 있다.
 // 봉사팀 화면은 마스터가 '운영'으로 켜 두었고, 지금이 배달 시간일 때만 열린다. '미운영'이면 배달 시간이어도 닫힌다.
+// 마스터가 '시간 제한 없음'(SERVICE_ANYTIME=YES)을 고르면 운영 중에는 날짜·시간과 상관없이 열린다(지훈 팀장 요청, 2026-12-11).
 function opsIsDeliveryDay_(y,m,d){const dow=new Date(Date.UTC(y,m,d)).getUTCDay();return dow===1&&((d>=8&&d<=14)||(d>=22&&d<=28));}
 function opsWindow_(now,openHour,closeHour){
  const o=Number.isInteger(openHour)?openHour:12,c=Number.isInteger(closeHour)?closeHour:17;
@@ -193,11 +194,11 @@ function opsWindow_(now,openHour,closeHour){
 function opsHour_(p,k,def){const v=Number(p.getProperty(k));return Number.isInteger(v)&&v>=0&&v<=24?v:def;}
 function opsState_(){
  const p=P(),enabled=p.getProperty('PRODUCTION_ENABLED')==='YES',open=enabled&&p.getProperty('SERVICE_OPEN')==='YES';
- const w=opsWindow_(new Date(),opsHour_(p,'OPS_OPEN_HOUR',12),opsHour_(p,'OPS_CLOSE_HOUR',17));
- return {enabled:enabled,open:open,available:open&&w.inWindow,deliveryDay:w.deliveryDay,inWindow:w.inWindow,next:w.next,hours:w.hours,changedAt:p.getProperty('SERVICE_CHANGED_AT')||'',date:date_()};
+ const w=opsWindow_(new Date(),opsHour_(p,'OPS_OPEN_HOUR',12),opsHour_(p,'OPS_CLOSE_HOUR',17)),anytime=enabled&&p.getProperty('SERVICE_ANYTIME')==='YES',inWindow=anytime||w.inWindow;
+ return {enabled:enabled,open:open,anytime:anytime,available:open&&inWindow,deliveryDay:w.deliveryDay,inWindow:inWindow,next:w.next,hours:w.hours,changedAt:p.getProperty('SERVICE_CHANGED_AT')||'',date:date_()};
 }
 function opsGate_(s){if(!s.open)throw Error('CLOSED');if(!s.inWindow)throw Error('OFF_HOURS');}
-function opsPublicStatus_(){const s=opsState_();return {enabled:s.enabled,open:s.open,available:s.available,next:s.next,hours:s.hours};}
+function opsPublicStatus_(){const s=opsState_();return {enabled:s.enabled,open:s.open,anytime:s.anytime,available:s.available,next:s.next,hours:s.hours};}
 function opsLogGrid_(ss){const s=sheet_(ss,'DELIVERY_LOG'),n=Math.max(s.getLastRow(),1),g=s.getRange(1,1,n,11).getDisplayValues();if(SHEET_HEADERS.DELIVERY_LOG.some((h,i)=>g[0][i]!==h))throw Error('NOT_CONFIGURED');return g;}
 function opsToday_(grid,today){
  const m={};
@@ -241,6 +242,14 @@ function opsSetOpen_(id,open){
  const stamp=Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX");
  p.setProperties({SERVICE_OPEN:open?'YES':'NO',SERVICE_CHANGED_AT:stamp});
  try{const ss=db_(),log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'운영 상태 변경','봉사팀 화면',open?'운영':'미운영',stamp]);}catch(_){}
+ return opsState_();
+}
+function opsSetAnytime_(id,anytime){
+ if(id!==PILOT_MASTER_ID||typeof anytime!=='boolean')throw Error('FORBIDDEN');
+ const p=P();if(p.getProperty('PRODUCTION_ENABLED')!=='YES')throw Error('NOT_ENABLED');
+ const stamp=Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX");
+ p.setProperties({SERVICE_ANYTIME:anytime?'YES':'NO',SERVICE_CHANGED_AT:stamp});
+ try{const ss=db_(),log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'운영 시간 변경','봉사팀 화면',anytime?'시간 제한 없음':'배달 시간에만',stamp]);}catch(_){}
  return opsState_();
 }
 
@@ -303,7 +312,11 @@ function issueMasterCode_(){return issueCodesFor_([PILOT_MASTER_ID]);}
 
 // V1.0: 운영 기능 켜기/끄기(기관 계정, 편집기). 켜면 미운영 상태로 시작하고, 마스터 화면의 운영 버튼으로 연다.
 function enableOperation_(){adminIdentity_();const p=P();if(p.getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');p.setProperties({PRODUCTION_ENABLED:'YES',SERVICE_OPEN:'NO'});return '운영 기능 켜짐(현재 미운영). 마스터 화면에서 운영 버튼을 누르면 봉사팀 화면이 열립니다.';}
-function disableOperation_(){adminIdentity_();const p=P();p.deleteProperty('PRODUCTION_ENABLED');p.deleteProperty('SERVICE_OPEN');return '운영 기능 꺼짐: 기록 불가, 명단은 읽기 전용 검수로 돌아감.';}
+function disableOperation_(){adminIdentity_();const p=P();p.deleteProperty('PRODUCTION_ENABLED');p.deleteProperty('SERVICE_OPEN');p.deleteProperty('SERVICE_ANYTIME');return '운영 기능 꺼짐: 기록 불가, 명단은 읽기 전용 검수로 돌아감.';}
+// 편집기에서 바로 여는 함수: 운영 + 시간 제한 없음. 다시 배달 시간에만 열려면 followSchedule, 닫으려면 마스터 화면의 미운영 또는 closeService.
+function openAnytime_(){adminIdentity_();const p=P();if(p.getProperty('PRODUCTION_ENABLED')!=='YES')throw Error('NOT_ENABLED');p.setProperties({SERVICE_OPEN:'YES',SERVICE_ANYTIME:'YES',SERVICE_CHANGED_AT:Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX")});return '운영 중 · 시간 제한 없음: 봉사팀 화면이 지금 열려 있어요.';}
+function followSchedule_(){adminIdentity_();const p=P();p.setProperties({SERVICE_ANYTIME:'NO',SERVICE_CHANGED_AT:Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX")});return '배달 시간(둘째·넷째 월요일)에만 열리도록 돌아갔어요.';}
+function closeService_(){adminIdentity_();const p=P();p.setProperties({SERVICE_OPEN:'NO',SERVICE_CHANGED_AT:Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX")});return '미운영: 봉사팀 화면이 닫혔어요.';}
 
 // 편집기 실행 목록에는 이름이 _로 끝나는 함수가 보이지 않으므로, 아래 공개 이름으로 실행한다.
 function setupPilot(){return setupPilot_();}
@@ -311,5 +324,8 @@ function issueAllPilotCodes(){return issueAllPilotCodes_();}
 function auditPilot(){return auditPilotReadiness_();}
 function addDeliveryTeams(){return addDeliveryTeams_();}
 function issueMasterCode(){return issueMasterCode_();}
-function enableOperation(){return enableOperation_();}
+function enableOperation(){const m=enableOperation_();Logger.log(m);return m;}
 function disableOperation(){return disableOperation_();}
+function openAnytime(){const m=openAnytime_();Logger.log(m);return m;}
+function followSchedule(){const m=followSchedule_();Logger.log(m);return m;}
+function closeService(){const m=closeService_();Logger.log(m);return m;}

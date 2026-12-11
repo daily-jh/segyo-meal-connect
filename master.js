@@ -54,11 +54,14 @@ const MasterView=(()=>{
  function dayText(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||''));if(!m)return '';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return (+m[2])+'월 '+(+m[3])+'일('+'일월화수목금토'[d.getUTCDay()]+')';}
  function opsPanel(data,s,opts){
   const sv=data.service||{},box=el('section','','m-section m-ops');box.dataset.state=!sv.enabled?'pilot':!sv.open?'closed':sv.available?'open':'waiting';
-  const head=el('div','','m-ops-head');const txt=el('div');txt.append(el('small','봉사팀 화면'),el('h3',!sv.enabled?'조회 전용(운영 기능 꺼짐)':!sv.open?'미운영 · 닫힘':sv.available?'운영 중 · 지금 열림':'운영 중 · 배달 시간에 열림'));head.append(txt);
+  const head=el('div','','m-ops-head');const txt=el('div');txt.append(el('small','봉사팀 화면'),el('h3',!sv.enabled?'조회 전용(운영 기능 꺼짐)':!sv.open?'미운영 · 닫힘':sv.anytime?'운영 중 · 시간 제한 없이 열림':sv.available?'운영 중 · 지금 열림':'운영 중 · 배달 시간에 열림'));head.append(txt);
   const seg=el('div','','m-ops-switch');seg.setAttribute('role','group');seg.setAttribute('aria-label','봉사팀 화면 운영 상태');
   for(const [open,text] of [[true,'운영'],[false,'미운영']]){const b=el('button',text);b.type='button';b.dataset.open=String(open);b.setAttribute('aria-pressed',String(!!sv.open===open));b.disabled=!sv.enabled||!(opts&&opts.onToggle)||!!sv.open===open;b.addEventListener('click',()=>opts.onToggle(open));seg.append(b);}
   head.append(seg);box.append(head);
-  const lines=['배달일: 매월 둘째·넷째 월요일 '+(sv.hours||'12:00~17:00')+(sv.next?' · 다음 배달일 '+dayText(sv.next):'')];
+  const tseg=el('div','','m-ops-switch m-ops-time');tseg.setAttribute('role','group');tseg.setAttribute('aria-label','봉사팀 화면 여는 시간');
+  for(const [any,text] of [[false,'배달 시간에만'],[true,'시간 제한 없음']]){const b=el('button',text);b.type='button';b.dataset.anytime=String(any);b.setAttribute('aria-pressed',String(!!sv.anytime===any));b.disabled=!sv.enabled||!(opts&&opts.onAnytime)||!!sv.anytime===any;b.addEventListener('click',()=>opts.onAnytime(any));tseg.append(b);}
+  box.append(tseg);
+  const lines=[(sv.anytime?'시간 제한 없음 · 원래 배달일: ':'배달일: ')+'매월 둘째·넷째 월요일 '+(sv.hours||'12:00~17:00')+(sv.next?' · 다음 배달일 '+dayText(sv.next):'')];
   if(!sv.enabled)lines.push('기관 편집기에서 enableOperation을 한 번 실행하면 버튼이 켜져요.');else if(!sv.open)lines.push('운영을 누르면 배달 시간 동안 봉사팀이 접속해 결과를 기록할 수 있어요.');else lines.push('미운영을 누르면 배달 시간이어도 봉사팀 화면이 바로 닫혀요.');
   if(sv.changedAt)lines.push('마지막 변경 '+String(sv.changedAt).replace('T',' ').slice(0,16));
   for(const l of lines)box.append(el('p',l,'access-note'));
