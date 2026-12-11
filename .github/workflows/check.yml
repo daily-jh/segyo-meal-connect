@@ -10,5 +10,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check ui.js && node --check routes.js && node --check brand.js && node --check maps.js && node --check admin.js && node --check app.js && node --check config.js && node --check weather.js && node --check pilot.js && node --check server/pilot-server.mjs && node --check server/pilot-core.mjs && node --check server/issue-pilot-codes.mjs && node --check < gas/Code.gs && node --check < gas/Pilot.gs && node --check < gas/Setup.gs && node tools/build-gas-bundle.mjs --check
+      - run: node --check ui.js && node --check routes.js && node --check brand.js && node --check maps.js && node --check admin.js && node --check app.js && node --check config.js && node --check weather.js && node --check pilot.js && node --check master.js && node --check server/pilot-server.mjs && node --check server/pilot-core.mjs && node --check server/issue-pilot-codes.mjs && node --check < gas/Code.gs && node --check < gas/Pilot.gs && node --check < gas/Setup.gs && node tools/build-gas-bundle.mjs --check
       - run: node --test tests/*.test.cjs tests/*.test.mjs

@@ -20,9 +20,9 @@ const PILOT_STAFF_TEAMS=[['TEAM-06','직원 배달 A'],['TEAM-07','직원 배달
 function pilotMasterRoute_(data){
  const teams=pilotRecords_(data.teams,'teams'),m=teams.find(r=>pilotClean_(r[0])===PILOT_MASTER_ID);
  if(!m||!['활동 중','활동 확인 필요'].includes(pilotClean_(m[3])))throw Error('FORBIDDEN');
- const rows=[];
- teams.filter(t=>pilotClean_(t[0])!==PILOT_MASTER_ID&&/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).sort((a,b)=>pilotClean_(a[0]).localeCompare(pilotClean_(b[0]))).forEach(t=>{const out=pilotRoute_(data,pilotClean_(t[0]));out.rows.forEach(r=>{r.team=out.team;rows.push(r);});});
- return {team:pilotClean_(m[1])||'배달 마스터',mode:'READ_ONLY_PILOT',master:true,rows:rows};
+ const rows=[],summary=[];
+ teams.filter(t=>pilotClean_(t[0])!==PILOT_MASTER_ID&&/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).sort((a,b)=>pilotClean_(a[0]).localeCompare(pilotClean_(b[0]))).forEach(t=>{const out=pilotRoute_(data,pilotClean_(t[0]));summary.push({id:pilotClean_(t[0]),team:out.team,kind:pilotClean_(t[7]),count:out.rows.length});out.rows.forEach(r=>{r.team=out.team;rows.push(r);});});
+ return {team:pilotClean_(m[1])||'배달 마스터',mode:'READ_ONLY_PILOT',master:true,teams:summary,rows:rows};
 }
 function pilotRoute_(data,id){
  if(!/^TEAM-\d{2,}$/.test(id))throw Error('FORBIDDEN');

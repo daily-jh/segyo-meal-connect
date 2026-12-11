@@ -26,7 +26,7 @@ test('editor-runnable public wrappers exist (names ending in _ are hidden in the
 test('TEAM-00 delivery master sees every active team read-only, labelled by team, same in Node and Apps Script',()=>{
  const c=ctx(),d=data();d.teams.push(['TEAM-00','배달 마스터','','활동 중','','','','마스터','발급 완료']);
  const g=plain(c.pilotRoute_(d,'TEAM-00')),n=plain(pilotRoute(d,'TEAM-00'));assert.deepEqual(g,n);
- assert.equal(g.master,true);assert.equal(g.mode,'READ_ONLY_PILOT');assert.deepEqual(g.rows.map(r=>[r.team,r.name]),[['A팀','합성1'],['B팀','합성2']]);assert.ok(!JSON.stringify(g).includes('private note'));
+ assert.equal(g.master,true);assert.deepEqual(g.teams,[{id:'TEAM-01',team:'A팀',kind:'',count:1},{id:'TEAM-02',team:'B팀',kind:'',count:1}]);assert.equal(g.mode,'READ_ONLY_PILOT');assert.deepEqual(g.rows.map(r=>[r.team,r.name]),[['A팀','합성1'],['B팀','합성2']]);assert.ok(!JSON.stringify(g).includes('private note'));
  d.teams[2][3]='활동 중지';assert.deepEqual(plain(c.pilotRoute_(d,'TEAM-00')).rows.map(r=>r.team),['A팀']);
  d.teams[3][3]='활동 중지';assert.throws(()=>c.pilotRoute_(d,'TEAM-00'),/FORBIDDEN/);assert.throws(()=>pilotRoute(d,'TEAM-00'),/FORBIDDEN/);
  assert.throws(()=>c.pilotRoute_(data(),'TEAM-00'),/FORBIDDEN/);
