@@ -40,7 +40,7 @@ const OpsApp=(()=>{
   async function api(action,extra={}){if(!configured)throw Error('NOT_CONFIGURED');const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...extra}),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});const v=await res.json();if(!v.ok)throw Error(v.error||'SERVER_ERROR');return v.data;}
   function pill(state,text){const p=$('servicePill');p.dataset.state=state;p.textContent=text;}
   function showService(s){if(!s)return pill('unknown','상태 확인 불가');if(!s.enabled)return pill('pilot','조회 전용');if(!s.open)return pill('closed','미운영');if(!s.available)return pill('waiting',s.next?'다음 배달 '+dayText(s.next):'배달 시간 아님');pill('open','배달 중');}
-  function hint(s){if(!s||!s.enabled)return '팀장님께 받은 팀 접속코드를 입력해 주세요.';if(!s.open)return '지금은 미운영이에요. 복지관이 운영을 시작하면 접속할 수 있어요.';if(!s.available)return '배달 화면은 배달일 '+(s.hours||'12:00~17:00')+'에 열려요.'+(s.next?' 다음 배달일은 '+dayText(s.next)+'이에요.':'');return '배달 시간이에요. 팀 접속코드를 입력해 주세요.';}
+  function hint(s){if(!s||!s.enabled)return '팀장님께 받은 팀 접속코드를 입력해 주세요.';if(!s.open)return '지금은 미운영이에요. 복지관이 운영을 시작하면 접속할 수 있어요.';if(s.anytime)return '팀 접속코드를 입력해 주세요.';if(!s.available)return '배달 화면은 배달일 '+(s.hours||'12:00~17:00')+'에 열려요.'+(s.next?' 다음 배달일은 '+dayText(s.next)+'이에요.':'');return '배달 시간이에요. 팀 접속코드를 입력해 주세요.';}
   function clear(){epoch++;token='';data=null;current=null;pending=null;clearTimeout(timer);busy=false;const d=$('recordDialog');if(d.open)d.close();$('stops').replaceChildren();$('nextCard').replaceChildren();$('masterView').replaceChildren();$('masterView').hidden=true;$('teamView').hidden=true;$('loginView').hidden=false;document.querySelector('main').classList.remove('admin');$('code').value='';$('enter').disabled=!configured;}
   function idle(){clearTimeout(timer);if(token)timer=setTimeout(()=>logout('15분 동안 조작이 없어 로그아웃했어요.'),900000);}
   async function logout(note){const old=token;clear();say(note||'로그아웃했어요.');refreshStatus();if(old)try{await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'auth.logout',token:old}),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});}catch{}}
@@ -74,7 +74,7 @@ const OpsApp=(()=>{
   function render(d){
    data=d;showService(d.service);$('loginView').hidden=true;
    const master=!!(d.master&&window.MasterView);document.querySelector('main').classList.toggle('admin',master);$('masterView').hidden=!master;$('teamView').hidden=master;
-   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onRefresh:refresh});}else drawTeam();
+   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onAnytime:toggleAnytime,onRefresh:refresh});}else drawTeam();
    idle();
   }
   async function refresh(){if(busy||!token)return;busy=true;const g=epoch;try{const d=await api('pilot.list');if(g===epoch){render(d);say('명단을 새로 불러왔어요.');}}catch(e){if(g===epoch)fail(e);}finally{if(g===epoch)busy=false;}}
@@ -83,6 +83,12 @@ const OpsApp=(()=>{
    const ok=await ask(open?{title:'운영을 시작할까요?',message:'봉사팀이 접속해 오늘 명단을 보고 결과를 기록할 수 있게 돼요.',confirmText:'운영 시작'}:{title:'운영을 종료할까요?',message:'봉사팀 화면이 바로 닫혀요. 접속해 있던 봉사자도 다음 조작부터 명단을 볼 수 없어요.',confirmText:'운영 종료',danger:true});
    if(!ok)return;busy=true;const g=epoch;
    try{await api('ops.setOpen',{open});if(g!==epoch)return;busy=false;await refresh();toast(open?'운영을 시작했어요.':'운영을 종료했어요.');}catch(e){if(g===epoch)fail(e);}finally{if(g===epoch)busy=false;}
+  }
+  async function toggleAnytime(anytime){
+   if(busy||!token)return;
+   const ok=await ask(anytime?{title:'시간 제한 없이 열까요?',message:'운영 중이면 배달일·시간과 상관없이 봉사팀이 접속해 기록할 수 있어요.',confirmText:'시간 제한 없음'}:{title:'배달 시간에만 열까요?',message:'매월 둘째·넷째 월요일 12시~17시에만 봉사팀 화면이 열려요.',confirmText:'배달 시간에만'});
+   if(!ok)return;busy=true;const g=epoch;
+   try{await api('ops.setAnytime',{anytime});if(g!==epoch)return;busy=false;await refresh();toast(anytime?'시간 제한 없이 열었어요.':'배달 시간에만 열려요.');}catch(e){if(g===epoch)fail(e);}finally{if(g===epoch)busy=false;}
   }
   function choices(box,name,list,onChange){box.replaceChildren();for(const [code,title,hint] of list){const l=el('label','','ops-choice');l.dataset.code=code;const i=el('input');i.type='radio';i.name=name;i.value=code;i.required=true;i.addEventListener('change',onChange);const t=el('span','','ops-choice-text');t.append(el('strong',title),el('small',hint));l.append(i,t);box.append(l);}}
   function syncWell(){const f=$('recordForm'),result=f.elements.result.value;for(const i of f.querySelectorAll('input[name="wellness"]')){const ok=wellnessAllowed(result,i.value);i.disabled=!ok;if(!ok&&i.checked)i.checked=false;i.closest('label').classList.toggle('is-off',!ok);}$('urgentNote').hidden=f.elements.wellness.value!=='URGENT';pending=null;}

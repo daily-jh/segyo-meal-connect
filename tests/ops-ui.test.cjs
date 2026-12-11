@@ -90,6 +90,8 @@ test('master panel shows the 운영/미운영 switch and today progress without 
  assert.ok(!all.includes('합성3'),'names stay hidden until a group is opened');
  const on=find(root,n=>n.tagName==='button'&&n.dataset.open==='true'),off=find(root,n=>n.tagName==='button'&&n.dataset.open==='false');
  assert.equal(on.disabled,false);assert.equal(off.disabled,true);assert.equal(off.attrs['aria-pressed'],'true');on.fire('click');assert.deepEqual(toggles,[true]);
+ const anys=[];const root3=new N('div');c.window.MasterView.render(root3,{...data,service:service({anytime:true})},{onToggle(){},onAnytime:v=>anys.push(v)});
+ assert.match(root3.text,/시간 제한 없이 열림/);const sched=find(root3,n=>n.tagName==='button'&&n.dataset.anytime==='false');assert.equal(sched.disabled,false);sched.fire('click');assert.deepEqual(anys,[false]);
  const root2=new N('div');c.window.MasterView.render(root2,{...data,service:service({enabled:false,open:false,available:false})},{onToggle(){}});
  assert.ok(findAll(root2,n=>n.tagName==='button'&&n.dataset.open).every(b=>b.disabled),'switch off until enableOperation');assert.match(root2.text,/enableOperation/);
 });
