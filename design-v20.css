@@ -371,3 +371,10 @@
 #app .ops-route-fallback{border:1px solid var(--sep);background:var(--card);margin-top:8px}
 #app .ops-route-fallback a.button{flex:1 1 140px;min-width:0;min-height:44px;background:var(--blue);color:#fff}
 #app #routeGoNote{overflow-wrap:anywhere;line-height:1.6}
+
+/* V2.6.2 — clear photo and location retry states. */
+#recordDialog #photoPanel strong{display:block;color:var(--ink);font-size:15px}
+#recordDialog #photoHelp{display:block;margin:6px 0;color:var(--sub);font-size:13px;line-height:1.5}
+#recordDialog #photoPanel input:disabled{opacity:.7;cursor:not-allowed}
+#app #routeHere[aria-busy=true]{opacity:.75;cursor:wait}
+#app #routeGoNote{background:var(--fill);padding:12px;border-radius:12px;color:var(--ink)}
