@@ -29,3 +29,18 @@ test('단계별 시간이 perf로 모인다',()=>{
 test('화면: ?speed=1일 때만 단계별 시간 문장을 만든다', async()=>{
  const src=fs.readFileSync('ops.js','utf8');assert.match(src,/speed=1/);assert.match(src,/통신/);
 });
+test('V1.9.3 읽기 전용 요청은 시트를 20초 캐시로 건너뛰고, 쓰기 뒤에는 비운다',()=>{
+ const store={};let opened=0;
+ const cache={get:k=>k in store?store[k]:null,put:(k,v)=>{store[k]=v;},removeAll:ks=>{for(const k of ks)delete store[k];}};
+ const c=vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperty:()=>null,getProperties:()=>({})})},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},CacheService:{getScriptCache:()=>cache}});
+ vm.runInContext(fs.readFileSync('gas/dist/Bundle.gs','utf8'),c);
+ const sheet={getDataRange:()=>({getDisplayValues:()=>{opened++;return [['a','b'],['1','2']];}})};
+ const read=()=>{vm.runInContext('GRID_MEMO_={}',c);try{return c.gridOf_('VOLUNTEERS',()=>sheet);}finally{vm.runInContext('GRID_MEMO_=null',c);}};
+ assert.deepEqual(JSON.parse(JSON.stringify(read())),[['a','b'],['1','2']]);assert.equal(opened,1);
+ read();read();assert.equal(opened,1,'캐시 적중이면 시트를 열지 않음');
+ c.clearGridCache_();read();assert.equal(opened,2,'비운 뒤에는 다시 읽음');
+ // 읽기 전용이 아닌 요청(메모 없음)은 캐시를 쓰지 않는다
+ const w=c.gridOf_('VOLUNTEERS',sheet);assert.equal(w.length,2);assert.equal(opened,3);
+ assert.match(fs.readFileSync('gas/Code.gs','utf8'),/ops\.record','ops\.reorder','delivery\.submit'\]\.includes\(q\.action\)\)clearGridCache_/);
+ assert.match(fs.readFileSync('gas/Link.gs','utf8'),/function onRecipientEdit\(e\)\{\n clearGridCache_\(\)/);
+});

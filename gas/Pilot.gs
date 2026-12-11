@@ -58,9 +58,8 @@ function pilotRoute_(data,id){
  return {team:pilotClean_(t[1]),mode:'READ_ONLY_PILOT',rows:rows};
 }
 function pilotGrid_(ss,key,cols){
- const s=sheet_(ss,key);
- if(GRID_MEMO_){return gridOf_(key,s).slice(0,1000).map(r=>{const o=r.slice(0,cols);while(o.length<cols)o.push('');return o;});}
- const n=Math.min(Math.max(s.getLastRow(),1),1000);
+ if(GRID_MEMO_){return gridOf_(key,()=>sheet_(ss,key)).slice(0,1000).map(r=>{const o=r.slice(0,cols);while(o.length<cols)o.push('');return o;});}
+ const s=sheet_(ss,key),n=Math.min(Math.max(s.getLastRow(),1),1000);
  return s.getRange(1,1,n,cols).getDisplayValues();
 }
 function pilotData_(ss){return {recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',9),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)};}
@@ -69,9 +68,9 @@ function pilotData_(ss){return {recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:
 function pilotList_(id){
  if(P().getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');
  const s=opsState_();if(s.enabled&&id!==PILOT_MASTER_ID)opsGate_(s);tick_('운영 상태');
- const ss=db_(),data=pilotData_(ss);tick_('시트 읽기');
+ const ss=GRID_MEMO_?lazyDb_():db_(),data=pilotData_(ss);tick_('시트 읽기');
  const out=pilotRoute_(data,id);tick_('명단 만들기');
- if(s.enabled){const lg=opsLogGrid_(ss);tick_('배달기록 읽기');opsMerge_(out,lg,s.date);}
+ if(s.enabled){const lg=opsLogGridR_(ss);tick_('배달기록 읽기');opsMerge_(out,lg,s.date);}
  out.mode=s.enabled?'OPERATION':'READ_ONLY_PILOT';out.service=s;
  return out;
 }
@@ -102,6 +101,7 @@ function opsState_(){
 }
 function opsGate_(s){if(!s.open)throw Error('CLOSED');if(!s.inWindow)throw Error('OFF_HOURS');}
 function opsPublicStatus_(){const s=opsState_();return {enabled:s.enabled,open:s.open,anytime:s.anytime,available:s.available,next:s.next,hours:s.hours};}
+function opsLogGridR_(ss){if(!GRID_MEMO_)return opsLogGrid_(ss);const c=gridCacheGet_('DELIVERY_LOG');if(c)return c;const g=opsLogGrid_(ss);gridCachePut_('DELIVERY_LOG',g);return g;}
 function opsLogGrid_(ss){const s=sheet_(ss,'DELIVERY_LOG'),n=Math.max(s.getLastRow(),1),g=s.getRange(1,1,n,11).getDisplayValues();if(SHEET_HEADERS.DELIVERY_LOG.some((h,i)=>g[0][i]!==h))throw Error('NOT_CONFIGURED');return g;}
 function opsToday_(grid,today){
  const m={};

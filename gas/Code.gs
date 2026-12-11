@@ -31,7 +31,14 @@ function tick_(label){if(!PERF_)return;const n=Date.now();PERF_.steps.push([labe
 function perfOut_(){if(!PERF_)return null;const o={total:Date.now()-PERF_.t0,steps:PERF_.steps};PERF_=null;return o;}
 // 읽기 전용 요청 하나 동안 같은 시트를 두 번 읽지 않는다.
 let GRID_MEMO_=null;
-function gridOf_(name,s){if(GRID_MEMO_&&GRID_MEMO_[name])return GRID_MEMO_[name];const v=s.getDataRange().getDisplayValues();if(GRID_MEMO_)GRID_MEMO_[name]=v;return v;}
+// V1.9.3: 읽기 전용 요청(로그인·명단)은 시트 내용을 20초 동안 임시 저장해 시트 열기·읽기를 건너뛴다.
+// 쓰기(기록·순서 변경)·편집 트리거·편집기 실행 때는 바로 비운다. 시트를 손으로 고친 값은 최대 20초 늦게 보인다.
+const GRID_CACHE_SEC=20,GRID_CACHE_KEYS=['RECIPIENTS','VOLUNTEERS','ASSIGNMENTS','DELIVERY_LOG'];
+function gridCacheGet_(name){try{const c=CacheService.getScriptCache().get('grid:'+name);return c?JSON.parse(c):null;}catch(_){return null;}}
+function gridCachePut_(name,v){try{const j=JSON.stringify(v);if(j.length<90000)CacheService.getScriptCache().put('grid:'+name,j,GRID_CACHE_SEC);}catch(_){}}
+function clearGridCache_(){try{CacheService.getScriptCache().removeAll(GRID_CACHE_KEYS.map(k=>'grid:'+k));}catch(_){}}
+function lazyDb_(){return {getSheetByName:n=>db_().getSheetByName(n)};}
+function gridOf_(name,s){if(GRID_MEMO_&&GRID_MEMO_[name])return GRID_MEMO_[name];if(GRID_MEMO_){const c=gridCacheGet_(name);if(c){GRID_MEMO_[name]=c;return c;}}const sh=typeof s==='function'?s():s;const v=sh.getDataRange().getDisplayValues();if(GRID_MEMO_){GRID_MEMO_[name]=v;gridCachePut_(name,v);}return v;}
 function digest_(s){return Utilities.computeHmacSha256Signature(String(s),P().getProperty('PEPPER')).map(x=>(x&255).toString(16).padStart(2,'0')).join('');}
 function now_(){return Date.now();}
 function date_(){return Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd');}
@@ -40,7 +47,7 @@ function teamMode_(){return P().getProperty('MODE')==='INSTITUTION_TEAM'&&P().ge
 let DB_MEMO_=null,DB_MEMO_ID_='';
 function dbCheck_(){if((P().getProperty('MODE')!=='POC_ONLY'&&!teamMode_())||String(P().getProperty('PEPPER')||'').length<32||!P().getProperty('SPREADSHEET_ID'))throw Error('NOT_CONFIGURED');}
 function db_(){dbCheck_();const id=P().getProperty('SPREADSHEET_ID');if(!DB_MEMO_||DB_MEMO_ID_!==id){DB_MEMO_=SpreadsheetApp.openById(id);DB_MEMO_ID_=id;}return DB_MEMO_;}
-function records_(name){const s=sheet_(db_(),name);const v=gridOf_(name,s);if(!v.length||SHEET_HEADERS[name].some((h,i)=>v[0][i]!==h))throw Error('NOT_CONFIGURED');const extra=teamMode_()&&name==='ASSIGNMENTS'?['확정 상태','배달팀(원본)']:teamMode_()&&name==='VOLUNTEERS'?['구분','접속코드 발급 상태']:[];if(extra.some((h,i)=>v[0][HEADERS[name].length+i]!==h))throw Error('NOT_CONFIGURED');const rows=v.slice(1).filter(r=>r[0]);if(teamMode_()&&(new Set(rows.map(r=>r[0])).size!==rows.length||rows.some(r=>/^(R|V|D|S)-DEMO-/.test(r[0])||(name==='DELIVERY_LOG'&&(/^D-DEMO-/.test(r[1])||/^R-DEMO-/.test(r[7]))))))throw Error('NOT_CONFIGURED');return rows.map(r=>Object.assign(Object.fromEntries(HEADERS[name].map((k,i)=>[k,decodeCell_(name,k,r[i]||'')])),name==='ASSIGNMENTS'&&extra.length?{confirmed:r[7]}:name==='VOLUNTEERS'&&extra.length?{issued:r[8]}:{}));}
+function records_(name){const v=gridOf_(name,()=>sheet_(db_(),name));if(!v.length||SHEET_HEADERS[name].some((h,i)=>v[0][i]!==h))throw Error('NOT_CONFIGURED');const extra=teamMode_()&&name==='ASSIGNMENTS'?['확정 상태','배달팀(원본)']:teamMode_()&&name==='VOLUNTEERS'?['구분','접속코드 발급 상태']:[];if(extra.some((h,i)=>v[0][HEADERS[name].length+i]!==h))throw Error('NOT_CONFIGURED');const rows=v.slice(1).filter(r=>r[0]);if(teamMode_()&&(new Set(rows.map(r=>r[0])).size!==rows.length||rows.some(r=>/^(R|V|D|S)-DEMO-/.test(r[0])||(name==='DELIVERY_LOG'&&(/^D-DEMO-/.test(r[1])||/^R-DEMO-/.test(r[7]))))))throw Error('NOT_CONFIGURED');return rows.map(r=>Object.assign(Object.fromEntries(HEADERS[name].map((k,i)=>[k,decodeCell_(name,k,r[i]||'')])),name==='ASSIGNMENTS'&&extra.length?{confirmed:r[7]}:name==='VOLUNTEERS'&&extra.length?{issued:r[8]}:{}));}
 function json_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
 function locked_(fn){const l=LockService.getScriptLock();if(!l.tryLock(8000))throw Error('BUSY_RETRY');try{tick_('잠금 대기');propsRefresh_();return fn();}finally{l.releaseLock();}}
 function doGet(e){if(e&&e.parameter&&e.parameter.view==='team'){if(teamMode_())return HtmlService.createHtmlOutputFromFile('Team').setTitle('세교 맛-잇다 배달팀');return HtmlService.createHtmlOutput('<p>배달팀 서비스가 아직 활성화되지 않았습니다.</p>');}if(e&&e.parameter&&e.parameter.view==='admin'){try{adminIdentity_();if(teamMode_())throw Error('FORBIDDEN');if(P().getProperty('MODE')==='INSTITUTION_ADMIN')institutionDb_();else db_();return HtmlService.createHtmlOutputFromFile('Admin').setTitle('세교 맛-잇다 기관 관리자');}catch(_){return HtmlService.createHtmlOutput('<p>기관 관리자 접근이 확인되지 않았습니다.</p>');}}return json_({ok:false,error:'POST_REQUIRED'});}
@@ -61,10 +68,10 @@ function route_(q){
 }
 function routeInner_(q){
  if(q.action==='ops.status'){dbCheck_();return opsPublicStatus_();}
- db_();tick_('시트 열기');
+ if(q.action==='auth.login'||q.action==='pilot.list')dbCheck_();else db_();tick_('시트 열기');
  if(q.action==='auth.login'){const r=locked_(()=>login_(q.code));tick_('그 밖');if(pilotMode_()&&P().getProperty('PILOT_ENABLED')==='YES'){try{const d=readFree_(()=>pilotList_(r.id));d.token=r.token;return d;}catch(_){}}return {token:r.token};}
  if(q.action==='pilot.list')return readFree_(()=>dispatch_(q));
- return locked_(()=>dispatch_(q));
+ try{return locked_(()=>dispatch_(q));}finally{if(['ops.record','ops.reorder','delivery.submit'].includes(q.action))clearGridCache_();}
 }
 function pilotMode_(){return teamMode_()&&P().getProperty('PILOT_ENABLED')==='YES';}
 function eligibleTeam_(v){return (active_(v.active)||(pilotMode_()&&v.active==='활동 확인 필요'))&&(!teamMode_()||(/^TEAM-[0-9]{2,}$/.test(v.volunteer_id)&&v.issued==='발급 완료'&&/^[a-f0-9]{64}$/.test(v.code_hash)));}
