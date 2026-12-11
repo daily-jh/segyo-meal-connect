@@ -187,3 +187,9 @@
 #app .weather{border:1px solid var(--sep);color:var(--ink)}
 #app .weather-day{background:var(--fill)}
 #app .weather a{color:var(--blue)}
+
+/* Match the older semantic selectors' specificity to avoid saturated legacy fills. */
+#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:checked){background:var(--wash);color:var(--tone);outline:2px solid var(--tone);outline-offset:1px;border-color:var(--tone)}
+#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:checked) strong{color:var(--tone)}
+#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:checked) small{color:var(--sub)}
+#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
