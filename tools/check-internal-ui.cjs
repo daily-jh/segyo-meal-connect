@@ -74,6 +74,17 @@ async function run(){
    await dialog.locator('#recordClose').click();await dialog.waitFor({state:'hidden'});
    await page.locator('#tabOrder').click();await noOverflow(page,label+' order');
    await page.locator('#tabMap').click();await noOverflow(page,label+' map');
+   for(const provider of ['naver','kakao']){
+    await page.locator('#routeProvider').selectOption(provider);
+    const fallback=page.locator('#routeSegments .ops-route-fallback');
+    assert.ok(await fallback.count()>=2,label+' GPS unavailable fallback');
+    assert.match(await fallback.first().locator('a').first().getAttribute('href'),provider==='naver'?/map\.naver\.com\/p\/search\//:/map\.kakao\.com\/link\/search\//);
+    assert.ok(await fallback.locator('a[href*="google.com/maps/dir"]').count()>=1);
+   }
+   await page.locator('#routeProvider').selectOption('google');
+   const record=page.locator('#mapRecord');
+   assert.equal(await record.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(36, 77, 112)');
+
    await page.locator('.ops-page-dock [data-page-target=records]').click();await noOverflow(page,label+' records');
    await page.locator('#opsTabs [data-filter=done]').click();
    assert.equal(await page.locator('#stops [data-wellness=URGENT] .ops-flag').count(),1);
