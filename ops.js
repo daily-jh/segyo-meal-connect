@@ -269,7 +269,7 @@ const OpsApp=(()=>{
    }
    if(!L&&rows.length&&provider!=='google'){
     const alternate=navigationPlan(rows,{},here,'google');
-    if(alternate.segments.length){const item=el('div','','ops-route-segment ops-route-fallback');item.append(el('strong','전체 경로 대안 · 구글 지도'));const a=el('a','구글 지도 경로 보기','button secondary');a.href=alternate.segments[0].url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';item.append(a);box.append(item);}
+    for(const [i,g] of alternate.segments.entries()){const item=el('div','','ops-route-segment ops-route-fallback');item.append(el('strong','구글 지도 대안 · '+(i+1)+'구간 · '+g.sequences.map(n=>n+'번').join(' → ')));const a=el('a','구글 지도 경로 보기','button secondary');a.href=g.url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';item.append(a);box.append(item);}
    }
    $('routeGoNote').textContent=desk&&rows.length&&plan.segments.length?'네이버지도 전체 길안내는 휴대폰 앱에서 이용하세요. PC에서는 도착지 위치만 검색됩니다.':!rows.length?'남은 배달지가 없어요.':plan.missing.length?'전체 경로에 필요한 주소·좌표 확인이 필요합니다 ('+plan.missing.join(', ')+'번). 아래 다음 배달지 또는 구글 지도 대안을 이용해 주세요.':plan.needsOrigin?'브라우저 위치 확인 없이도 아래 다음 배달지 지도 또는 구글 지도 대안을 이용할 수 있어요. 전체 선택 앱 경로는 위치 확인이 필요합니다.':'남은 '+rows.length+'가정 · '+plan.segments.length+'개 구간. 저장된 순서대로 각 구간을 안내합니다. 배달 후 결과 기록을 완료하고 남은 경로를 다시 확인해 주세요.';
 
