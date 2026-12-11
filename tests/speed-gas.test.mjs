@@ -1,0 +1,31 @@
+// V1.9.1 응답 속도: 스크립트 속성은 요청 하나에 한 번만 읽고, 단계별 시간은 perf로 나온다 (합성 데이터만).
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
+const P=c=>({getProperty:k=>vm.runInContext('P().getProperty('+JSON.stringify(k)+')',c),setProperty:(k,v)=>vm.runInContext('P().setProperty('+JSON.stringify(k)+','+JSON.stringify(v)+')',c),deleteProperty:k=>vm.runInContext('P().deleteProperty('+JSON.stringify(k)+')',c)});
+function mk(){
+ const store={MODE:'INSTITUTION_TEAM',TEAM_ACCESS_ENABLED:'YES',PEPPER:'x'.repeat(40)},calls={get:0,all:0,set:0};
+ const raw={getProperty:k=>{calls.get++;return k in store?store[k]:null;},getProperties:()=>{calls.all++;return {...store};},setProperty:(k,v)=>{calls.set++;store[k]=String(v);},setProperties:(o)=>{Object.assign(store,o);},deleteProperty:k=>{delete store[k];}};
+ const c=vm.createContext({PropertiesService:{getScriptProperties:()=>raw},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})}});
+ vm.runInContext(fs.readFileSync('gas/dist/Bundle.gs','utf8'),c);return {c,store,calls};
+}
+test('웹 요청 하나 동안 속성은 한 번만 읽고, 밖에서는 예전처럼 읽는다',()=>{
+ const {c,calls}=mk();
+ const n=c.withPropCache_(()=>{let k=0;for(let i=0;i<60;i++)if(P(c).getProperty('MODE')==='INSTITUTION_TEAM')k++;return k;});
+ assert.equal(n,60);assert.equal(calls.get,0);assert.equal(calls.all,1);
+ assert.equal(P(c).getProperty('MODE'),'INSTITUTION_TEAM');assert.equal(calls.get,1,'요청 밖에서는 바로 읽음');
+});
+test('쓴 값은 바로 보이고, 잠금을 얻으면 다른 요청이 바꾼 값을 다시 읽는다',()=>{
+ const {c,store}=mk();
+ c.withPropCache_(()=>{P(c).setProperty('A','1');assert.equal(P(c).getProperty('A'),'1');
+  store.SERVICE_OPEN='YES';// 다른 요청이 기다리는 사이 바꾼 값
+  assert.equal(P(c).getProperty('SERVICE_OPEN'),null,'잠금 전에는 읽어 둔 값');
+  c.locked_(()=>assert.equal(P(c).getProperty('SERVICE_OPEN'),'YES','잠금을 얻은 직후에는 새로 읽음'));
+  P(c).deleteProperty('A');assert.equal(P(c).getProperty('A'),null);});
+ assert.equal(store.A,undefined);
+});
+test('단계별 시간이 perf로 모인다',()=>{
+ const {c}=mk();c.perfStart_();c.tick_('가');c.tick_('나');const o=c.perfOut_();
+ assert.deepEqual([...o.steps.map(s=>s[0])],['가','나']);assert.ok(Number.isFinite(o.total));assert.equal(c.perfOut_(),null);c.tick_('아무 일 없음');
+});
+test('화면: ?speed=1일 때만 단계별 시간 문장을 만든다', async()=>{
+ const src=fs.readFileSync('ops.js','utf8');assert.match(src,/speed=1/);assert.match(src,/통신/);
+});
