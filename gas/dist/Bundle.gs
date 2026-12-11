@@ -479,6 +479,7 @@ function linkPlan_(rec,assigns,mode){
 // 설치형 편집 트리거 처리기: 대상자관리 H열(수령 방식) 한 칸을 바꿀 때만 동작한다.
 function onRecipientEdit(e){
  try{
+  const r0=e&&e.range;if(r0&&r0.getNumRows()===1&&r0.getNumColumns()===1&&r0.getRow()>=2){const n=r0.getSheet().getName(),col=r0.getColumn();if((n===SHEET_NAMES.ASSIGNMENTS&&col===9)||(n===SHEET_NAMES.RECIPIENTS&&col===13))return linkTeamEdit_(e);}
   const r=e&&e.range;if(!r||r.getNumRows()!==1||r.getNumColumns()!==1||r.getColumn()!==8||r.getRow()<2)return;
   const sh=r.getSheet();if(sh.getName()!==SHEET_NAMES.RECIPIENTS)return;
   locked_(()=>{
@@ -511,3 +512,73 @@ function installSheetLinks_(){
 function removeSheetLinks_(){adminIdentity_();let n=0;ScriptApp.getProjectTriggers().forEach(t=>{if(t.getHandlerFunction()==='onRecipientEdit'){ScriptApp.deleteTrigger(t);n++;}});return '편집 연동 제거: '+n+'건';}
 function installSheetLinks(){const m=installSheetLinks_();Logger.log(m);return m;}
 function removeSheetLinks(){const m=removeSheetLinks_();Logger.log(m);return m;}
+
+// V1.8: 배달배정 I열(배달팀(원본)) 또는 대상자관리 M열(배달팀)에서 팀 이름을 바꾸면 연관 칸을 함께 맞춘다(지훈 요청 2026-12-11).
+//  - 배달배정: 봉사자번호(D)=새 팀 번호, 방문 순서(E)=새 팀 맨 끝, 배달팀(원본)(I)=새 팀 이름
+//  - 대상자관리: 배달팀(M)=새 팀 이름
+//  - 원래 팀에 남은 집은 순서를 1부터 빈틈없이 다시 매긴다(순서는 그대로).
+//  봉사자관리에 없는 팀 이름이면 아무것도 바꾸지 않고 원래 값으로 되돌린다. 마스터(TEAM-00)·내방(TEAM-90)은 고를 수 없다(내방은 수령 방식으로).
+function linkTeamPlan_(teams,assigns,rid,name){
+ const c=pilotClean_,live=a=>['미확정','확정'].includes(c(a.cells[7]));
+ const t=teams.find(x=>c(x[1])===c(name)&&/^TEAM-\d{2,}$/.test(c(x[0])));
+ if(!t||[PILOT_MASTER_ID,PILOT_VISIT_ID].includes(c(t[0])))return {error:'UNKNOWN_TEAM'};
+ const tid=c(t[0]),mine=assigns.filter(a=>c(a.cells[2])===rid&&live(a));
+ if(mine.length!==1)return {error:mine.length?'MANY_ASSIGNMENTS':'NO_ASSIGNMENT'};
+ const a=mine[0],from=c(a.cells[3]),out={team:c(t[1]),teamId:tid,rec:{M:c(t[1])},cells:[]};
+ if(from===tid){if(c(a.cells[8])!==c(t[1]))out.cells.push({row:a.row,col:9,value:c(t[1])});return out;}
+ const seqOf=x=>Number(c(x.cells[4]))||0;
+ const max=assigns.filter(x=>x!==a&&live(x)&&c(x.cells[3])===tid).reduce((m,x)=>Math.max(m,seqOf(x)),0);
+ out.cells.push({row:a.row,col:4,value:tid},{row:a.row,col:5,value:max+1},{row:a.row,col:9,value:c(t[1])});
+ assigns.filter(x=>x!==a&&live(x)&&c(x.cells[3])===from).sort((x,y)=>seqOf(x)-seqOf(y)).forEach((x,i)=>{if(seqOf(x)!==i+1)out.cells.push({row:x.row,col:5,value:i+1});});
+ out.from=from;out.sequence=max+1;return out;
+}
+function linkTeamEdit_(e){
+ const r=e.range,sh=r.getSheet(),ss=sh.getParent(),row=r.getRow(),onAssign=sh.getName()===SHEET_NAMES.ASSIGNMENTS;
+ const toast=m=>{try{ss.toast&&ss.toast(m,'세교 맛-잇다',6);}catch(_){}};
+ try{
+  locked_(()=>{
+   const as=sheet_(ss,'ASSIGNMENTS'),g=as.getDataRange().getDisplayValues();
+   if(PILOT_HEADERS.assignments.some((h,i)=>g[0][i]!==h))throw Error('SCHEMA_ERROR');
+   const rs=sheet_(ss,'RECIPIENTS'),rg=rs.getDataRange().getDisplayValues();
+   if(pilotClean_(rg[0][12])!=='배달팀')throw Error('SCHEMA_ERROR');
+   const tg=sheet_(ss,'VOLUNTEERS').getDataRange().getDisplayValues();
+   if(PILOT_HEADERS.teams.slice(0,2).some((h,i)=>tg[0][i]!==h))throw Error('SCHEMA_ERROR');
+   const name=pilotClean_(r.getDisplayValue()),rid=pilotClean_(onAssign?g[row-1][2]:rg[row-1][0]);
+   if(!/^R-\d{4}-\d{3,}$/.test(rid))return;
+   if(!onAssign&&name==='내방')return;// 내방은 수령 방식(H열)이 처리한다.
+   const assigns=[];g.forEach((cells,i)=>{if(i>0)assigns.push({row:i+1,cells:cells});});
+   const plan=linkTeamPlan_(tg.slice(1),assigns,rid,name);
+   if(plan.error){if(e.oldValue!==undefined)r.setValue(e.oldValue);toast(plan.error==='UNKNOWN_TEAM'?'봉사자관리에 없는 팀 이름이라 되돌렸어요: '+name:'진행 중 배정이 '+(plan.error==='NO_ASSIGNMENT'?'없어':'여러 건이라')+' 팀을 바꾸지 않았어요.');return;}
+   plan.cells.forEach(x=>as.getRange(x.row,x.col).setValue(x.value));
+   const ri=rg.findIndex((x,i)=>i>0&&pilotClean_(x[0])===rid);if(ri>0&&pilotClean_(rg[ri][12])!==plan.rec.M)rs.getRange(ri+1,13).setValue(plan.rec.M);
+   if(plan.from){
+    toast(plan.team+' '+plan.sequence+'번째로 옮겼어요. 앱 명단·경로에 바로 반영됩니다.');
+    try{const log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x)){const who=(e.user&&e.user.getEmail&&e.user.getEmail())||'시트 편집';log.appendRow([Utilities.getUuid(),who,'배달팀 변경','배정',plan.from+' → '+plan.teamId,Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX")]);}}catch(_){}
+   }
+  });
+ }catch(err){Logger.log('TEAM_LINK_ERROR '+err.message);}
+}
+// V1.8: 팀별 확인 탭 '배달지_팀이름'. 배달배정·대상자관리를 수식으로 읽기만 하므로 팀·순서를 바꾸면 바로 따라 바뀐다.
+// 편집기에서 buildTeamSheets를 한 번 실행(팀이 늘면 다시 실행). 기존 탭의 머리글·열은 건드리지 않는다.
+function linkTeamFormula_(id){
+ const A=SHEET_NAMES.ASSIGNMENTS,R=SHEET_NAMES.RECIPIENTS,key=A+'!C2:C',look=col=>'IFERROR(VLOOKUP('+key+','+R+'!A2:G,'+col+',FALSE),"")';
+ return '=ARRAYFORMULA(IFERROR(SORT(FILTER({'+A+'!E2:E,'+look(2)+','+look(3)+','+look(4)+','+look(5)+','+look(6)+','+A+'!F2:F,'+A+'!H2:H,'+A+'!A2:A},'+A+'!D2:D="'+id+'",('+A+'!H2:H="확정")+('+A+'!H2:H="미확정"),'+look(7)+'="이용 중"),1,TRUE),"배정된 집이 없습니다"))';
+}
+function buildTeamSheets_(){
+ adminIdentity_();const id=P().getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');
+ const ss=SpreadsheetApp.openById(id),tg=sheet_(ss,'VOLUNTEERS').getDataRange().getDisplayValues();
+ if(PILOT_HEADERS.teams.slice(0,4).some((h,i)=>tg[0][i]!==h))throw Error('SCHEMA_ERROR');
+ const head=['방문 순서','대상자명','도로명주소','상세주소(동·호수)','연락처','배달 유의사항','제공 수량','확정 상태','배정번호'];
+ const made=[];
+ tg.slice(1).filter(t=>/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&![PILOT_MASTER_ID,PILOT_VISIT_ID].includes(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).forEach(t=>{
+  const name=('배달지_'+pilotClean_(t[1])).replace(/[\[\]\*\?\/\\:]/g,'').slice(0,90);
+  let sh=ss.getSheetByName(name);if(!sh){sh=ss.insertSheet(name);sh.setTabColor('#1765bd');}
+  sh.getRange(1,1,1,head.length).setValues([head]).setFontWeight('bold').setBackground('#e8f1fc');
+  sh.getRange(2,1,Math.max(sh.getMaxRows()-1,1),head.length).clearContent();
+  sh.getRange(2,1).setFormula(linkTeamFormula_(pilotClean_(t[0])));sh.setFrozenRows(1);
+  try{if(!sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length)sh.protect().setDescription('자동 계산 탭: 배달배정·대상자관리에서 고치세요').setWarningOnly(true);}catch(_){}
+  made.push(name);
+ });
+ return '팀별 확인 탭 '+made.length+'개: '+made.join(', ');
+}
+function buildTeamSheets(){const m=buildTeamSheets_();Logger.log(m);return m;}
