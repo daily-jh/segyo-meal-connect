@@ -1,7 +1,9 @@
 # 세교 맛-잇다 — V0.7.1 PoC
 오산세교종합사회복지관 배달봉사자 전용 웹앱. V1.3 설계 기반. 가상 데이터 전용이며 실제 개인정보 입력 금지.
 GitHub Pages + Google Apps Script + Google Sheets. 별도 서버 없음.
-시연 코드: DEMO-A. 새로고침 시 초기화. 실제 인증·관리자·GAS 배포 검증 전 운영 금지.
+홈페이지(index.html)는 V1.0 실제 운영 화면이다: 팀 접속코드로 오늘 배달 명단을 보고 배달 결과·안부를 기록한다. 배달일(매월 둘째·넷째 월요일 12~17시)에 마스터가 '운영'으로 켜 두었을 때만 봉사팀 화면이 열린다. 설정은 docs/DEPLOYMENT.md 5-1절.
+
+가상 시연은 demo.html(시연 코드 DEMO-A, 새로고침 시 초기화)로 옮겼다.
 설정: Settings > Pages > Deploy from a branch > main / root. GAS 연결은 docs/POC.md 참조. 기관용 기존 통합관리 시트 스키마 및 월별 집계용 스냅샷을 지원한다.
 
 공개 관리자 시연: admin.html (독립 가상 데이터). 실제 기관 관리자 조회는 GAS Admin.html 및 별도 인증 배포 필요.

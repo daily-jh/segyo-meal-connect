@@ -1,0 +1,95 @@
+// V1.0 운영 화면(index.html·ops.js)과 마스터 운영 패널 검사. 합성 데이터만 사용.
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
+class N{constructor(t){this.tagName=t;this.children=[];this.textContent='';this.dataset={};this.attrs={};this.listeners={};this.className='';this.hidden=false;this.disabled=false;this.value='';this.open=false;this.classList={toggle:()=>{},remove:()=>{},add:()=>{}};}
+ append(...k){for(const x of k)this.children.push(typeof x==='string'?Object.assign(new N('#text'),{textContent:x}):x);}replaceChildren(...k){this.children=[];this.append(...k);}
+ setAttribute(k,v){this.attrs[k]=String(v);}getAttribute(k){return this.attrs[k];}addEventListener(e,f){(this.listeners[e]=this.listeners[e]||[]).push(f);}
+ fire(e,ev={}){for(const f of this.listeners[e]||[])f({preventDefault(){},...ev});}
+ showModal(){this.open=true;}close(){this.open=false;}scrollIntoView(){}closest(){return this;}querySelectorAll(){return [];}
+ get text(){return this.textContent+' '+this.children.map(c=>c.text).join(' ');}}
+const find=(n,f)=>f(n)?n:n.children.map(k=>find(k,f)).find(Boolean);
+const findAll=(n,f,out=[])=>{if(f(n))out.push(n);for(const k of n.children)findAll(k,f,out);return out;};
+const flush=()=>new Promise(r=>setTimeout(r,0));
+const rows=[{id:'D-1',team:'A팀',sequence:1,name:'합성1',address:'합성 주소 1',detail:'',phone:'010-0000-0000',area:'합성동A',receipt:'배달',assignment:'확정',quantity:2,status:'PENDING',wellness:'',recordedAt:''},
+ {id:'D-2',team:'A팀',sequence:2,name:'합성2',address:'합성 주소 2',detail:'',phone:'',area:'합성동A',receipt:'배달',assignment:'미확정',quantity:null,status:'PENDING',wellness:'',recordedAt:''},
+ {id:'D-3',team:'A팀',sequence:3,name:'합성3',address:'합성 주소 3',detail:'',phone:'',area:'합성동B',receipt:'배달',assignment:'확정',quantity:1,status:'ABSENT',wellness:'UNCHECKED',recordedAt:'12:40'}];
+const service=(o={})=>({enabled:true,open:true,available:true,deliveryDay:true,inWindow:true,next:'2026-12-14',hours:'12:00~17:00',changedAt:'',date:'2026-12-14',...o});
+const loadOps=()=>{const c=vm.createContext({window:{}});vm.runInContext(fs.readFileSync('ops.js','utf8'),c);return c.window.OpsApp;};
+
+test('ops.js and master.js write text only, and index.html is the live page',()=>{
+ for(const f of ['ops.js','master.js'])assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|eval\(|localStorage|sessionStorage/.test(fs.readFileSync(f,'utf8')),f);
+ const html=fs.readFileSync('index.html','utf8');
+ const order=['config.js','ui.js','master.js','ops.js'].map(s=>html.indexOf('src="'+s+'"'));assert.ok(order.every((v,i)=>v>0&&(i===0||v>order[i-1])),'script order');
+ for(const id of ['servicePill','loginForm','teamView','masterView','recordDialog','resultChoices','wellChoices','weather'])assert.match(html,new RegExp('id="'+id+'"'),id);
+ assert.ok(!html.includes('app.js')&&!html.includes('admin.html')&&!html.includes('demo.html'),'no demo links on the live page');
+ assert.match(fs.readFileSync('pilot.html','utf8'),/url=\.\//);
+ assert.match(fs.readFileSync('demo.html','utf8'),/src="app.js"/);
+});
+
+test('progress, filters and record rules',()=>{
+ const o=loadOps();
+ assert.deepEqual(JSON.parse(JSON.stringify(o.progress(rows))),{total:3,done:1,left:2,delivered:0,other:1,followUp:0,urgent:0});
+ assert.deepEqual(o.pick(rows,'pending').map(r=>r.id),['D-1','D-2']);assert.deepEqual(o.pick(rows,'done').map(r=>r.id),['D-3']);assert.equal(o.pick(rows,'all').length,3);
+ const d={mode:'OPERATION',master:false,service:service()};
+ assert.equal(o.canRecord(d,rows[0]),true);assert.equal(o.canRecord(d,rows[1]),false,'not confirmed');assert.equal(o.canRecord(d,rows[2]),false,'already recorded');
+ assert.equal(o.canRecord({...d,service:service({available:false})},rows[0]),false,'off hours');
+ assert.equal(o.canRecord({...d,service:service({open:false,available:false})},rows[0]),false,'closed');
+ assert.equal(o.canRecord({...d,master:true},rows[0]),false,'master never records');assert.equal(o.canRecord({...d,mode:'READ_ONLY_PILOT'},rows[0]),false);
+ assert.equal(o.wellnessAllowed('DELIVERED_DIRECT','NORMAL'),true);assert.equal(o.wellnessAllowed('ABSENT','NORMAL'),false);assert.equal(o.wellnessAllowed('ABSENT','URGENT'),true);
+ assert.equal(o.dayText('2026-12-14'),'12월 14일(월)');assert.equal(o.dayText('bad'),'');
+ for(const k of ['CLOSED','OFF_HOURS','NOT_CONFIRMED','CONFLICT','BUSY_RETRY'])assert.ok(o.message(k)&&!o.message(k).startsWith('잠시 문제'),k);
+ assert.equal(o.RESULTS.length,7);assert.equal(o.WELLNESS.length,4);
+});
+
+function page(responses){
+ const ids={},doc={getElementById:id=>ids[id]||(ids[id]=new N(id)),createElement:t=>new N(t),addEventListener(){},querySelector:()=>new N('main'),querySelectorAll:s=>s==='[data-filter]'?filters:[]};
+ const filters=['pending','done','all'].map(f=>{const b=new N('button');b.dataset.filter=f;return b;});
+ const form=doc.getElementById('recordForm');form.elements={result:{value:''},wellness:{value:''}};
+ const calls=[];
+ const fetch=async(url,o)=>{const body=JSON.parse(o.body);calls.push(body);const r=responses[body.action];const v=typeof r==='function'?r(body):r;return {json:async()=>v||{ok:true,data:{}}};};
+ const win={MEAL_CONFIG:{pilotApi:'https://script.google.com/macros/s/AAA_bbb-1/exec'},MealUI:{confirm:async()=>true,toast(){}},addEventListener(){}};
+ const c=vm.createContext({window:win,document:doc,fetch,AbortSignal:{timeout:()=>undefined},crypto:{randomUUID:()=>'0f8fad5b-d9cb-469f-a165-70867728950e'},navigator:{},setTimeout:(f,ms)=>ms>1000?0:setTimeout(f,ms),clearTimeout:t=>t&&clearTimeout(t),Option:function(t,v){const n=new N('option');n.textContent=t;n.value=v;return n;}});
+ vm.runInContext(fs.readFileSync('master.js','utf8'),c);vm.runInContext(fs.readFileSync('ops.js','utf8'),c);
+ return {ids,doc,calls,form,filters,start:()=>c.window.OpsApp.start()};
+}
+
+test('volunteer flow: status pill, login, next stop, record with a stable request id',async()=>{
+ let list={team:'A팀',rows:JSON.parse(JSON.stringify(rows)),mode:'OPERATION',service:service()};
+ const p=page({'ops.status':{ok:true,data:{enabled:true,open:true,available:true,next:'2026-12-14',hours:'12:00~17:00'}},'auth.login':{ok:true,data:{token:'t'}},'pilot.list':()=>({ok:true,data:list}),'ops.record':{ok:true,data:{saved:true}}});
+ p.start();await flush();await flush();
+ assert.equal(p.ids.servicePill.textContent,'배달 중');
+ p.ids.code.value='synthetic-code';p.ids.loginForm.fire('submit');for(let i=0;i<5;i++)await flush();
+ assert.equal(p.ids.code.value,'','code field cleared');assert.equal(p.ids.teamView.hidden,false);assert.equal(p.ids.teamName.textContent,'A팀');
+ assert.equal(p.ids.doneText.textContent,'기록 1 / 3가정');assert.match(p.ids.nextCard.text,/다음 배달지/);assert.match(p.ids.nextCard.text,/합성1/);
+ assert.match(p.ids.stops.text,/확정 전이라 기록할 수 없어요/);
+ const rec=find(p.ids.nextCard,n=>n.tagName==='button'&&n.textContent==='결과 기록');assert.ok(rec);rec.fire('click');
+ assert.equal(p.ids.recordDialog.open,true);assert.equal(p.ids.recordTitle.textContent,'1. 합성1');assert.equal(findAll(p.ids.resultChoices,n=>n.tagName==='input').length,7);
+ p.form.elements.result.value='DELIVERED_DIRECT';p.form.elements.wellness.value='NORMAL';
+ list={...list,rows:list.rows.map(r=>r.id==='D-1'?{...r,status:'DELIVERED_DIRECT',wellness:'NORMAL',recordedAt:'12:10'}:r)};
+ p.form.fire('submit');for(let i=0;i<6;i++)await flush();
+ const sent=p.calls.find(c=>c.action==='ops.record');assert.deepEqual(sent,{action:'ops.record',token:'t',assignment_id:'D-1',request_id:'0f8fad5b-d9cb-469f-a165-70867728950e',result:'DELIVERED_DIRECT',wellness:'NORMAL'});
+ assert.equal(p.ids.recordDialog.open,false);assert.equal(p.ids.doneText.textContent,'기록 2 / 3가정');
+ assert.ok(!p.calls.some(c=>JSON.stringify(c).includes('synthetic-code')&&c.action!=='auth.login'),'code only sent to login');
+});
+
+test('volunteer is sent back to login when the service is closed or off hours',async()=>{
+ for(const code of ['CLOSED','OFF_HOURS']){
+  const p=page({'ops.status':{ok:true,data:{enabled:true,open:code!=='CLOSED',available:false,next:'2026-12-14',hours:'12:00~17:00'}},'auth.login':{ok:true,data:{token:'t'}},'pilot.list':{ok:false,error:code}});
+  p.start();await flush();await flush();
+  assert.equal(p.ids.servicePill.textContent,code==='CLOSED'?'미운영':'다음 배달 12월 14일(월)');
+  if(code==='OFF_HOURS')assert.match(p.ids.loginHint.textContent,/12월 14일\(월\)/);
+  p.ids.code.value='x';p.ids.loginForm.fire('submit');for(let i=0;i<6;i++)await flush();
+  assert.equal(p.ids.teamView.hidden,true);assert.equal(p.ids.loginView.hidden,false);assert.ok(p.calls.some(c=>c.action==='auth.logout'),'session closed');
+ }
+});
+
+test('master panel shows the 운영/미운영 switch and today progress without names',async()=>{
+ const c=vm.createContext({window:{},document:{createElement:t=>new N(t)},Option:function(t,v){const n=new N('option');n.textContent=t;n.value=v;return n;}});vm.runInContext(fs.readFileSync('master.js','utf8'),c);
+ const data={master:true,team:'배달 마스터',mode:'OPERATION',service:service({open:false,available:false}),teams:[{id:'TEAM-01',team:'A팀',count:3}],rows:rows.map(r=>r.id==='D-3'?{...r,wellness:'URGENT'}:r)};
+ const toggles=[];const root=new N('div');c.window.MasterView.render(root,data,{onToggle:v=>toggles.push(v),onRefresh(){}});
+ const all=root.text;for(const w of ['미운영 · 닫힘','오늘 기록 완료','남은 배달','A팀: 긴급상황 1건','다음 배달일 12월 14일(월)','매월 둘째·넷째 월요일'])assert.ok(all.includes(w),w);
+ assert.ok(!all.includes('합성3'),'names stay hidden until a group is opened');
+ const on=find(root,n=>n.tagName==='button'&&n.dataset.open==='true'),off=find(root,n=>n.tagName==='button'&&n.dataset.open==='false');
+ assert.equal(on.disabled,false);assert.equal(off.disabled,true);assert.equal(off.attrs['aria-pressed'],'true');on.fire('click');assert.deepEqual(toggles,[true]);
+ const root2=new N('div');c.window.MasterView.render(root2,{...data,service:service({enabled:false,open:false,available:false})},{onToggle(){}});
+ assert.ok(findAll(root2,n=>n.tagName==='button'&&n.dataset.open).every(b=>b.disabled),'switch off until enableOperation');assert.match(root2.text,/enableOperation/);
+});

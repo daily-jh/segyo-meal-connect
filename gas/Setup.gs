@@ -41,9 +41,15 @@ function addDeliveryTeams_(){
 function issueCodesFor_(ids){const p=P(),done=[];for(const id of ids){p.setProperty('ISSUE_TEAM_ID',id);issueTeamCode_();done.push(id);}return '발급 완료: '+done.join(', ')+' (코드는 실행 로그에서 확인)';}
 function issueMasterCode_(){return issueCodesFor_([PILOT_MASTER_ID]);}
 
+// V1.0: 운영 기능 켜기/끄기(기관 계정, 편집기). 켜면 미운영 상태로 시작하고, 마스터 화면의 운영 버튼으로 연다.
+function enableOperation_(){adminIdentity_();const p=P();if(p.getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');p.setProperties({PRODUCTION_ENABLED:'YES',SERVICE_OPEN:'NO'});return '운영 기능 켜짐(현재 미운영). 마스터 화면에서 운영 버튼을 누르면 봉사팀 화면이 열립니다.';}
+function disableOperation_(){adminIdentity_();const p=P();p.deleteProperty('PRODUCTION_ENABLED');p.deleteProperty('SERVICE_OPEN');return '운영 기능 꺼짐: 기록 불가, 명단은 읽기 전용 검수로 돌아감.';}
+
 // 편집기 실행 목록에는 이름이 _로 끝나는 함수가 보이지 않으므로, 아래 공개 이름으로 실행한다.
 function setupPilot(){return setupPilot_();}
 function issueAllPilotCodes(){return issueAllPilotCodes_();}
 function auditPilot(){return auditPilotReadiness_();}
 function addDeliveryTeams(){return addDeliveryTeams_();}
 function issueMasterCode(){return issueMasterCode_();}
+function enableOperation(){return enableOperation_();}
+function disableOperation(){return disableOperation_();}
