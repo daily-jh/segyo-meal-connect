@@ -364,3 +364,10 @@
 #app .weather .weather-day[data-now=true]{border-color:var(--blue)}
 #recordDialog .ops-choice:has(input:checked)::after{background:var(--tone)}
 #recordDialog .ops-choices .ops-choice[data-code=URGENT]:has(input:checked){border-left-width:5px}
+
+/* V2.6.1 — explicit map CTA and GPS-independent route fallback. */
+#app #mapRecord:not([hidden]){background:var(--blue);color:#fff;border:1px solid var(--blue);box-shadow:none;min-height:54px;border-radius:14px}
+#app #mapRecord[hidden]{display:none!important}
+#app .ops-route-fallback{border:1px solid var(--sep);background:var(--card);margin-top:8px}
+#app .ops-route-fallback a.button{flex:1 1 140px;min-width:0;min-height:44px;background:var(--blue);color:#fff}
+#app #routeGoNote{overflow-wrap:anywhere;line-height:1.6}
