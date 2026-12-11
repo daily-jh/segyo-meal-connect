@@ -15,9 +15,9 @@ export const MASTER_ID='TEAM-00';
 const live=t=>['활동 중','활동 확인 필요'].includes(clean(t[3]));
 function masterRoute(data){
  const teams=records(data.teams,'teams'),m=teams.find(r=>clean(r[0])===MASTER_ID);if(!m||!live(m))throw Error('FORBIDDEN');
- const rows=[];
- for(const t of teams.filter(t=>clean(t[0])!==MASTER_ID&&teamId(clean(t[0]))&&live(t)).sort((a,b)=>clean(a[0]).localeCompare(clean(b[0])))){const out=pilotRoute(data,clean(t[0]));for(const r of out.rows){r.team=out.team;rows.push(r);}}
- return {team:clean(m[1])||'배달 마스터',mode:'READ_ONLY_PILOT',master:true,rows};
+ const rows=[],teamsOut=[];
+ for(const t of teams.filter(t=>clean(t[0])!==MASTER_ID&&teamId(clean(t[0]))&&live(t)).sort((a,b)=>clean(a[0]).localeCompare(clean(b[0])))){const out=pilotRoute(data,clean(t[0]));teamsOut.push({id:clean(t[0]),team:out.team,kind:clean(t[7]),count:out.rows.length});for(const r of out.rows){r.team=out.team;rows.push(r);}}
+ return {team:clean(m[1])||'배달 마스터',mode:'READ_ONLY_PILOT',master:true,teams:teamsOut,rows};
 }
 export function pilotRoute(data,id){
  if(!teamId(id))throw Error('FORBIDDEN');
