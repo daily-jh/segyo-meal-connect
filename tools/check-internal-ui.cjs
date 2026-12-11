@@ -71,7 +71,9 @@ async function run(){
    assert.equal(await direct.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(234, 243, 238)');
    await contact.click();
    assert.equal(await dialog.locator('#absencePhoto').isEnabled(),true);
-   await dialog.locator('[data-code=ABSENT]').click();assert.equal(await dialog.locator('#absencePhoto').isEnabled(),true);
+   assert.equal(await dialog.locator('#absencePhoto').evaluate(e=>e.required&&e.validity.valueMissing),true);
+   assert.match(await dialog.locator('#photoTitle').textContent(),/필수/);
+   await dialog.locator('[data-code=ABSENT]').click();assert.equal(await dialog.locator('#absencePhoto').isEnabled(),true);assert.equal(await dialog.locator('#absencePhoto').evaluate(e=>e.required),false);
    await contact.click();
    assert.equal(await dialog.locator('[data-code=NORMAL] input').isDisabled(),true);
    await urgent.click();assert.equal(await dialog.locator('#urgentNote').isVisible(),true);
