@@ -255,12 +255,28 @@ const OpsApp=(()=>{
     item.append(link);box.append(item);
    }
    if(desk&&L){const a=$('routeNaver');a.href=link0(rows,L);a.target='_blank';}
-   $('routeGoNote').textContent=desk&&rows.length&&plan.segments.length?'네이버지도 길안내는 휴대폰의 네이버지도 앱에서 열려요. PC에서는 구글 지도나 카카오맵을 고르면 구간 경로를 바로 볼 수 있어요.':!rows.length?'남은 배달지가 없어요.':plan.missing.length?'경로를 누락하지 않도록 안내를 중지했어요. '+plan.missing.join(', ')+'번 주소·좌표 확인 필요. 구글 지도는 주소만으로도 안내할 수 있어요.':plan.needsOrigin?'카카오맵·네이버지도 전체 경로는 내 위치 확인 후 이용해 주세요.':'남은 '+rows.length+'가정 · '+plan.segments.length+'개 구간. 저장된 순서대로 각 구간을 안내합니다. 배달 후 결과 기록을 완료하고 남은 경로를 다시 확인해 주세요.';
+   // A failed browser GPS request must not remove the next destination.
+   const first=rows[0],fallback=first&&mapLinks(first),p=first&&points&&points[first.id];
+   if(!L&&fallback){
+    const valid=p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&p.lat>=33&&p.lat<=39&&p.lng>=124&&p.lng<=132;
+    const one=el('div','','ops-route-segment ops-route-fallback');
+    one.append(el('strong',first.sequence+'번 · 다음 배달지'));
+    const a=el('a',provider==='naver'&&valid&&isPhone()?'네이버지도 앱 길찾기':provider==='kakao'&&valid?'카카오맵 길찾기':provider==='google'?'구글 지도 길찾기':'선택한 지도에서 위치 검색','button secondary');
+    a.href=provider==='naver'?(valid&&isPhone()?'nmap://route/car?dlat='+p.lat+'&dlng='+p.lng+'&dname='+encodeURIComponent(first.sequence+'번')+'&appname='+encodeURIComponent('https://daily-jh.github.io/segyo-meal-connect/'):fallback.naver):provider==='kakao'?(valid?'https://map.kakao.com/link/to/'+encodeURIComponent(first.sequence+'번')+','+p.lat+','+p.lng:fallback.kakao):'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(fallback.query);
+    if(!a.href.startsWith('nmap:'))a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';one.append(a);
+    if(provider==='naver'&&valid&&isPhone()){const web=el('a','네이버지도 웹 검색','button secondary');web.href=fallback.naver;web.target='_blank';web.rel='noopener noreferrer';web.referrerPolicy='no-referrer';one.append(web);}
+    box.append(one);
+   }
+   if(!L&&rows.length&&provider!=='google'){
+    const alternate=navigationPlan(rows,{},here,'google');
+    for(const [i,g] of alternate.segments.entries()){const item=el('div','','ops-route-segment ops-route-fallback');item.append(el('strong','구글 지도 대안 · '+(i+1)+'구간 · '+g.sequences.map(n=>n+'번').join(' → ')));const a=el('a','구글 지도 경로 보기','button secondary');a.href=g.url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';item.append(a);box.append(item);}
+   }
+   $('routeGoNote').textContent=desk&&rows.length&&plan.segments.length?'네이버지도 전체 길안내는 휴대폰 앱에서 이용하세요. PC에서는 도착지 위치만 검색됩니다.':!rows.length?'남은 배달지가 없어요.':plan.missing.length?'전체 경로에 필요한 주소·좌표 확인이 필요합니다 ('+plan.missing.join(', ')+'번). 아래 다음 배달지 또는 구글 지도 대안을 이용해 주세요.':plan.needsOrigin?'브라우저 위치 확인 없이도 아래 다음 배달지 지도 또는 구글 지도 대안을 이용할 수 있어요. 전체 선택 앱 경로는 위치 확인이 필요합니다.':'남은 '+rows.length+'가정 · '+plan.segments.length+'개 구간. 저장된 순서대로 각 구간을 안내합니다. 배달 후 결과 기록을 완료하고 남은 경로를 다시 확인해 주세요.';
 
   }
   async function loadPoints(){if(points||pointsLoading||!token||!canPoints())return;pointsLoading=true;const g=epoch;try{const d=await api('route.points');if(g!==epoch)return;points=d&&d.points||{};}catch{if(g===epoch)points=null;}finally{if(g===epoch)pointsLoading=false;}if(g===epoch&&page==='map')drawMap();}
   function openRoute(){if(!data||data.master||data.visit)return;if(page==='order')return;draft=pick(data.rows,'all').map(r=>r.id);const nx=nextStop(data.rows);sel=nx?nx.id:draft[0]||'';showPage('order');drawRouteDialog();}
-  function locate(){if(!nav.geolocation)return say('이 기기에서는 위치를 확인할 수 없어요.');busyBtn('routeHere',true);const g=epoch;nav.geolocation.getCurrentPosition(p=>{if(g!==epoch||!token)return;busyBtn('routeHere',false);here={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)};$('routeHere').textContent='내 위치 확인됨';if(page==='map')drawMapRoutes();},()=>{if(g!==epoch)return;busyBtn('routeHere',false);say('위치 권한이 없어 첫 배달지에서 출발하는 경로로 보여 줘요.');},{enableHighAccuracy:true,timeout:8000,maximumAge:60000});}
+  function locate(){if(!nav.geolocation){say('이 기기에서는 위치를 확인할 수 없어요. 다음 배달지 지도 또는 구글 지도 대안을 이용해 주세요.');if(page==='map')drawMapRoutes();return;}busyBtn('routeHere',true);const g=epoch;nav.geolocation.getCurrentPosition(p=>{if(g!==epoch||!token)return;busyBtn('routeHere',false);here={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)};$('routeHere').textContent='내 위치 확인됨';if(page==='map')drawMapRoutes();},()=>{if(g!==epoch)return;busyBtn('routeHere',false);here=null;$('routeHere').textContent='위치 다시 확인';if(page==='map')drawMapRoutes();say('위치 권한이 없어요. 아래 다음 배달지 지도 또는 구글 지도 대안을 이용해 주세요.');},{enableHighAccuracy:true,timeout:8000,maximumAge:60000});}
   async function saveOrder(){
    if(busy||!token||!canReorder()||draft.join()===pick(data.rows,'all').map(r=>r.id).join())return;const desired=draft.slice(),oldEpoch=epoch;const ok=await ask({title:'이 순서로 바꿀까요?',message:'이후 회기에도 적용되는 우리 팀 기본 방문순서가 바뀌어요. 기록 완료 가정은 고정됩니다.',confirmText:'순서 바꾸기'});if(!ok||oldEpoch!==epoch||busy||page!=='order'||desired.join()!==draft.join())return;
    busy=true;busyBtn('routeSave',true);$('routeSave').disabled=true;const g=epoch;
