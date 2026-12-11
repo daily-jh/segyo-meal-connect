@@ -193,3 +193,12 @@
 #recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:checked) strong{color:var(--tone)}
 #recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:checked) small{color:var(--sub)}
 #recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
+
+/* V2.0.2 — restrained warm orange accent, limited to the next delivery.
+   Navy remains the primary action color; semantic delivery colors are unchanged. */
+:root{--meal-accent:#B85C24;--meal-accent-soft:#FFF3E9}
+#app .ops-next{border-color:var(--sep);border-left:3px solid var(--meal-accent)}
+#app .ops-next .ops-seq,#app .ops-dot[data-state=next]{background:var(--meal-accent);color:#fff}
+#app .ops-dot[data-state=next]{border-color:var(--meal-accent)!important;box-shadow:0 0 0 3px var(--meal-accent-soft)}
+#app .ops-map-stop[data-state=next]{background:var(--meal-accent-soft);color:var(--meal-accent)}
+#app .ops-next-wrap>.ops-label{color:var(--meal-accent)}
