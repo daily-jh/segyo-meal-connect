@@ -216,7 +216,7 @@ test('V1.6.2: all seven pending stops appear once in persisted order in Google s
   assert.ok(o.navigationPlan(rs,pts,null,provider).needsOrigin);
   assert.equal(o.navigationPlan(rs,{}, {lat:37.1,lng:127.1},provider).segments.length,0);
  }
- assert.match(o.navigationPlan(rs,pts,{lat:37.1,lng:127.1},'naver').segments[0].url,/^nmap:\/\/navigation\?/);
+ assert.match(o.navigationPlan(rs,pts,{lat:37.1,lng:127.1},'naver').segments[0].url,/^nmap:\/\/route\/car\?/);
 });
 test('V1.6.2: home shows four metrics; failed reorder cannot change committed route',async()=>{
  const two=[{...rows[0]},{...rows[2],status:'PENDING',wellness:'',recordedAt:''}];
