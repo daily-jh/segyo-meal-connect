@@ -1,0 +1,45 @@
+/* V1.8 디자인 2차 (맨 마지막 층): 휴대폰 첫 화면 높이 줄이기, 순서 변경 줄을 하나의 카드로, 경로 구간 단추, 대기 표시, 바닥글 정리. 색은 ops-v2 토큰. */
+
+/* 1. 머리: 휴대폰에서 기관 CI와 상태를 한 줄에, 앱 이름은 그 아래 한 줄 */
+@media(max-width:580px){
+ .ops-header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ci pill" "title title";gap:6px 10px;padding:6px 0 8px;align-items:center}
+ .ops-header .institution-mark{grid-area:ci;grid-column:auto;max-width:190px;padding:4px 6px}
+ .ops-header .institution-mark img{width:176px;max-height:40px}
+ .ops-header #servicePill{grid-area:pill}
+ .ops-header .ops-title{grid-area:title;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+ .ops-header .ops-title h1{font-size:22px;margin:0}
+ .ops-header .ops-title p{margin:0;font-size:var(--fs-foot);color:var(--sub)}
+ .ops-bar{align-items:center}
+ .ops-bar h2{font-size:22px}
+ .ops-bar #logout{min-height:40px;padding:0 12px}
+}
+
+/* 2. 순서 변경: 이름 칸과 ▲▼를 한 카드 안에, 고른 줄은 카드 전체에 주홍 테두리 */
+.ops-rl{grid-template-columns:1fr 48px 48px;gap:4px;padding:4px;border-radius:16px;background:var(--card);box-shadow:0 1px 2px #16273a12}
+.ops-rl-pick{background:transparent!important;box-shadow:none!important;border-radius:12px}
+.ops-rl-move{min-height:52px!important;background:var(--fill)!important;color:var(--blue-ink)!important;border:0!important;border-radius:12px!important;font-size:15px}
+.ops-rl-move:disabled{opacity:.35}
+.ops-rl.is-sel{background:var(--acc-soft);box-shadow:inset 0 0 0 2px var(--acc)}
+.ops-rl.is-sel .ops-rl-move:not(:disabled){background:#fff!important}
+.ops-rl.is-done{background:var(--fill)}
+#routeList{display:grid;gap:8px}
+
+/* 3. 경로 구간: 밑줄 글씨 대신 진짜 단추 */
+.ops-route-segment{background:var(--card);box-shadow:inset 0 0 0 1px var(--sep);border-radius:14px;padding:10px 10px 10px 14px}
+.ops-route-segment strong{font-size:var(--fs-sub);color:var(--ink)}
+.ops-route-segment a.button{flex:0 0 auto;min-width:132px;padding:0 14px;border-radius:12px;background:linear-gradient(180deg,#2674cf,#1765bd);color:#fff;text-decoration:none;font-weight:800;font-size:var(--fs-sub);box-shadow:0 2px 8px #1765bd33}
+.ops-route-segment a.button:focus-visible{outline:3px solid #155db1;outline-offset:2px}
+#routeSegments{display:grid;gap:8px}
+
+/* 4. 기록 차례가 아닌 집: 문장 대신 작은 대기 표시 */
+.ops-actions .ops-wait{grid-column:1/-1;justify-self:start;padding:4px 10px;border-radius:999px;background:var(--fill);color:var(--sub);font-size:var(--fs-cap);font-weight:700}
+
+/* 5. 위치 지도 결과 기록 단추 아이콘 */
+#mapRecord.ops-ic-rec::before{background:currentColor}
+
+/* 6. 바닥: 상태 문장은 비었을 때 자리 차지 안 함, 아래 메뉴에 가리지 않게 여백 */
+.ops-status:empty{display:none}
+.ops-status:not(:empty){margin:6px 0}
+@media(max-width:580px){footer,.site-footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
+
+@media(prefers-reduced-motion:reduce){.ops-rl,.ops-route-segment a.button{transition:none}}
