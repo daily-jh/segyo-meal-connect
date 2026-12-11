@@ -48,3 +48,7 @@
 .m-today .m-kpi{border-left-color:#1765c1;background:#eaf4ff}.m-kpi.m-hot{border-left-color:#b3261e;background:#fdecea}
 .m-urgent{background:#fdecea;color:#b3261e;border-left:4px solid #b3261e;font-weight:700}.m-flag{color:#b3261e;font-weight:700}
 @media(max-width:580px){.ops-header{grid-template-columns:1fr auto}.ops-header .institution-mark{grid-column:1/-1}.ops-choices{grid-template-columns:1fr}.ops-actions>*{flex-basis:45%}.m-ops-switch{width:100%}}
+
+.ops-actions a.ops-map{color:#1d4f86;background:#f3f8fe}.ops-actions .ops-record-main{flex-basis:100%;order:-1;min-height:56px;font-size:1.05rem}
+.ops-search{display:block;margin:10px 0}.ops-search input{width:100%;min-height:48px;padding:0 14px;border:1px solid #cbdff4;border-radius:12px;font-size:1rem}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

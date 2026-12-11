@@ -40,6 +40,21 @@ function addDeliveryTeams_(){
 }
 function issueCodesFor_(ids){const p=P(),done=[];for(const id of ids){p.setProperty('ISSUE_TEAM_ID',id);issueTeamCode_();done.push(id);}return '발급 완료: '+done.join(', ')+' (코드는 실행 로그에서 확인)';}
 function issueMasterCode_(){return issueCodesFor_([PILOT_MASTER_ID]);}
+// V1.1: 내방 전용 계정(TEAM-90) 행을 봉사자관리·배달팀 접속코드 탭에 추가한다(이미 있으면 건너뜀). 코드는 issueVisitCode로 따로 발급한다.
+function addVisitAccount_(){
+ adminIdentity_();const p=P(),id=p.getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');
+ return locked_(()=>{
+  const ss=SpreadsheetApp.openById(id),vs=sheet_(ss,'VOLUNTEERS'),register=ss.getSheetByName('배달팀 접속코드');
+  const v=vs.getDataRange().getDisplayValues(),r=register&&register.getDataRange().getDisplayValues();
+  if(!r||v[0][0]!=='봉사자번호'||v[0][7]!=='구분'||r[1][0]!=='팀번호'||r[1][2]!=='예비 접속코드')throw Error('NOT_CONFIGURED');
+  let added=false;
+  if(!v.some(x=>x[0]===PILOT_VISIT_ID)){vs.appendRow([PILOT_VISIT_ID,'내방 수령','','활동 중','','','','내방','미발급']);added=true;}
+  if(!r.some(x=>x[0]===PILOT_VISIT_ID))register.appendRow([PILOT_VISIT_ID]);
+  SpreadsheetApp.flush();
+  return added?'추가 완료: '+PILOT_VISIT_ID+' 내방 수령':'추가할 행 없음(이미 있음)';
+ });
+}
+function issueVisitCode_(){return issueCodesFor_([PILOT_VISIT_ID]);}
 
 // V1.0: 운영 기능 켜기/끄기(기관 계정, 편집기). 켜면 미운영 상태로 시작하고, 마스터 화면의 운영 버튼으로 연다.
 function enableOperation_(){adminIdentity_();const p=P();if(p.getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');p.setProperties({PRODUCTION_ENABLED:'YES',SERVICE_OPEN:'NO'});return '운영 기능 켜짐(현재 미운영). 마스터 화면에서 운영 버튼을 누르면 봉사팀 화면이 열립니다.';}
@@ -55,6 +70,8 @@ function issueAllPilotCodes(){return issueAllPilotCodes_();}
 function auditPilot(){return auditPilotReadiness_();}
 function addDeliveryTeams(){return addDeliveryTeams_();}
 function issueMasterCode(){return issueMasterCode_();}
+function addVisitAccount(){const m=addVisitAccount_();Logger.log(m);return m;}
+function issueVisitCode(){return issueVisitCode_();}
 function enableOperation(){const m=enableOperation_();Logger.log(m);return m;}
 function disableOperation(){return disableOperation_();}
 function openAnytime(){const m=openAnytime_();Logger.log(m);return m;}

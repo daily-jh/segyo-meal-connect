@@ -68,6 +68,8 @@ test('volunteer flow: status pill, login, next stop, record with a stable reques
  p.form.fire('submit');for(let i=0;i<6;i++)await flush();
  const sent=p.calls.find(c=>c.action==='ops.record');assert.deepEqual(sent,{action:'ops.record',token:'t',assignment_id:'D-1',request_id:'0f8fad5b-d9cb-469f-a165-70867728950e',result:'DELIVERED_DIRECT',wellness:'NORMAL'});
  assert.equal(p.ids.recordDialog.open,false);assert.equal(p.ids.doneText.textContent,'기록 2 / 3가정');
+ const maps=findAll(p.ids.nextCard,n=>n.tagName==='a'&&/카카오맵|네이버지도/.test(n.textContent));assert.equal(maps.length,2,'next stop has kakao and naver map links');
+ for(const a of maps){assert.equal(a.target,'_blank');assert.equal(a.rel,'noopener noreferrer');assert.ok(!decodeURIComponent(a.href).includes('합성3'),'no name in map link');}
  assert.ok(!p.calls.some(c=>JSON.stringify(c).includes('synthetic-code')&&c.action!=='auth.login'),'code only sent to login');
 });
 
@@ -94,4 +96,25 @@ test('master panel shows the 운영/미운영 switch and today progress without 
  assert.match(root3.text,/시간 제한 없이 열림/);const sched=find(root3,n=>n.tagName==='button'&&n.dataset.anytime==='false');assert.equal(sched.disabled,false);sched.fire('click');assert.deepEqual(anys,[false]);
  const root2=new N('div');c.window.MasterView.render(root2,{...data,service:service({enabled:false,open:false,available:false})},{onToggle(){}});
  assert.ok(findAll(root2,n=>n.tagName==='button'&&n.dataset.open).every(b=>b.disabled),'switch off until enableOperation');assert.match(root2.text,/enableOperation/);
+});
+
+test('map links carry only the road address and building, never name, unit or phone',()=>{
+ const O=loadOps();
+ assert.equal(O.mapQuery({name:'합성1',address:'경기도 오산시 합성로 12',detail:'101동 203호',building:'101동',phone:'010-0000-0000'}),'경기도 오산시 합성로 12 101동');
+ assert.equal(O.mapQuery({address:'경기도 오산시 합성로 12',building:''}),'경기도 오산시 합성로 12');
+ assert.equal(O.mapQuery({address:'경기도 오산시 합성로 12',building:'101호'}),'경기도 오산시 합성로 12');
+ assert.equal(O.mapQuery({address:'합성로 12 203호'}),'');assert.equal(O.mapQuery({address:'합성로 12 010-1234-5678'}),'');assert.equal(O.mapQuery({address:''}),'');
+ const l=O.mapLinks({address:'경기도 오산시 합성로 12',building:'101동'});
+ assert.equal(l.kakao,'https://map.kakao.com/link/search/'+encodeURIComponent('경기도 오산시 합성로 12 101동'));
+ assert.equal(l.naver,'https://map.naver.com/p/search/'+encodeURIComponent('경기도 오산시 합성로 12 101동'));
+ assert.equal(O.mapLinks({address:''}),null);
+});
+
+test('내방 결과 목록과 이름 찾기',()=>{
+ const O=loadOps();
+ assert.deepEqual(JSON.parse(JSON.stringify(O.VISIT_RESULTS.map(x=>x[0]))),['VISITED','DELIVERED_PROXY','ABSENT','CANCELLED']);
+ assert.equal(O.wellnessAllowed('VISITED','NORMAL'),true);assert.equal(O.wellnessAllowed('ABSENT','NORMAL'),false);
+ assert.equal(O.statusText({assignment:'확정',receipt:'내방',status:'PENDING'}),'수령 전');assert.equal(O.statusText({receipt:'내방',status:'VISITED'}),'내방 수령');
+ assert.equal(O.progress([{status:'VISITED'},{status:'PENDING'}]).delivered,1);
+ assert.deepEqual(JSON.parse(JSON.stringify(O.search([{name:'합성 일'},{name:'합성이'}],'합성일').map(r=>r.name))),['합성 일']);assert.equal(O.search([{name:'a'}],'').length,1);
 });
