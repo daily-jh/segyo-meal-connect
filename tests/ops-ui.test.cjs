@@ -22,7 +22,7 @@ test('ops.js and master.js write text only, and index.html is the live page',()=
  for(const id of ['servicePill','loginForm','teamView','masterView','recordDialog','resultChoices','wellChoices','weather'])assert.match(html,new RegExp('id="'+id+'"'),id);
  assert.ok(!html.includes('app.js')&&!html.includes('admin.html')&&!html.includes('demo.html'),'no demo links on the live page');
  assert.match(fs.readFileSync('pilot.html','utf8'),/url=\.\//);
- assert.match(fs.readFileSync('demo.html','utf8'),/src="app.js"/);
+ for(const f of ['demo.html','admin.html'])assert.match(fs.readFileSync(f,'utf8'),/url=\.\//,f+' redirects to the live site');assert.ok(!fs.existsSync('app.js')&&!fs.existsSync('admin.js'),'demo-only scripts removed');
 });
 
 test('progress, filters and record rules',()=>{
