@@ -37,3 +37,38 @@
 .ops-team{padding-bottom:110px}
 @media(max-width:420px){.ops-sticky-head .ops-progress{padding:10px}.ops-page-dock{gap:1px;padding:4px}.ops-page-dock button{min-height:52px}.ops-page-heading{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.ops-page-dock{animation:none}.ops-page *{scroll-behavior:auto}}
+
+/* V1.6.1: keep nested pages out of the legacy global section-card rules. */
+#app .ops-team{padding:8px 0 calc(92px + env(safe-area-inset-bottom));margin:0;box-shadow:none;background:transparent;overflow:visible}
+#app .ops-page{background:transparent;box-shadow:none;border:0;border-radius:0;padding:12px 0 0;margin:0;min-height:0}
+#app .ops-page[hidden]{display:none!important}
+#app .ops-sticky-head{padding:6px 0 10px;background:var(--bg,#f2f2f7)}
+#app .ops-sticky-head .ops-bar h2{margin:2px 0;font-size:clamp(20px,4vw,26px)}
+#app .ops-home-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--card,#fff);padding:4px;box-shadow:var(--elev-1);margin:0 0 12px;overflow:hidden}
+.ops-home-summary .ops-home-metric{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:16px 3px;gap:5px}
+.ops-home-metric small{color:var(--sub,#64748b);font-size:12px}
+.ops-home-metric strong{font-size:clamp(20px,5vw,28px);color:var(--ink,#1e293b);line-height:1.1}
+.ops-home-metric[data-kind=left] strong{color:var(--blue-ink,#1765c1)}
+#homeStart{display:block;width:100%;min-height:54px;margin:0 0 8px;font-weight:800}
+#pageHome #refresh{min-height:46px;margin:0}
+#pageHome #syncText{margin:8px 0}
+#pageHome #safety{margin:12px 0}
+#homeWeather .weather{margin:12px 0 0;padding:16px}
+#app .ops-header .institution-mark{background:#fff;padding:6px 8px;border-radius:9px;max-width:260px}
+#app .ops-header .institution-mark img{width:220px;height:auto;max-height:54px;max-width:100%;object-fit:contain}
+#app .ops-header{padding:8px 0 10px;grid-template-columns:minmax(0,250px) minmax(0,1fr) auto;align-items:center}
+#app .ops-title p{display:none}
+#app .ops-page-dock .ops-dock-next:not([aria-current=page]){color:var(--sub,#64748b)}
+#app .ops-page-dock button[aria-current=page]{color:var(--blue-ink,#1765c1)}
+@media(max-width:580px){#app .ops-header{grid-template-columns:minmax(0,1fr) auto;gap:8px}#app .ops-header .institution-mark{grid-column:1/-1;justify-self:start;max-width:240px}#app .ops-header .institution-mark img{width:220px}#app .ops-team{padding-top:0}#app .ops-home-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ops-map-route{background:var(--card,#fff);border-radius:16px;padding:16px;margin-top:12px;box-shadow:var(--elev-1)}
+.ops-route-sequence{font-weight:800;color:var(--blue-ink,#1765c1);line-height:1.6;overflow-wrap:anywhere}
+.ops-provider-label{display:block;font-size:13px;font-weight:700;margin:10px 0 6px}
+#routeProvider{width:100%;min-height:44px;margin-bottom:10px}
+#routeSegments{display:grid;gap:8px;margin-top:12px}
+.ops-route-segment{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:var(--fill,#f1f5f9);border-radius:10px;flex-wrap:wrap}
+.ops-route-segment strong{font-size:13px;flex:1;min-width:130px}
+.ops-route-segment a{min-height:44px;display:flex;align-items:center;justify-content:center}
+.ops-map-route .ops-route-go{display:flex;flex-wrap:wrap;gap:8px}
+.ops-map-route .ops-route-go [hidden]{display:none!important}
