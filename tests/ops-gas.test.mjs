@@ -139,3 +139,12 @@ test('V1.4 reorder plan rewrites only 방문 순서 values within the team, and 
  assert.equal(c.opsMapAddress_({address:'합성로 12 3층'}),'합성로 12');assert.equal(c.opsMapAddress_({address:'합성로 12 010-1234-5678'}),'');
  assert.equal(c.opsMapAddress_({address:'합성로 12',building:'101동'}),'합성로 12 101동');
 });
+
+test('V1.7 trial cleanup moves only non-delivery-day records and keeps unreadable dates',async()=>{
+ const c=load({store:{getProperty:()=>null}});
+ const H=['요청번호','배정번호','봉사자번호','수정 버전','배달 결과','안부 확인','기록 시각','대상자번호','서비스 제공일','제공 수량','일정번호'];
+ const row=(id,d)=>[id,'D-1','TEAM-01','1','전달완료','특이사항 없음','',"R-2026-001",d,'2',''];
+ const plan=c.opsTrialPlan_([H,row('a','2026-12-11'),row('b','2026-12-14'),row('c','2026. 12. 10'),row('d',''),['','','','','','','','','','',''],row('e','2026-12-28')]);
+ assert.deepEqual([...plan.rows],[2,4]);assert.equal(plan.kept,2);assert.equal(plan.unknown,1);
+ assert.match(c.opsTrialText_(plan,false),/시범 기록 2건 \(2026-12-10 1건, 2026-12-11 1건\).*배달일 기록 2건은 그대로.*1건은 옮기지 않음/);
+});

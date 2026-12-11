@@ -1,47 +1,65 @@
 'use strict';
 // V0.9.7 배달 마스터(TEAM-00) 관리자 화면: 팀별 배달현황 구조도·현황표·행정동 분포·점검 알림·상세 명단.
+// V1.7(2026-12-11): 오늘 진행판(진행률·막대)·점검 알림 우선·알림 누르면 해당 팀으로 이동·보기 필터, 내방 팀 분리 집계.
 // V1.0: 운영·미운영 버튼(opts.onToggle), 오늘 기록 진행 현황, 긴급·확인 필요 알림(이름 없이)을 더했다.
 // 기록은 하지 않는다. 모든 값은 textContent로만 넣는다(HTML 문자열 삽입 금지). 개인정보(이름·주소·연락처)는 상세 명단을 펼칠 때만 보인다.
 const MasterView=(()=>{
  const clean=v=>String(v??'').trim();
+ // V1.7: 내방(TEAM-90)은 배달팀과 따로 센다. 남은 배달은 기록할 수 있는 확정 배정만, 진행률은 확정 배정 대비 기록 수.
+ const OK=['DELIVERED_DIRECT','DELIVERED_CONTACTLESS','DELIVERED_PROXY','VISITED'];
+ const isVisit=info=>clean(info&&info.id)==='TEAM-90'||/내방/.test(clean(info&&info.kind));
+ const qty=r=>Number.isFinite(r.quantity)&&r.quantity>0?r.quantity:0;
+ const pct=(a,b)=>b?Math.round(a*100/b):0;
  function summarize(data){
   const rows=Array.isArray(data&&data.rows)?data.rows:[];
   const listed=Array.isArray(data&&data.teams)?data.teams:[];
   const order=listed.map(t=>clean(t.team));
   for(const r of rows){const t=clean(r.team);if(t&&!order.includes(t))order.push(t);}
+  const live=!!(data&&data.mode==='OPERATION');
   const teams=order.map(name=>{
-   const info=listed.find(t=>clean(t.team)===name)||{};
+   const info=listed.find(t=>clean(t.team)===name)||{};const visit=isVisit(info);
    const list=rows.filter(r=>clean(r.team)===name).sort((a,b)=>a.sequence-b.sequence);
    const areas={};for(const r of list){const a=clean(r.area)||'행정동 미기재';areas[a]=(areas[a]||0)+1;}
-   const done=list.filter(r=>r.status&&r.status!=='PENDING'),ok=['DELIVERED_DIRECT','DELIVERED_CONTACTLESS','DELIVERED_PROXY','VISITED'];
-   return {done:done.length,left:list.length-done.length,other:done.filter(r=>!ok.includes(r.status)).length,followUp:done.filter(r=>r.wellness==='FOLLOW_UP').length,urgent:done.filter(r=>r.wellness==='URGENT').length,id:clean(info.id),team:name,kind:clean(info.kind),count:list.length,confirmed:list.filter(r=>r.assignment==='확정').length,pending:list.filter(r=>r.assignment!=='확정').length,quantity:list.reduce((n,r)=>n+(Number.isFinite(r.quantity)&&r.quantity>0?r.quantity:0),0),noQuantity:list.filter(r=>!(Number.isFinite(r.quantity)&&r.quantity>0)).length,receiptCheck:list.filter(r=>r.receipt!=='배달').length,noPhone:list.filter(r=>!clean(r.phone)).length,areas,rows:list};
+   const done=list.filter(r=>r.status&&r.status!=='PENDING'),delivered=done.filter(r=>OK.includes(r.status));
+   const confirmed=list.filter(r=>r.assignment==='확정');
+   return {id:clean(info.id),team:name,kind:clean(info.kind)||(visit?'내방':''),visit,count:list.length,
+    done:done.length,delivered:delivered.length,deliveredQty:delivered.reduce((n,r)=>n+qty(r),0),other:done.length-delivered.length,
+    left:confirmed.filter(r=>!r.status||r.status==='PENDING').length,
+    followUp:done.filter(r=>r.wellness==='FOLLOW_UP').length,urgent:done.filter(r=>r.wellness==='URGENT').length,
+    confirmed:confirmed.length,pending:list.length-confirmed.length,quantity:list.reduce((n,r)=>n+qty(r),0),noQuantity:list.filter(r=>!qty(r)).length,
+    receiptCheck:list.filter(r=>r.receipt!==(visit?'내방':'배달')).length,noPhone:list.filter(r=>!clean(r.phone)).length,areas,rows:list};
   });
   const areaNames=[...new Set(rows.map(r=>clean(r.area)||'행정동 미기재'))].sort((a,b)=>a.localeCompare(b,'ko'));
-  const total=k=>teams.reduce((n,t)=>n+t[k],0);
-  const alerts=[];
-  const live=data&&data.mode==='OPERATION';
-  if(live)for(const t of teams){if(t.urgent)alerts.push({level:'urgent',text:t.team+': 긴급상황 '+t.urgent+'건, 바로 확인해 주세요'});if(t.followUp)alerts.push({level:'warn',text:t.team+': 담당자 확인 필요 '+t.followUp+'건'});}
+  const total=(k,f)=>teams.filter(f||(()=>true)).reduce((n,t)=>n+t[k],0);
+  const alerts=[];const sv=data&&data.service||{};
+  if(live)for(const t of teams){if(t.urgent)alerts.push({level:'urgent',team:t.team,show:'flag',text:t.team+': 긴급상황 '+t.urgent+'건, 바로 확인해 주세요'});if(t.followUp)alerts.push({level:'warn',team:t.team,show:'flag',text:t.team+': 담당자 확인 필요 '+t.followUp+'건'});}
+  if(sv.enabled&&sv.open&&sv.anytime)alerts.push({level:'warn',text:'봉사팀 화면이 시간 제한 없이 열려 있습니다. 시범 운영이 끝나면 ‘배달 시간에만’을 눌러 주세요.'});
   for(const t of teams){
-   if(!t.count)alerts.push({level:'warn',text:t.team+': 배정된 가정이 없습니다.'});
-   if(t.pending)alerts.push({level:'warn',text:t.team+': 미확정 배정 '+t.pending+'건'});
-   if(t.noQuantity)alerts.push({level:'info',text:t.team+': 제공 수량 미입력 '+t.noQuantity+'건'});
-   if(t.receiptCheck)alerts.push({level:'info',text:t.team+': 수령 방식 확인 필요 '+t.receiptCheck+'건'});
-   if(t.noPhone)alerts.push({level:'info',text:t.team+': 연락처 미등록 '+t.noPhone+'건'});
+   if(!t.count)alerts.push({level:'warn',team:t.team,text:t.team+': 배정된 가정이 없습니다.'});
+   if(t.pending)alerts.push({level:'warn',team:t.team,show:'pending',text:t.team+': 미확정 배정 '+t.pending+'건'+(live?'(기록할 수 없음)':'')});
+   if(t.noQuantity)alerts.push({level:'info',team:t.team,text:t.team+': 제공 수량 미입력 '+t.noQuantity+'건'});
+   if(t.receiptCheck)alerts.push({level:'info',team:t.team,text:t.team+': 수령 방식 확인 필요 '+t.receiptCheck+'건'});
+   if(t.noPhone)alerts.push({level:'info',team:t.team,text:t.team+': 연락처 미등록 '+t.noPhone+'건'});
   }
-  const today={live,done:total('done'),left:total('left'),other:total('other'),followUp:total('followUp'),urgent:total('urgent')};
-  return {today,teams,areaNames,totals:{teams:teams.length,households:rows.length,confirmed:total('confirmed'),pending:total('pending'),quantity:total('quantity'),noQuantity:total('noQuantity'),areas:areaNames.length},alerts};
+  const rank={urgent:0,warn:1,info:2};alerts.sort((a,b)=>rank[a.level]-rank[b.level]);
+  const today={live,done:total('done'),delivered:total('delivered'),deliveredQty:total('deliveredQty'),other:total('other'),left:total('left'),pending:total('pending'),confirmed:total('confirmed'),followUp:total('followUp'),urgent:total('urgent')};
+  today.rate=pct(today.done,today.done+today.left);
+  const notVisit=t=>!t.visit,isV=t=>t.visit;
+  return {today,teams,areaNames,totals:{teams:teams.filter(notVisit).length,households:total('count',notVisit),visits:total('count',isV),confirmed:total('confirmed'),pending:total('pending'),quantity:total('quantity'),noQuantity:total('noQuantity'),areas:areaNames.length},alerts};
  }
  function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=String(text);if(cls)n.className=cls;return n;}
- function kpis(s){const box=el('div','','m-kpis');for(const [label,value] of [['배달팀',s.totals.teams+'팀'],['배달 가정',s.totals.households+'가정'],['확정 배정',s.totals.confirmed+'건'],['미확정 배정',s.totals.pending+'건'],['제공 수량 합계',s.totals.quantity+'개'],['행정동',s.totals.areas+'곳']]){const k=el('div','','m-kpi');k.append(el('small',label),el('strong',value));box.append(k);}return box;}
+ function kpis(s){const box=el('div','','m-kpis');for(const [label,value] of [['배달팀',s.totals.teams+'팀'],['배달 가정',s.totals.households+'가정'],...(s.totals.visits?[['내방 수령',s.totals.visits+'명']]:[]),['확정 배정',s.totals.confirmed+'건'],['미확정 배정',s.totals.pending+'건'],['제공 수량 합계',s.totals.quantity+'개'],['행정동',s.totals.areas+'곳']]){const k=el('div','','m-kpi');k.append(el('small',label),el('strong',value));box.append(k);}return box;}
  function tree(s,onPick){
-  const wrap=el('div','','m-tree');const root=el('div','','m-root');root.append(el('strong','오산세교종합사회복지관'),el('small','전체 '+s.totals.households+'가정 · '+s.totals.teams+'팀'));wrap.append(root);
+  const wrap=el('div','','m-tree');const root=el('div','','m-root');root.append(el('strong','오산세교종합사회복지관'),el('small','배달 '+s.totals.households+'가정 · '+s.totals.teams+'팀'+(s.totals.visits?' · 내방 '+s.totals.visits+'명':'')));wrap.append(root);
   const branches=el('ul','','m-branches');
   for(const t of s.teams){
-   const li=el('li','','m-branch');const b=el('button','','m-team');b.type='button';b.dataset.team=t.team;
+   const li=el('li','','m-branch');const b=el('button','','m-team');b.type='button';b.dataset.team=t.team;if(t.visit)b.dataset.kind='visit';if(t.urgent)b.dataset.alert='urgent';else if(t.followUp)b.dataset.alert='warn';
    b.append(el('strong',t.team),el('span',t.count+'가정'+(t.kind?' · '+t.kind:'')));
-   const bar=el('progress');bar.max=Math.max(t.count,1);bar.value=t.confirmed;bar.setAttribute('aria-label',t.team+' 확정 '+t.confirmed+'/'+t.count);b.append(bar,el('small','확정 '+t.confirmed+' · 미확정 '+t.pending));
+   const bar=el('progress');
+   if(s.today.live){const base=t.done+t.left;bar.max=Math.max(base,1);bar.value=t.done;bar.setAttribute('aria-label',t.team+' 오늘 기록 '+t.done+'/'+base);b.append(bar,el('small','오늘 '+t.done+'/'+base+' · '+pct(t.done,base)+'%'+(t.urgent+t.followUp?' · 확인 필요 '+(t.urgent+t.followUp):'')));}
+   else{bar.max=Math.max(t.count,1);bar.value=t.confirmed;bar.setAttribute('aria-label',t.team+' 확정 '+t.confirmed+'/'+t.count);b.append(bar,el('small','확정 '+t.confirmed+' · 미확정 '+t.pending));}
    b.addEventListener('click',()=>onPick(t.team));li.append(b);
-   const leaves=el('ul','','m-leaves');for(const [area,n] of Object.entries(t.areas).sort((a,b)=>a[0].localeCompare(b[0],'ko')))leaves.append(el('li',area+' '+n,'m-leaf'));
+   const leaves=el('ul','','m-leaves');for(const [area,n] of Object.entries(t.areas).sort((x,y)=>x[0].localeCompare(y[0],'ko')))leaves.append(el('li',area+' '+n,'m-leaf'));
    if(!t.count)leaves.append(el('li','배정 없음','m-leaf m-empty'));
    li.append(leaves);branches.append(li);
   }
@@ -68,23 +86,36 @@ const MasterView=(()=>{
   if(opts&&opts.onRefresh){const r=el('button','새로고침','secondary');r.type='button';r.addEventListener('click',()=>opts.onRefresh());box.append(r);}
   return box;
  }
- function todayKpis(s){const box=el('div','','m-kpis m-today');for(const [label,value,cls] of [['오늘 기록 완료',s.today.done+'건',''],['남은 배달',s.today.left+'건',''],['부재·기타',s.today.other+'건',''],['확인 필요',(s.today.followUp+s.today.urgent)+'건',s.today.urgent?'m-hot':'']]){const k=el('div','','m-kpi '+cls);k.append(el('small',label),el('strong',value));box.append(k);}return box;}
+ // 오늘 진행판: 진행률 + 전달·부재·남음 막대 + 확인 필요. 이름은 넣지 않는다.
+ function todayKpis(s){
+  const t=s.today,box=el('section','','m-section m-board');const base=t.done+t.left;
+  const head=el('div','','m-board-head');const big=el('div','','m-board-rate');big.append(el('strong',t.rate+'%'),el('small','오늘 기록 '+t.done+' / '+base+'가정'));head.append(el('h3','오늘 배달 진행'),big);box.append(head);
+  const stack=el('div','','m-stack');stack.setAttribute('role','img');stack.setAttribute('aria-label','전달 '+t.delivered+', 부재·기타 '+t.other+', 남음 '+t.left);
+  for(const [cls,n] of [['m-s-ok',t.delivered],['m-s-other',t.other],['m-s-left',t.left]]){const seg=el('span','','m-seg '+cls);if(seg.style)seg.style.flexGrow=String(n);if(!n)seg.hidden=true;stack.append(seg);}
+  box.append(stack);
+  const k=el('div','','m-kpis m-today');for(const [label,value,cls] of [['오늘 기록 완료',t.done+'건','m-k-ok'],['남은 배달',t.left+'건',''],['부재·기타',t.other+'건','m-k-other'],['확인 필요',(t.followUp+t.urgent)+'건',t.urgent?'m-hot':t.followUp?'m-warm':'']]){const d=el('div','','m-kpi '+cls);d.append(el('small',label),el('strong',value));k.append(d);}
+  box.append(k);
+  box.append(el('p','전달 '+t.delivered+'가정 · 전달 수량 '+t.deliveredQty+'개'+(t.pending?' · 미확정 '+t.pending+'건은 기록할 수 없어 남은 배달에서 뺐어요.':''),'access-note'));
+  return box;
+ }
  function stopCard(r){const a=el('article','','stop');if(r.status&&r.status!=='PENDING')a.dataset.status=r.status;a.append(el('h4',r.sequence+'. '+r.name),el('p',r.address+' '+(r.detail||'')),el('p','연락처: '+(r.phone||'미등록')),el('p',(r.area||'행정동 미기재')+' · '+r.assignment+' · 수령 '+r.receipt+' · 수량 '+(r.quantity??'미확정')));if(r.status)a.append(el('p',r.status==='PENDING'?'오늘 기록 전':'오늘 '+(RESULT[r.status]||'기록됨')+(r.recordedAt?' '+r.recordedAt:'')+(WELL[r.wellness]?' · 안부 '+WELL[r.wellness]:''),r.wellness==='URGENT'||r.wellness==='FOLLOW_UP'?'m-flag':'access-note'));return a;}
  function render(root,data,opts){
   const s=summarize(data);root.replaceChildren();
-  const state={team:'',area:'',q:''};
+  const state={team:'',area:'',q:'',show:''};
   const detail=el('div','','m-detail');
   const teamSel=el('select');teamSel.id='masterTeam';teamSel.append(new Option('전체 팀',''));for(const t of s.teams)teamSel.append(new Option(t.team,t.team));
   const areaSel=el('select');areaSel.id='masterArea';areaSel.append(new Option('전체 행정동',''));for(const a of s.areaNames)areaSel.append(new Option(a,a));
+  const showSel=el('select');showSel.id='masterShow';for(const [v,t] of [['','모든 가정'],['left','남은 배달'],['done','기록 완료'],['flag','확인 필요'],['pending','미확정 배정']])showSel.append(new Option(t,v));
   const search=el('input');search.id='masterSearch';search.type='search';search.placeholder='이름·주소 검색';search.autocomplete='off';
-  const filters=el('div','','m-filters');for(const [id,label,ctl] of [['masterTeam','팀',teamSel],['masterArea','행정동',areaSel],['masterSearch','검색',search]]){const f=el('div');const l=el('label',label);l.htmlFor=id;f.append(l,ctl);filters.append(f);}
+  const filters=el('div','','m-filters');for(const [id,label,ctl] of [['masterTeam','팀',teamSel],['masterArea','행정동',areaSel],['masterShow','보기',showSel],['masterSearch','검색',search]]){const f=el('div');const l=el('label',label);l.htmlFor=id;f.append(l,ctl);filters.append(f);}
+  const keep=r=>{const done=r.status&&r.status!=='PENDING';switch(state.show){case 'left':return r.assignment==='확정'&&!done;case 'done':return !!done;case 'flag':return r.wellness==='URGENT'||r.wellness==='FOLLOW_UP';case 'pending':return r.assignment!=='확정';default:return true;}};
   function draw(){
    detail.replaceChildren();const q=state.q.toLowerCase();let shown=0;
    for(const t of s.teams){
     if(state.team&&t.team!==state.team)continue;
-    const list=t.rows.filter(r=>(!state.area||(clean(r.area)||'행정동 미기재')===state.area)&&(!q||(clean(r.name)+' '+clean(r.address)+' '+clean(r.detail)).toLowerCase().includes(q)));
-    if((state.area||q)&&!list.length)continue;
-    const d=el('details','','m-group');if(state.team||q)d.open=true;const sum=el('summary',t.team+' · '+list.length+'가정');d.append(sum);
+    const list=t.rows.filter(r=>(!state.area||(clean(r.area)||'행정동 미기재')===state.area)&&keep(r)&&(!q||(clean(r.name)+' '+clean(r.address)+' '+clean(r.detail)).toLowerCase().includes(q)));
+    if((state.area||q||state.show)&&!list.length)continue;
+    const d=el('details','','m-group');if(state.team||q||state.show)d.open=true;const sum=el('summary',t.team+' · '+list.length+'가정');d.append(sum);
     d.addEventListener('toggle',()=>{if(d.open&&!d.dataset.filled){d.dataset.filled='1';for(const r of list)d.append(stopCard(r));if(!list.length)d.append(el('p','배정된 배달지가 없습니다.'));}});
     if(d.open){d.dataset.filled='1';for(const r of list)d.append(stopCard(r));if(!list.length)d.append(el('p','배정된 배달지가 없습니다.'));}
     detail.append(d);shown+=list.length;
@@ -94,18 +125,25 @@ const MasterView=(()=>{
   }
   teamSel.addEventListener('change',()=>{state.team=teamSel.value;draw();});
   areaSel.addEventListener('change',()=>{state.area=areaSel.value;draw();});
+  showSel.addEventListener('change',()=>{state.show=showSel.value;draw();});
   search.addEventListener('input',()=>{state.q=search.value.trim();draw();});
-  const pick=name=>{teamSel.value=name;state.team=name;draw();detail.scrollIntoView({behavior:'smooth',block:'start'});};
-  const alertList=el('ul','','m-alerts');for(const a of s.alerts){const li=el('li',a.text);li.className='m-alert m-'+a.level;alertList.append(li);}if(!s.alerts.length)alertList.append(el('li','점검할 항목이 없습니다.','m-alert m-ok'));
+  const list=section('상세 명단',el('p','이름·주소·연락처가 보이는 영역입니다. 필요한 팀만 펼쳐 보세요.','access-note'),filters,detail);
+  const pick=(name,show)=>{teamSel.value=name||'';state.team=name||'';showSel.value=show||'';state.show=show||'';draw();list.scrollIntoView&&list.scrollIntoView({behavior:'smooth',block:'start'});};
+  const alertList=el('ul','','m-alerts');const more=el('ul','','m-alerts');
+  for(const a of s.alerts){const li=el('li','','m-alert m-'+a.level);if(a.team){const b=el('button',a.text,'m-alert-go');b.type='button';b.addEventListener('click',()=>pick(a.team,a.show||''));li.append(b);}else li.textContent=a.text;(a.level==='info'?more:alertList).append(li);}
+  if(!alertList.children.length)alertList.append(el('li',more.children.length?'바로 볼 항목은 없습니다.':'점검할 항목이 없습니다.','m-alert m-ok'));
+  const alertKids=[alertList];if(more.children.length){const d=el('details','','m-more');d.append(el('summary','시트 점검 '+more.children.length+'건(수량·수령 방식·연락처)'),more);alertKids.push(d);}
+  const count=s.alerts.filter(a=>a.level!=='info').length;
+  const areaBox=el('details','','m-more');areaBox.append(el('summary','팀별 행정동 표 보기'),table(['행정동',...s.teams.map(t=>t.team),'합계'],s.areaNames.map(a=>[a,...s.teams.map(t=>t.areas[a]||0),s.teams.reduce((n,t)=>n+(t.areas[a]||0),0)])));
   root.append(
    ...(data&&data.service?[opsPanel(data,s,opts)]:[]),
    ...(s.today.live?[todayKpis(s)]:[]),
-   kpis(s),
-   section('배달현황 구조도',el('p','팀을 누르면 아래 상세 명단이 그 팀으로 바뀝니다.','access-note'),tree(s,pick)),
-   section('팀별 현황',s.today.live?table(['팀','가정','오늘 기록','남음','부재·기타','확인 필요','확정','미확정','수량 합계'],s.teams.map(t=>[t.team,t.count,t.done,t.left,t.other,t.followUp+t.urgent,t.confirmed,t.pending,t.quantity])):table(['팀','구분','가정','확정','미확정','수량 합계','수량 미입력','수령 확인','행정동'],s.teams.map(t=>[t.team,t.kind||'-',t.count,t.confirmed,t.pending,t.quantity,t.noQuantity,t.receiptCheck,Object.keys(t.areas).length]))),
-   section('행정동별 분포',table(['행정동',...s.teams.map(t=>t.team),'합계'],s.areaNames.map(a=>[a,...s.teams.map(t=>t.areas[a]||0),s.teams.reduce((n,t)=>n+(t.areas[a]||0),0)]))),
-   section('점검 알림',alertList),
-   section('상세 명단',el('p','이름·주소·연락처가 보이는 영역입니다. 필요한 팀만 펼쳐 보세요.','access-note'),filters,detail)
+   section('점검 알림'+(count?' '+count+'건':''),el('p','알림을 누르면 아래 상세 명단이 그 팀으로 바뀝니다.','access-note'),...alertKids),
+   section('배정 현황',kpis(s)),
+   section('배달현황 구조도',el('p','팀을 누르면 아래 상세 명단이 그 팀으로 바뀝니다.','access-note'),tree(s,n=>pick(n,''))),
+   section('팀별 현황',s.today.live?table(['팀','가정','오늘 기록','전달','부재·기타','남음','확인 필요','미확정','수량 합계'],s.teams.map(t=>[t.team,t.count,t.done,t.delivered,t.other,t.left,t.followUp+t.urgent,t.pending,t.quantity])):table(['팀','구분','가정','확정','미확정','수량 합계','수량 미입력','수령 확인','행정동'],s.teams.map(t=>[t.team,t.kind||'-',t.count,t.confirmed,t.pending,t.quantity,t.noQuantity,t.receiptCheck,Object.keys(t.areas).length]))),
+   section('행정동별 분포',el('p','행정동 '+s.areaNames.length+'곳: '+s.areaNames.map(a=>a+' '+s.teams.reduce((n,t)=>n+(t.areas[a]||0),0)).join(', '),'access-note'),areaBox),
+   list
   );
   draw();
   return s;

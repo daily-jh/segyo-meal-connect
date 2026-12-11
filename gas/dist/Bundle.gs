@@ -329,6 +329,44 @@ function opsRoutePoints_(id){
  }
  return {points:points};
 }
+// V1.7: 시범 기록 정리(지훈 2026-12-11 결정: '배달 실적만 0', 배정 제공 수량은 그대로).
+// 시범 기록 = 배달기록 탭에서 서비스일자가 배달일(매월 둘째·넷째 월요일)이 아닌 줄. 실제 배달일 기록은 절대 건드리지 않는다.
+// 지운 줄은 '배달기록(시범 보관)' 탭으로 옮겨 두므로 되돌릴 수 있다. 다시 실행해도 같은 줄을 두 번 옮기지 않는다.
+function opsTrialPlan_(grid){
+ const rows=[],dates={};let kept=0,unknown=0;
+ grid.slice(1).forEach((r,i)=>{
+  if(!pilotClean_(r[0])&&!pilotClean_(r[1]))return;
+  const m=/^(\d{4})[-.\/]\s*(\d{1,2})[-.\/]\s*(\d{1,2})\.?$/.exec(pilotClean_(r[8]));
+  if(!m){unknown++;return;}// 날짜를 읽을 수 없는 줄은 옮기지 않고 따로 알린다.
+  if(opsIsDeliveryDay_(+m[1],+m[2]-1,+m[3])){kept++;return;}
+  rows.push(i+2);const k=m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0');dates[k]=(dates[k]||0)+1;
+ });
+ return {rows:rows,dates:dates,kept:kept,unknown:unknown};
+}
+function opsTrialText_(plan,done){
+ const list=Object.keys(plan.dates).sort().map(k=>k+' '+plan.dates[k]+'건').join(', ');
+ return (done?'시범 기록 '+plan.rows.length+'건을 배달기록(시범 보관) 탭으로 옮겼습니다':'시범 기록 '+plan.rows.length+'건')+(list?' ('+list+')':'')+' · 배달일 기록 '+plan.kept+'건은 그대로'+(plan.unknown?' · 서비스 제공일을 읽을 수 없는 '+plan.unknown+'건은 옮기지 않음(시트에서 확인)':'');
+}
+function previewTrialRecords_(){
+ adminIdentity_();const ss=db_(),plan=opsTrialPlan_(opsLogGrid_(ss));
+ return opsTrialText_(plan,false)+(plan.rows.length?'. 지우려면 clearTrialRecords를 실행하세요.':'. 지울 시범 기록이 없습니다.');
+}
+function clearTrialRecords_(){
+ adminIdentity_();
+ return locked_(()=>{
+  const ss=db_(),sh=sheet_(ss,'DELIVERY_LOG'),grid=opsLogGrid_(ss),plan=opsTrialPlan_(grid);
+  if(!plan.rows.length)return '지울 시범 기록이 없습니다. 배달일 기록 '+plan.kept+'건은 그대로';
+  let box=ss.getSheetByName('배달기록(시범 보관)');
+  if(!box){box=ss.insertSheet('배달기록(시범 보관)');box.getRange(1,1,1,12).setValues([SHEET_HEADERS.DELIVERY_LOG.slice(0,11).concat(['옮긴 시각'])]);}
+  const stamp=Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX");
+  const moved=plan.rows.map(n=>sh.getRange(n,1,1,11).getValues()[0].concat([stamp]));
+  box.getRange(box.getLastRow()+1,1,moved.length,12).setValues(moved);
+  plan.rows.slice().sort((a,b)=>b-a).forEach(n=>sh.deleteRow(n));
+  SpreadsheetApp.flush();
+  try{const log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),'편집기','시범 기록 정리','배달기록',moved.length+'건',stamp]);}catch(_){}
+  return opsTrialText_(plan,true);
+ });
+}
 
 // ===== gas/Setup.gs =====
 // V0.9.4: one-time setup helpers. Run from the Apps Script editor by an institution (@osgwc.or.kr) account.
@@ -410,6 +448,8 @@ function disableOperation(){return disableOperation_();}
 function openAnytime(){const m=openAnytime_();Logger.log(m);return m;}
 function followSchedule(){const m=followSchedule_();Logger.log(m);return m;}
 function closeService(){const m=closeService_();Logger.log(m);return m;}
+function previewTrialRecords(){const m=previewTrialRecords_();Logger.log(m);return m;}
+function clearTrialRecords(){const m=clearTrialRecords_();Logger.log(m);return m;}
 
 // ===== gas/Link.gs =====
 // V1.2: 대상자관리 '수령 방식'(H열)을 고르면 시트 안의 연관 칸이 함께 바뀐다.
