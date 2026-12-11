@@ -124,3 +124,66 @@
  #app :is(.ops-page-dock button,.ops-page-dock button::before,#opsTabs::before,.ops-code),#recordDialog .ops-choice,#recordDialog .ops-choice::after{transition:none;animation:none}
  #recordDialog .ops-choice:active,#app .ops-page-dock button:active{transform:none}
 }
+
+/* V2.0.1 Quiet palette — one brand hue; semantic colors only for actual states.
+   Lucian patterns remain; remove legacy multicolor decoration. */
+:root{
+ --bg:#f5f7f9;--card:#ffffff;--fill:#f0f3f6;--sep:#dde3e9;
+ --ink:#172b3d;--sub:#4c6071;--sub2:#5a6c7b;
+ --blue:#244d70;--blue-hi:#244d70;--blue-lo:#244d70;--blue-ink:#244d70;--blue-soft:#eaf0f6;
+ --acc:#244d70;--acc-ink:#244d70;--acc-soft:#eaf0f6;
+ --ok:#29634c;--ok-soft:#eaf3ee;--warn:#a03840;--warn-soft:#fbeef0;
+ --elev-1:0 1px 2px #172b3d08,0 6px 18px -12px #172b3d26;
+ --ux-shadow-strong:#172b3d24
+}
+#app button:not(.secondary):not(.ops-dot):not(.ops-map-stop):not(.ops-rl-move):not(.ops-rl-pick):not(.ops-code-toggle):not(.ops-search-clear):not(.m-team):not(.m-alert-go):not(.ops-close):not([aria-pressed]):not([aria-current]):not([data-page-target]):not([data-filter]):not(.ops-choice){background-image:none}
+#app :is(#enter,#homeStart,#recordSave){background:var(--blue);box-shadow:none}
+#app #recordSave.is-ready{background:var(--blue)}
+#app .ops-next{border-color:var(--blue);box-shadow:var(--elev-1)}
+#app .ops-next .ops-seq{background:var(--blue);color:white}
+#app .ops-dot[data-state=next]{background:var(--blue);border-color:var(--blue)!important;box-shadow:0 0 0 3px #dce6ef;animation:none}
+#app .ops-dot[data-state=other]{background:#f5f1e9;color:#72592d;border-color:#e5d9c1!important}
+#app .ops-map-stop[data-state=next]{background:var(--blue-soft);color:var(--blue)}
+#app .ops-label{color:var(--blue)}
+#app .ops-progress progress::-webkit-progress-value{background:var(--blue)}
+#app .ops-progress progress::-moz-progress-bar{background:var(--blue)}
+#app .ops-home-metric[data-kind=left]{background:var(--blue-soft);border-color:#ccd9e5}
+#app .ops-page-dock{box-shadow:0 8px 24px -12px #172b3d35}
+#app .ops-page-dock button[aria-current=page]{background:var(--blue-soft);color:var(--blue)}
+#app .ops-actions .ops-ic:not(.ops-ic-rec)::before{background:currentColor;-webkit-mask:var(--ic) center/21px no-repeat;mask:var(--ic) center/21px no-repeat;box-shadow:none;border-radius:0;width:26px;height:26px}
+#app .ops-actions a.button.secondary,#app .ops-actions button.secondary{color:var(--blue)}
+#app :is(a.ops-go-kakao,a.ops-go-naver,a.ops-go-google){background:var(--card)!important;color:var(--blue)!important;border:1px solid var(--sep)!important;box-shadow:none}
+#app .ops-route-segment a.button{background:var(--blue);box-shadow:none}
+#app .ops-safety{background:#f8f5ee;border:1px solid #e5dac4;border-left:3px solid #927342;color:#635131}
+#app .ops-safety a{color:var(--warn)}
+#app .ops-stop[data-status=DELIVERED_DIRECT] :is(.ops-chip,.ops-seq){background:#eaf3ee;color:#29634c}
+#app .ops-stop[data-status=DELIVERED_CONTACTLESS] :is(.ops-chip,.ops-seq){background:#eaf0f6;color:#244d70}
+#app :is(.ops-flag,.m-flag){background:var(--warn-soft);color:var(--warn);border-left:3px solid var(--warn)}
+#app #servicePill{border-color:transparent}
+#app #servicePill[data-state=waiting]{background:#f5f1e9;color:#72592d}
+#app .ops-rl.is-sel{background:var(--blue-soft);border-color:var(--blue)}
+#app .ops-rl.is-sel .ops-rl-move:not(:disabled){color:var(--blue)!important}
+#recordDialog .ops-choice{--tone:var(--blue);--wash:var(--card);background:var(--card);color:var(--ink);border:1px solid var(--sep);box-shadow:none}
+#recordDialog .ops-choice[data-code=DELIVERED_DIRECT]{--tone:#29634c;--wash:#eaf3ee}
+#recordDialog .ops-choice[data-code=DELIVERED_CONTACTLESS]{--tone:#244d70;--wash:#eaf0f6}
+#recordDialog .ops-choice[data-code=FOLLOW_UP]{--tone:#a03840;--wash:#fbeef0}
+#recordDialog .ops-choice[data-code=URGENT]{--tone:#982c35;--wash:#fbeef0}
+#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]){background:var(--wash);color:var(--tone);border:1px solid var(--sep);border-left:3px solid var(--tone)}
+#recordDialog .ops-choice:has(input:checked){background:var(--wash);color:var(--tone);border-color:var(--tone);outline:2px solid var(--tone);outline-offset:1px;box-shadow:none}
+#recordDialog .ops-choice:has(input:checked) .ops-choice-text strong{color:var(--tone)}
+#recordDialog .ops-choice:has(input:checked) .ops-choice-text small{color:var(--sub)}
+#recordDialog .ops-choice:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
+#app.admin .m-root{background:var(--blue);box-shadow:none}
+#app.admin .m-s-ok{background:var(--ok)}
+#app.admin .m-s-other{background:#ad9670}
+#app.admin .m-s-left{background:#dce3ea}
+#app.admin .m-team progress::-webkit-progress-value{background:var(--blue)}
+#app.admin .m-team progress::-moz-progress-bar{background:var(--blue)}
+#app.admin .m-ops-time button[aria-pressed=true]{background:var(--blue);box-shadow:none}
+#app.admin .m-today .m-k-other{background:#f5f1e9}
+#app.admin .m-today .m-k-other strong{color:#72592d}
+#app.admin .stop[data-status=DELIVERED_DIRECT]{border-left-color:var(--ok)}
+#app.admin .stop[data-status=DELIVERED_CONTACTLESS]{border-left-color:var(--blue)}
+#app .weather{border:1px solid var(--sep);color:var(--ink)}
+#app .weather-day{background:var(--fill)}
+#app .weather a{color:var(--blue)}
