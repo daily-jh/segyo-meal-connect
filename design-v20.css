@@ -204,12 +204,6 @@
 #app .ops-next-wrap>.ops-label{color:var(--meal-accent)}
 
 /* V2.0.3 — discreet related-service references in the footer only. */
-#app footer .footer-resources{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 12px;margin:10px auto 0;font-size:12px;line-height:1.5;color:var(--sub);max-width:100%}
-#app footer .footer-resources>a{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--blue);font-weight:600;text-decoration:none;padding:4px 2px}
-#app footer .footer-resources>a:hover{text-decoration:underline}
-#app footer .footer-resources>a:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
-#app footer .footer-resources>a span{font-size:11px;color:var(--sub)}
-@media(max-width:480px){#app footer .footer-resources{gap:0 9px}#app footer .footer-resources>span{flex-basis:100%}}
 /* Reserve space for the fixed mobile/desktop delivery dock after the footer. */
 #app:has(#teamView:not([hidden])) footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 
