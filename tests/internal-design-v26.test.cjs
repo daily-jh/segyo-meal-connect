@@ -5,7 +5,7 @@ function contrast(a,b){
  const lum=h=>{const v=h.match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
  return (Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
 }
-const token=k=>css.match(new RegExp('--'+k+':#([0-9a-f]{6})(?:[;\s}])','i'))?.[1];
+const token=k=>css.match(new RegExp('--'+k+':#([0-9a-f]{6})(?![0-9a-f])','i'))?.[1];
 test('V2.6 palette has one canonical root and accessible semantic text colors',()=>{
  assert.equal((css.match(/^:root\{/gm)||[]).length,1);
  for(const [fg,bg] of [['blue','card'],['ok','ok-soft'],['warn','warn-soft'],['meal-urgent','meal-urgent-soft'],['meal-accent-ink','meal-accent-soft'],['meal-accent','card']]){
