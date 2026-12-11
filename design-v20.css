@@ -216,3 +216,43 @@
 #app footer .meal-reference a:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
 #app footer .meal-reference a span{font-size:11px;color:var(--sub2)}
 #app:has(#teamView:not([hidden])) footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+
+
+/* V2.1 — field UI: Lucian #015/#433 native selection, quiet semantic tones. */
+:root{--meal-accent-ink:#9a481a;--meal-urgent:#85202e;--meal-urgent-soft:#fbeef0;--meal-radius:16px;--meal-gap:12px}
+#app .ops-page{min-width:0}
+#app .ops-progress-top{align-items:center}
+#app .ops-home-summary{gap:var(--meal-gap)}
+#app .ops-home-metric{min-width:0;padding:16px 8px;border-radius:var(--meal-radius)}
+#app .ops-home-metric small{font-size:13px;line-height:1.4;color:var(--sub);overflow-wrap:anywhere;text-align:center}
+#app .ops-home-metric strong{font-size:clamp(24px,5vw,32px);line-height:1.15;color:var(--blue)}
+#app .ops-home-metric[data-kind=delivered] strong{color:var(--ok)}
+#app .ops-stop{padding:clamp(14px,3vw,20px);border-radius:var(--meal-radius)}
+#app .ops-stop-head{gap:8px}
+#app .ops-stop-head h3{flex:1 1 100px;font-size:clamp(18px,4vw,23px);line-height:1.35}
+#app .ops-addr{font-size:16px;color:var(--ink)}
+#app .ops-meta{color:var(--sub);line-height:1.5}
+#app .ops-next-wrap>.ops-label{color:var(--meal-accent-ink);font-size:14px}
+#app .ops-actions{gap:8px}
+#app .ops-actions .ops-ic:not(.ops-ic-rec){min-height:64px;box-shadow:none;border-radius:12px}
+#app .ops-actions .ops-ic-rec{background:var(--blue);color:white;box-shadow:none}
+#app .ops-actions .ops-ic-rec:disabled{opacity:.55}
+#app .ops-flag,#app .m-flag{overflow-wrap:anywhere;line-height:1.5}
+#app [data-wellness=URGENT] :is(.ops-flag,.m-flag){color:var(--meal-urgent);background:var(--meal-urgent-soft);border-left:5px solid var(--meal-urgent);font-weight:800}
+#app [data-wellness=URGENT] :is(.ops-flag,.m-flag)::before{content:"!";display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--meal-urgent);color:white;margin-right:6px;font-weight:800}
+#recordDialog .ops-choices .ops-choice[data-code]{--tone:var(--blue);--wash:var(--card);min-width:0;box-shadow:none;background:var(--wash);color:var(--tone);border:1px solid var(--sep);border-radius:var(--meal-radius);padding:12px 36px 12px 12px}
+#recordDialog .ops-choices .ops-choice[data-code=DELIVERED_DIRECT],#recordDialog .ops-choices .ops-choice[data-code=VISITED]{--tone:var(--ok);--wash:var(--ok-soft)}
+#recordDialog .ops-choices .ops-choice[data-code=DELIVERED_CONTACTLESS]{--tone:var(--blue);--wash:var(--blue-soft)}
+#recordDialog .ops-choices .ops-choice[data-code=FOLLOW_UP]{--tone:var(--warn);--wash:var(--warn-soft)}
+#recordDialog .ops-choices .ops-choice[data-code=URGENT]{--tone:var(--meal-urgent);--wash:var(--meal-urgent-soft)}
+#recordDialog .ops-choices .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=VISITED],[data-code=FOLLOW_UP],[data-code=URGENT]){border-left:3px solid var(--tone)}
+#recordDialog .ops-choices .ops-choice[data-code]:has(input:checked){background:var(--wash);color:var(--tone);border-color:var(--tone);outline:2px solid var(--tone);outline-offset:1px;box-shadow:none}
+#recordDialog .ops-choices .ops-choice[data-code]:has(input:checked) strong{color:var(--tone)}
+#recordDialog .ops-choices .ops-choice[data-code]:has(input:checked) small{color:var(--sub)}
+#recordDialog .ops-choices .ops-choice[data-code]:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
+#recordDialog .ops-choices .ops-choice[data-code=URGENT]{border-left-width:5px}
+#recordDialog .ops-choices .ops-choice[data-code=URGENT] strong::before{content:"! ";font-weight:900}
+#recordDialog .ops-choices .ops-choice:has(input:disabled){opacity:.65;background:var(--fill);color:var(--sub)}
+#recordDialog .ops-choices .ops-choice:has(input:disabled)::before{box-shadow:inset 0 0 0 1.5px var(--sub2)}
+#recordDialog .ops-choices .ops-choice-text{overflow-wrap:anywhere}
+#recordDialog #urgentNote{border:1px solid var(--meal-urgent);border-left-width:5px;color:var(--meal-urgent);background:var(--meal-urgent-soft);font-weight:700}
