@@ -34,3 +34,17 @@ test('V1.8 팀별 확인 탭 수식은 팀 번호·진행 중 배정·이용 중
  const f=teamCtx();const fx=f.c.linkTeamFormula_('TEAM-01');
  assert.match(fx,/^=ARRAYFORMULA\(/);assert.match(fx,/배달배정!D2:D="TEAM-01"/);assert.match(fx,/="이용 중"/);assert.match(fx,/SORT\(/);
 });
+test('V1.9 여러 칸을 한꺼번에 바꾸면 다 맞추고, 이미 맞는 줄·없는 팀은 건드리지 않음',()=>{
+ const f=teamCtx();
+ for(const id of ['R-2026-002','R-2026-003','R-2026-004'])f.sheets.대상자관리.push([id,'합성','주소','','','','이용 중','배달','','','','동A',id==='R-2026-004'?'B팀':'A팀','']);
+ f.sheets.대상자관리[1][12]='A팀';
+ f.sheets.배달배정[1][8]='B팀';f.sheets.배달배정[2][8]='B팀';f.sheets.배달배정[3][8]='C팀';// 1·2번 집은 B팀으로, 3번은 없는 팀
+ const r=f.c.linkTeamSync_(f.ss,'I');
+ assert.equal(r.moved,2);assert.equal(r.skipped.length,1);assert.equal(r.same,1);
+ assert.deepEqual(f.sheets.배달배정.slice(1,3).map(x=>x[3]),['TEAM-02','TEAM-02']);
+ assert.deepEqual(f.sheets.배달배정.slice(1,3).map(x=>Number(x[4])).sort(),[2,3],'B팀 맨 끝 순서로 이어 붙음');
+ assert.equal(f.sheets.배달배정[3][3],'TEAM-01','없는 팀은 그대로');
+ assert.deepEqual(f.sheets.대상자관리.slice(1,3).map(x=>x[12]),['B팀','B팀']);
+ assert.match(r.text,/배달팀 변경 반영 2건.*1건/);
+ const again=f.c.linkTeamSync_(f.ss,'I');assert.equal(again.moved,0);
+});

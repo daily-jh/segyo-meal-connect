@@ -16,12 +16,25 @@ function digest_(s){return Utilities.computeHmacSha256Signature(String(s),P().ge
 function now_(){return Date.now();}
 function date_(){return Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd');}
 function teamMode_(){return P().getProperty('MODE')==='INSTITUTION_TEAM'&&P().getProperty('TEAM_ACCESS_ENABLED')==='YES';}
-function db_(){if((P().getProperty('MODE')!=='POC_ONLY'&&!teamMode_())||String(P().getProperty('PEPPER')||'').length<32||!P().getProperty('SPREADSHEET_ID'))throw Error('NOT_CONFIGURED');return SpreadsheetApp.openById(P().getProperty('SPREADSHEET_ID'));}
+// V1.9: 한 번 실행 안에서 스프레드시트를 여러 번 열지 않는다(요청마다 openById 3~4회 → 1회).
+let DB_MEMO_=null,DB_MEMO_ID_='';
+function dbCheck_(){if((P().getProperty('MODE')!=='POC_ONLY'&&!teamMode_())||String(P().getProperty('PEPPER')||'').length<32||!P().getProperty('SPREADSHEET_ID'))throw Error('NOT_CONFIGURED');}
+function db_(){dbCheck_();const id=P().getProperty('SPREADSHEET_ID');if(!DB_MEMO_||DB_MEMO_ID_!==id){DB_MEMO_=SpreadsheetApp.openById(id);DB_MEMO_ID_=id;}return DB_MEMO_;}
 function records_(name){const s=sheet_(db_(),name);const v=s.getDataRange().getDisplayValues();if(!v.length||SHEET_HEADERS[name].some((h,i)=>v[0][i]!==h))throw Error('NOT_CONFIGURED');const extra=teamMode_()&&name==='ASSIGNMENTS'?['확정 상태','배달팀(원본)']:teamMode_()&&name==='VOLUNTEERS'?['구분','접속코드 발급 상태']:[];if(extra.some((h,i)=>v[0][HEADERS[name].length+i]!==h))throw Error('NOT_CONFIGURED');const rows=v.slice(1).filter(r=>r[0]);if(teamMode_()&&(new Set(rows.map(r=>r[0])).size!==rows.length||rows.some(r=>/^(R|V|D|S)-DEMO-/.test(r[0])||(name==='DELIVERY_LOG'&&(/^D-DEMO-/.test(r[1])||/^R-DEMO-/.test(r[7]))))))throw Error('NOT_CONFIGURED');return rows.map(r=>Object.assign(Object.fromEntries(HEADERS[name].map((k,i)=>[k,decodeCell_(name,k,r[i]||'')])),name==='ASSIGNMENTS'&&extra.length?{confirmed:r[7]}:name==='VOLUNTEERS'&&extra.length?{issued:r[8]}:{}));}
 function json_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
 function locked_(fn){const l=LockService.getScriptLock();if(!l.tryLock(8000))throw Error('BUSY_RETRY');try{return fn();}finally{l.releaseLock();}}
 function doGet(e){if(e&&e.parameter&&e.parameter.view==='team'){if(teamMode_())return HtmlService.createHtmlOutputFromFile('Team').setTitle('세교 맛-잇다 배달팀');return HtmlService.createHtmlOutput('<p>배달팀 서비스가 아직 활성화되지 않았습니다.</p>');}if(e&&e.parameter&&e.parameter.view==='admin'){try{adminIdentity_();if(teamMode_())throw Error('FORBIDDEN');if(P().getProperty('MODE')==='INSTITUTION_ADMIN')institutionDb_();else db_();return HtmlService.createHtmlOutputFromFile('Admin').setTitle('세교 맛-잇다 기관 관리자');}catch(_){return HtmlService.createHtmlOutput('<p>기관 관리자 접근이 확인되지 않았습니다.</p>');}}return json_({ok:false,error:'POST_REQUIRED'});}
-function doPost(e){try{const raw=e&&e.postData&&e.postData.contents;if(!raw||raw.length>5000)throw Error('INVALID_REQUEST');const q=JSON.parse(raw);if(!q||typeof q.action!=='string')throw Error('INVALID_REQUEST');db_();return json_({ok:true,data:locked_(()=>dispatch_(q))});}catch(e){const allowed=['NOT_CONFIGURED','SCHEMA_ERROR','INVALID_REQUEST','AUTH_REQUIRED','AUTH_FAILED','LOCKED','FORBIDDEN','CONFLICT','BUSY_RETRY','INVALID_RESULT','REQUEST_CONFLICT','CLOSED','OFF_HOURS','NOT_CONFIRMED','NOT_ENABLED','ORDER_CHANGED','SEQUENCE_FORMULA'];return json_({ok:false,error:allowed.includes(e.message)?e.message:'SERVER_ERROR'});}}
+function doPost(e){try{const raw=e&&e.postData&&e.postData.contents;if(!raw||raw.length>5000)throw Error('INVALID_REQUEST');const q=JSON.parse(raw);if(!q||typeof q.action!=='string')throw Error('INVALID_REQUEST');return json_({ok:true,data:route_(q)});}catch(e){const allowed=['NOT_CONFIGURED','SCHEMA_ERROR','INVALID_REQUEST','AUTH_REQUIRED','AUTH_FAILED','LOCKED','FORBIDDEN','CONFLICT','BUSY_RETRY','INVALID_RESULT','REQUEST_CONFLICT','CLOSED','OFF_HOURS','NOT_CONFIRMED','NOT_ENABLED','ORDER_CHANGED','SEQUENCE_FORMULA'];return json_({ok:false,error:allowed.includes(e.message)?e.message:'SERVER_ERROR'});}}
+// V1.9: 읽기 전용 요청은 전역 잠금을 기다리지 않는다(여러 팀이 동시에 접속해도 줄 서지 않음). 기록·순서 저장·로그인(세션 발급)은 그대로 잠금 안에서 처리한다.
+// 읽는 도중 다른 쪽이 시트를 고치는 아주 짧은 순간에 SCHEMA_ERROR가 나면 잠금 안에서 한 번 더 읽는다.
+function readFree_(fn){try{return fn();}catch(e){if(e&&e.message==='SCHEMA_ERROR')return locked_(fn);throw e;}}
+function route_(q){
+ if(q.action==='ops.status'){dbCheck_();return opsPublicStatus_();}
+ db_();
+ if(q.action==='auth.login'){const r=locked_(()=>login_(q.code));if(pilotMode_()&&P().getProperty('PILOT_ENABLED')==='YES'){try{const d=readFree_(()=>pilotList_(r.id));d.token=r.token;return d;}catch(_){}}return {token:r.token};}
+ if(q.action==='pilot.list')return readFree_(()=>dispatch_(q));
+ return locked_(()=>dispatch_(q));
+}
 function pilotMode_(){return teamMode_()&&P().getProperty('PILOT_ENABLED')==='YES';}
 function eligibleTeam_(v){return (active_(v.active)||(pilotMode_()&&v.active==='활동 확인 필요'))&&(!teamMode_()||(/^TEAM-[0-9]{2,}$/.test(v.volunteer_id)&&v.issued==='발급 완료'&&/^[a-f0-9]{64}$/.test(v.code_hash)));}
 function active_(v){return ['이용 중','활동 중','운영 중'].includes(String(v).trim());}
@@ -479,7 +492,10 @@ function linkPlan_(rec,assigns,mode){
 // 설치형 편집 트리거 처리기: 대상자관리 H열(수령 방식) 한 칸을 바꿀 때만 동작한다.
 function onRecipientEdit(e){
  try{
-  const r0=e&&e.range;if(r0&&r0.getNumRows()===1&&r0.getNumColumns()===1&&r0.getRow()>=2){const n=r0.getSheet().getName(),col=r0.getColumn();if((n===SHEET_NAMES.ASSIGNMENTS&&col===9)||(n===SHEET_NAMES.RECIPIENTS&&col===13))return linkTeamEdit_(e);}
+  const r0=e&&e.range;if(r0&&r0.getNumColumns()===1&&r0.getRow()>=2&&r0.getNumRows()<=200){const n=r0.getSheet().getName(),col=r0.getColumn();
+   if(n===SHEET_NAMES.ASSIGNMENTS&&col===9)return r0.getNumRows()===1?linkTeamEdit_(e):linkTeamSyncRun_(r0.getSheet().getParent(),'I',e);
+   if(n===SHEET_NAMES.RECIPIENTS&&col===13)return r0.getNumRows()===1?linkTeamEdit_(e):linkTeamSyncRun_(r0.getSheet().getParent(),'M',e);}
+  if(r0&&r0.getNumRows()!==1)return;
   const r=e&&e.range;if(!r||r.getNumRows()!==1||r.getNumColumns()!==1||r.getColumn()!==8||r.getRow()<2)return;
   const sh=r.getSheet();if(sh.getName()!==SHEET_NAMES.RECIPIENTS)return;
   locked_(()=>{
@@ -572,7 +588,7 @@ function buildTeamSheets_(){
  const made=[];
  tg.slice(1).filter(t=>/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&![PILOT_MASTER_ID,PILOT_VISIT_ID].includes(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).forEach(t=>{
   const name=('배달지_'+pilotClean_(t[1])).replace(/[\[\]\*\?\/\\:]/g,'').slice(0,90);
-  let sh=ss.getSheetByName(name);if(!sh){sh=ss.insertSheet(name);sh.setTabColor('#1765bd');}
+  let sh=ss.getSheetByName(name);if(sh){made.push(name+'(이미 있어 그대로 둠)');return;}sh=ss.insertSheet(name);sh.setTabColor('#1765bd');
   sh.getRange(1,1,1,head.length).setValues([head]).setFontWeight('bold').setBackground('#e8f1fc');
   sh.getRange(2,1,Math.max(sh.getMaxRows()-1,1),head.length).clearContent();
   sh.getRange(2,1).setFormula(linkTeamFormula_(pilotClean_(t[0])));sh.setFrozenRows(1);
@@ -582,3 +598,62 @@ function buildTeamSheets_(){
  return '팀별 확인 탭 '+made.length+'개: '+made.join(', ');
 }
 function buildTeamSheets(){const m=buildTeamSheets_();Logger.log(m);return m;}
+
+// V1.9: 여러 칸을 한꺼번에 바꾼 경우(복사·붙여넣기, 아래로 채우기) 또는 메뉴/편집기에서 직접 실행할 때.
+// source='I': 배달배정 배달팀(원본)을 기준으로, 'M': 대상자관리 배달팀을 기준으로 봉사자번호·순서·반대편 칸을 맞춘다. 이미 맞는 줄은 건드리지 않는다.
+function linkTeamSync_(ss,source){
+ const c=pilotClean_,as=sheet_(ss,'ASSIGNMENTS'),g=as.getDataRange().getDisplayValues();
+ if(PILOT_HEADERS.assignments.some((h,i)=>g[0][i]!==h))throw Error('SCHEMA_ERROR');
+ const rs=sheet_(ss,'RECIPIENTS'),rg=rs.getDataRange().getDisplayValues();
+ if(c(rg[0][0])!=='대상자번호'||c(rg[0][12])!=='배달팀')throw Error('SCHEMA_ERROR');
+ const tg=sheet_(ss,'VOLUNTEERS').getDataRange().getDisplayValues();
+ if(PILOT_HEADERS.teams.slice(0,2).some((h,i)=>tg[0][i]!==h))throw Error('SCHEMA_ERROR');
+ const teams=tg.slice(1),assigns=[];g.forEach((cells,i)=>{if(i>0)assigns.push({row:i+1,cells:cells});});
+ const live=a=>['미확정','확정'].includes(c(a.cells[7])),res={moved:0,same:0,skipped:[],moves:[]};
+ assigns.filter(live).forEach(a=>{
+  const rid=c(a.cells[2]),ri=rg.findIndex((x,i)=>i>0&&c(x[0])===rid);if(ri<1)return;
+  const name=source==='I'?c(a.cells[8]):c(rg[ri][12]);
+  if(!name||name==='내방')return;
+  const t=teams.find(x=>c(x[1])===name&&/^TEAM-\d{2,}$/.test(c(x[0])));
+  if(t&&c(t[0])===c(a.cells[3])&&c(a.cells[8])===name&&c(rg[ri][12])===name){res.same++;return;}
+  const plan=linkTeamPlan_(teams,assigns,rid,name);
+  if(plan.error){res.skipped.push(rid+'('+name+')');return;}
+  plan.cells.forEach(x=>{as.getRange(x.row,x.col).setValue(x.value);const row=assigns.find(y=>y.row===x.row);if(row)row.cells[x.col-1]=String(x.value);});
+  if(c(rg[ri][12])!==plan.rec.M){rs.getRange(ri+1,13).setValue(plan.rec.M);rg[ri][12]=plan.rec.M;}
+  if(plan.from)res.moves.push(plan.from+' → '+plan.teamId);
+  res.moved++;
+ });
+ res.text='배달팀 변경 반영 '+res.moved+'건'+(res.skipped.length?' · 봉사자관리에 없는 팀이라 건너뜀 '+res.skipped.length+'건('+res.skipped.slice(0,5).join(', ')+')':'')+(res.moved?' · 앱 명단·경로에 바로 반영됩니다.':'');
+ return res;
+}
+function linkTeamSyncRun_(ss,source,e){
+ try{
+  const res=locked_(()=>linkTeamSync_(ss,source));
+  try{if(res.moved&&ss.toast)ss.toast(res.text,'세교 맛-잇다',8);}catch(_){}
+  if(res.moved){try{const log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x)){const who=(e&&e.user&&e.user.getEmail&&e.user.getEmail())||'시트 편집';log.appendRow([Utilities.getUuid(),who,'배달팀 일괄 변경','배정',res.moved+'건',Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX")]);}}catch(_){}}
+  return res;
+ }catch(err){Logger.log('TEAM_SYNC_ERROR '+err.message);}
+}
+function syncTeamsFromAssignments_(){adminIdentity_();const id=P().getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');const r=locked_(()=>linkTeamSync_(SpreadsheetApp.openById(id),'I'));return r.text;}
+function syncTeamsFromRecipients_(){adminIdentity_();const id=P().getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');const r=locked_(()=>linkTeamSync_(SpreadsheetApp.openById(id),'M'));return r.text;}
+function syncTeamsFromAssignments(){const m=syncTeamsFromAssignments_();Logger.log(m);return m;}
+function syncTeamsFromRecipients(){const m=syncTeamsFromRecipients_();Logger.log(m);return m;}
+
+// V1.9: 시트 드롭다운. 배달배정 확정 상태(H)·배달팀(원본)(I), 대상자관리 배달팀(M)을 목록에서 고르게 한다. 팀이 늘면 다시 실행한다.
+// 팀 목록은 봉사자관리에서 읽되 마스터(TEAM-00)·내방(TEAM-90)은 뺀다(내방은 수령 방식에서 고름). 머리글·열 순서·값은 바꾸지 않는다.
+function installSheetDropdowns_(){
+ adminIdentity_();const id=P().getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');
+ const ss=SpreadsheetApp.openById(id),as=sheet_(ss,'ASSIGNMENTS'),rs=sheet_(ss,'RECIPIENTS'),vs=sheet_(ss,'VOLUNTEERS');
+ if(as.getRange(1,8).getDisplayValue()!=='확정 상태'||as.getRange(1,9).getDisplayValue()!=='배달팀(원본)'||rs.getRange(1,13).getDisplayValue()!=='배달팀')throw Error('SCHEMA_ERROR');
+ const tg=vs.getDataRange().getDisplayValues();if(PILOT_HEADERS.teams.slice(0,4).some((h,i)=>tg[0][i]!==h))throw Error('SCHEMA_ERROR');
+ const names=tg.slice(1).filter(t=>/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&![PILOT_MASTER_ID,PILOT_VISIT_ID].includes(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).map(t=>pilotClean_(t[1])).filter(Boolean);
+ if(!names.length)throw Error('NOT_CONFIGURED');
+ const list=v=>SpreadsheetApp.newDataValidation().requireValueInList(v,true).setAllowInvalid(false).build(),rows=sh=>Math.max(sh.getMaxRows()-1,1);
+ as.getRange(2,8,rows(as),1).setDataValidation(list(['미확정','확정',LINK_EXCLUDED]));
+ as.getRange(2,9,rows(as),1).setDataValidation(list(names));
+ rs.getRange(2,13,rows(rs),1).setDataValidation(list(names));
+ return '드롭다운 설정: 확정 상태(미확정·확정·제외), 배달팀 '+names.length+'개('+names.join(', ')+')';
+}
+function installSheetDropdowns(){const m=installSheetDropdowns_();Logger.log(m);return m;}
+// 시트에 붙은 스크립트라면 메뉴가 생긴다(독립 스크립트면 아무 일도 하지 않음).
+function onOpen(){try{SpreadsheetApp.getUi().createMenu('세교 맛-잇다').addItem('배달팀 변경 반영 (배달배정 기준)','syncTeamsFromAssignments').addItem('배달팀 변경 반영 (대상자관리 기준)','syncTeamsFromRecipients').addSeparator().addItem('드롭다운 새로 설정','installSheetDropdowns').addItem('팀별 확인 탭 새로 만들기','buildTeamSheets').addToUi();}catch(_){}}

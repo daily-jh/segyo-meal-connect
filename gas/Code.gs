@@ -14,12 +14,25 @@ function digest_(s){return Utilities.computeHmacSha256Signature(String(s),P().ge
 function now_(){return Date.now();}
 function date_(){return Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd');}
 function teamMode_(){return P().getProperty('MODE')==='INSTITUTION_TEAM'&&P().getProperty('TEAM_ACCESS_ENABLED')==='YES';}
-function db_(){if((P().getProperty('MODE')!=='POC_ONLY'&&!teamMode_())||String(P().getProperty('PEPPER')||'').length<32||!P().getProperty('SPREADSHEET_ID'))throw Error('NOT_CONFIGURED');return SpreadsheetApp.openById(P().getProperty('SPREADSHEET_ID'));}
+// V1.9: 한 번 실행 안에서 스프레드시트를 여러 번 열지 않는다(요청마다 openById 3~4회 → 1회).
+let DB_MEMO_=null,DB_MEMO_ID_='';
+function dbCheck_(){if((P().getProperty('MODE')!=='POC_ONLY'&&!teamMode_())||String(P().getProperty('PEPPER')||'').length<32||!P().getProperty('SPREADSHEET_ID'))throw Error('NOT_CONFIGURED');}
+function db_(){dbCheck_();const id=P().getProperty('SPREADSHEET_ID');if(!DB_MEMO_||DB_MEMO_ID_!==id){DB_MEMO_=SpreadsheetApp.openById(id);DB_MEMO_ID_=id;}return DB_MEMO_;}
 function records_(name){const s=sheet_(db_(),name);const v=s.getDataRange().getDisplayValues();if(!v.length||SHEET_HEADERS[name].some((h,i)=>v[0][i]!==h))throw Error('NOT_CONFIGURED');const extra=teamMode_()&&name==='ASSIGNMENTS'?['확정 상태','배달팀(원본)']:teamMode_()&&name==='VOLUNTEERS'?['구분','접속코드 발급 상태']:[];if(extra.some((h,i)=>v[0][HEADERS[name].length+i]!==h))throw Error('NOT_CONFIGURED');const rows=v.slice(1).filter(r=>r[0]);if(teamMode_()&&(new Set(rows.map(r=>r[0])).size!==rows.length||rows.some(r=>/^(R|V|D|S)-DEMO-/.test(r[0])||(name==='DELIVERY_LOG'&&(/^D-DEMO-/.test(r[1])||/^R-DEMO-/.test(r[7]))))))throw Error('NOT_CONFIGURED');return rows.map(r=>Object.assign(Object.fromEntries(HEADERS[name].map((k,i)=>[k,decodeCell_(name,k,r[i]||'')])),name==='ASSIGNMENTS'&&extra.length?{confirmed:r[7]}:name==='VOLUNTEERS'&&extra.length?{issued:r[8]}:{}));}
 function json_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
 function locked_(fn){const l=LockService.getScriptLock();if(!l.tryLock(8000))throw Error('BUSY_RETRY');try{return fn();}finally{l.releaseLock();}}
 function doGet(e){if(e&&e.parameter&&e.parameter.view==='team'){if(teamMode_())return HtmlService.createHtmlOutputFromFile('Team').setTitle('세교 맛-잇다 배달팀');return HtmlService.createHtmlOutput('<p>배달팀 서비스가 아직 활성화되지 않았습니다.</p>');}if(e&&e.parameter&&e.parameter.view==='admin'){try{adminIdentity_();if(teamMode_())throw Error('FORBIDDEN');if(P().getProperty('MODE')==='INSTITUTION_ADMIN')institutionDb_();else db_();return HtmlService.createHtmlOutputFromFile('Admin').setTitle('세교 맛-잇다 기관 관리자');}catch(_){return HtmlService.createHtmlOutput('<p>기관 관리자 접근이 확인되지 않았습니다.</p>');}}return json_({ok:false,error:'POST_REQUIRED'});}
-function doPost(e){try{const raw=e&&e.postData&&e.postData.contents;if(!raw||raw.length>5000)throw Error('INVALID_REQUEST');const q=JSON.parse(raw);if(!q||typeof q.action!=='string')throw Error('INVALID_REQUEST');db_();return json_({ok:true,data:locked_(()=>dispatch_(q))});}catch(e){const allowed=['NOT_CONFIGURED','SCHEMA_ERROR','INVALID_REQUEST','AUTH_REQUIRED','AUTH_FAILED','LOCKED','FORBIDDEN','CONFLICT','BUSY_RETRY','INVALID_RESULT','REQUEST_CONFLICT','CLOSED','OFF_HOURS','NOT_CONFIRMED','NOT_ENABLED','ORDER_CHANGED','SEQUENCE_FORMULA'];return json_({ok:false,error:allowed.includes(e.message)?e.message:'SERVER_ERROR'});}}
+function doPost(e){try{const raw=e&&e.postData&&e.postData.contents;if(!raw||raw.length>5000)throw Error('INVALID_REQUEST');const q=JSON.parse(raw);if(!q||typeof q.action!=='string')throw Error('INVALID_REQUEST');return json_({ok:true,data:route_(q)});}catch(e){const allowed=['NOT_CONFIGURED','SCHEMA_ERROR','INVALID_REQUEST','AUTH_REQUIRED','AUTH_FAILED','LOCKED','FORBIDDEN','CONFLICT','BUSY_RETRY','INVALID_RESULT','REQUEST_CONFLICT','CLOSED','OFF_HOURS','NOT_CONFIRMED','NOT_ENABLED','ORDER_CHANGED','SEQUENCE_FORMULA'];return json_({ok:false,error:allowed.includes(e.message)?e.message:'SERVER_ERROR'});}}
+// V1.9: 읽기 전용 요청은 전역 잠금을 기다리지 않는다(여러 팀이 동시에 접속해도 줄 서지 않음). 기록·순서 저장·로그인(세션 발급)은 그대로 잠금 안에서 처리한다.
+// 읽는 도중 다른 쪽이 시트를 고치는 아주 짧은 순간에 SCHEMA_ERROR가 나면 잠금 안에서 한 번 더 읽는다.
+function readFree_(fn){try{return fn();}catch(e){if(e&&e.message==='SCHEMA_ERROR')return locked_(fn);throw e;}}
+function route_(q){
+ if(q.action==='ops.status'){dbCheck_();return opsPublicStatus_();}
+ db_();
+ if(q.action==='auth.login'){const r=locked_(()=>login_(q.code));if(pilotMode_()&&P().getProperty('PILOT_ENABLED')==='YES'){try{const d=readFree_(()=>pilotList_(r.id));d.token=r.token;return d;}catch(_){}}return {token:r.token};}
+ if(q.action==='pilot.list')return readFree_(()=>dispatch_(q));
+ return locked_(()=>dispatch_(q));
+}
 function pilotMode_(){return teamMode_()&&P().getProperty('PILOT_ENABLED')==='YES';}
 function eligibleTeam_(v){return (active_(v.active)||(pilotMode_()&&v.active==='활동 확인 필요'))&&(!teamMode_()||(/^TEAM-[0-9]{2,}$/.test(v.volunteer_id)&&v.issued==='발급 완료'&&/^[a-f0-9]{64}$/.test(v.code_hash)));}
 function active_(v){return ['이용 중','활동 중','운영 중'].includes(String(v).trim());}

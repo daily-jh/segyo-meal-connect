@@ -1,7 +1,7 @@
 /* V1.3 디자인 층(마지막에 읽음): 복지자원 찾기·OY-RALS·여행 플래너와 같은 기준.
    글꼴 SUIT, 애플식 회색 바탕+흰 카드, 행동은 파랑(#1765bd) 한 가지, 강조는 반찬 주홍 한 가지.
    글자 크기 8단계(34·28·22·20·17·15·13·12), 움직임은 iOS 스프링, 움직임 줄이기면 모두 끈다. */
-@font-face{font-family:SUIT;src:url(assets/fonts/SUIT-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:SUIT;src:url(assets/fonts/SUIT-Variable.woff2) format('woff2');font-weight:400 800;font-display:swap}
 :root{
  --bg:#f2f2f7;--card:#fff;--fill:#f2f5f8;--sep:#dfe5ec;
  --ink:#16273a;--sub:#46586b;--sub2:#5b6b7c;
