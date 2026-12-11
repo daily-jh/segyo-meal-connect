@@ -69,7 +69,7 @@ test('volunteer flow: status pill, login, next stop, record with a stable reques
  const sent=p.calls.find(c=>c.action==='ops.record');assert.deepEqual(sent,{action:'ops.record',token:'t',assignment_id:'D-1',request_id:'0f8fad5b-d9cb-469f-a165-70867728950e',result:'DELIVERED_DIRECT',wellness:'NORMAL'});
  assert.equal(p.ids.recordDialog.open,false);assert.equal(p.ids.doneText.textContent,'기록 2 / 3가정');
  const view=find(p.ids.nextCard,n=>n.tagName==='button'&&n.textContent==='지도 보기');assert.ok(view,'next stop has a map view button');view.listeners.click[0]();await flush();
- assert.equal(p.ids.mapDialog.open,true);assert.match(p.ids.mapFrame.getAttribute('src'),/output=embed/);
+ assert.equal(p.ids.mapDialog.hidden,false);assert.match(p.ids.mapFrame.getAttribute('src'),/output=embed/);
  for(const a of [p.ids.mapKakao,p.ids.mapNaver,p.ids.mapGoogle]){assert.equal(a.hidden,false);assert.ok(!/합성[0-9]/.test(decodeURIComponent(a.href)),'no name in map link');}
  assert.ok(!p.calls.some(c=>JSON.stringify(c).includes('synthetic-code')&&c.action!=='auth.login'),'code only sent to login');
 });
@@ -148,7 +148,7 @@ test('V1.3: countdown to the next delivery start (KST) and the bottom dock',asyn
  const p=page({'ops.status':{ok:true,data:{enabled:true,open:true,available:false,next:'2999-01-01',hours:'12:00~17:00'}}});
  p.start();await flush();await flush();
  assert.equal(p.ids.countdown.hidden,false);assert.equal(findAll(p.ids.countTiles,n=>n.tagName==='li').length,3);
- const html=fs.readFileSync('index.html','utf8');for(const g of ['nextCard','route','refresh','safety'])assert.match(html,new RegExp('data-go="'+g+'"'));
+ const html=fs.readFileSync('index.html','utf8');for(const g of ['home','delivery','map','order','records'])assert.match(html,new RegExp('data-page-target="'+g+'"'));
  assert.match(html,/ops-v2\.css/);assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
 });
 
@@ -169,10 +169,34 @@ test('V1.4: volunteer reorders stops and confirms, the new order is sent once',a
  const p=page({'ops.status':{ok:true,data:{enabled:true,open:true,available:true}},'auth.login':{ok:true,data:{token:'t'}},'pilot.list':()=>({ok:true,data:{team:'A팀',rows:two,mode:'OPERATION',service:service()}}),'route.points':{ok:true,data:{points:{}}},'ops.reorder':{ok:true,data:{saved:true,changed:2}}});
  p.start();await flush();p.ids.code.value='x';p.ids.loginForm.fire('submit');for(let i=0;i<5;i++)await flush();
  assert.equal(p.ids.routeOpen.hidden,false);p.ids.routeOpen.listeners.click[0]();await flush();
- assert.equal(p.ids.routeDialog.open,true);assert.equal(p.ids.routeSave.disabled,true,'nothing changed yet');
+ assert.equal(p.ids.routeDialog.hidden,false);assert.equal(p.ids.routeSave.disabled,true,'nothing changed yet');
  const down=find(p.ids.routeList,n=>n.tagName==='button'&&n.textContent==='▼'&&!n.disabled);down.listeners.click[0]();
  assert.equal(p.ids.routeSave.disabled,false);assert.match(p.ids.routeList.text,/합성3/);
  p.ids.routeSave.listeners.click[0]();for(let i=0;i<6;i++)await flush();
  const sent=p.calls.filter(c=>c.action==='ops.reorder');assert.equal(sent.length,1);assert.deepEqual(sent[0].order,['D-3','D-1']);
- assert.equal(p.ids.routeDialog.open,false);
+ assert.equal(p.ids.routeDialog.hidden,true);
+});
+
+test('V1.6: current pending stop gates recording, visit accounts stay independent',()=>{
+ const o=loadOps(),d={mode:'OPERATION',master:false,service:service(),rows:[{...rows[0]},{...rows[1],assignment:'확정'}]};
+ assert.equal(o.canAdvance(d,d.rows[0]),true);assert.equal(o.canAdvance(d,d.rows[1]),false);
+ assert.equal(o.canAdvance({...d,visit:true},d.rows[1]),true);
+ assert.equal(o.canAdvance({...d,mode:'READ_ONLY_PILOT'},d.rows[0]),false);
+ assert.equal(o.canAdvance({...d,rows:[{...d.rows[0],status:'ABSENT'},d.rows[1]]},d.rows[1]),true);
+ const links=o.nextRouteLinks(d.rows,{},null);assert.match(links.google,/destination=/);assert.ok(!links.google.includes('waypoints'));
+});
+test('V1.6: map preview is separate from recording, logout clears location and names',async()=>{
+ const r=rows.slice(0,2).map(x=>({...x,assignment:'확정'}));
+ const p=page({'ops.status':{ok:true,data:service()},'auth.login':{ok:true,data:{token:'t',team:'A팀',rows:r,mode:'OPERATION',service:service()}},'route.points':{ok:true,data:{points:{}}}});
+ p.start();await flush();p.ids.code.value='x';p.ids.loginForm.fire('submit');for(let i=0;i<5;i++)await flush();
+ assert.ok(find(p.ids.nextCard,n=>n.tagName==='button'&&n.textContent==='결과 기록'));
+ const second=find(p.ids.stops,n=>n.id==='stop-D-2');assert.ok(second);assert.ok(!find(second,n=>n.tagName==='button'&&n.textContent==='결과 기록'));
+ find(p.ids.nextCard,n=>n.tagName==='button'&&n.textContent==='지도 보기').fire('click');await flush();
+ assert.equal(p.ids.mapDialog.hidden,false);p.ids.mapNext.fire('click');assert.equal(p.ids.mapRecord.hidden,true);
+ p.ids.logout.fire('click');await flush();assert.equal(p.ids.mapFrame.getAttribute('src'),'about:blank');assert.equal(p.ids.mapTitle.textContent,'');assert.equal(p.ids.routeList.children.length,0);
+});
+test('V1.6: order cannot be saved in read-only mode',async()=>{
+ const p=page({'ops.status':{ok:true,data:service()},'auth.login':{ok:true,data:{token:'t',team:'A팀',rows,mode:'READ_ONLY_PILOT',service:service({enabled:false})}}});
+ p.start();await flush();p.ids.code.value='x';p.ids.loginForm.fire('submit');for(let i=0;i<5;i++)await flush();
+ p.ids.routeOpen.fire('click');assert.equal(p.ids.routeSave.hidden,true);p.ids.routeSave.fire('click');await flush();assert.ok(!p.calls.some(x=>x.action==='ops.reorder'));
 });
