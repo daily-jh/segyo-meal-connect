@@ -1,0 +1,126 @@
+/* 세교 맛-잇다 V2.0 · field-first design
+ * Adapted from Lucian UX/UI Prompt #015, #041, #047, #062, #433, #439
+ * https://github.com/Seokwoooo/lucian-uxui-prompt · MIT © 2026 Seokwoooo.
+ * Native radio, navigation, server states and existing event handlers stay authoritative.
+ */
+:root{--bg:#f4f7fa;--card:#fff;--fill:#eef3f8;--sep:#d9e2eb;--ink:#162b40;--sub:#43586d;--blue:#1765bd;--blue-hi:#2674cf;--blue-lo:#12509c;--blue-ink:#12509c;--blue-soft:#e7f0fc;--acc:#bd500e;--acc-ink:#963e0a;--acc-soft:#fff1e6;--ux-spring:cubic-bezier(.3,1.5,.5,1);--ux-ease:cubic-bezier(.22,.8,.2,1);--ux-accent:var(--blue);--ux-accent-soft:var(--blue-soft);--ux-surface:var(--card);--ux-surface-2:var(--fill);--ux-line:var(--sep);--ux-shadow-strong:#16365330;--elev-1:0 1px 2px #162b400b,0 12px 32px -24px #16365355;color-scheme:light}
+#app{isolation:isolate}
+#app .ops-header{margin:0 0 8px;border-bottom:1px solid var(--sep);padding-bottom:12px;grid-template-areas:"ci title pill"}
+#app .ops-header .institution-mark{grid-area:ci}
+#app .ops-header .ops-title{grid-area:title;min-width:0}
+#app #servicePill{grid-area:pill;box-shadow:none;border:1px solid currentColor;font-size:12px}
+#app .ops-title h1{font-weight:850;letter-spacing:-.045em}
+#app .ops-login{border:1px solid var(--sep);border-radius:26px;box-shadow:0 30px 60px -36px var(--ux-shadow-strong);margin-top:12px}
+#app .hero.hero-photo{background:#f9fbfd}
+#app .hero.hero-photo h2{letter-spacing:-.04em;line-height:1.3}
+#app .hero.hero-photo p{font-size:15px}
+#app .login-panel{padding:clamp(18px,3vw,30px)}
+/* #062 login field: focus ring, not a fake authentication animation. */
+#app .ops-code{border-radius:15px;background:var(--ux-surface-2);box-shadow:inset 0 0 0 1.5px var(--ux-line);transition:box-shadow .25s,background-color .25s}
+#app .ops-code:focus-within{background:var(--ux-surface);box-shadow:inset 0 0 0 1.5px var(--ux-accent),0 0 0 4px var(--ux-accent-soft)}
+#app #code{background:transparent;border-color:transparent}
+#app #codeToggle{min-width:52px;min-height:44px}
+#app #enter,#app #homeStart,#app #recordSave{border-radius:16px;min-height:56px;box-shadow:0 10px 22px -13px #12509caa}
+#app .ops-count{flex-wrap:wrap}
+#app .ops-count li{border:1px solid var(--sep);background:var(--card)}
+#app .ops-count ol{flex-wrap:wrap}
+#app .ops-progress{border:1px solid var(--sep);background:var(--card);box-shadow:var(--elev-1)}
+#app .ops-sticky-head{background:var(--bg)}
+#app .ops-progress-top #leftText{font-size:clamp(24px,5.5vw,34px);font-weight:850;letter-spacing:-.04em}
+#app .ops-progress progress{height:10px}
+#app .ops-progress-top small{color:var(--sub);font-weight:650}
+#app .ops-page h2{letter-spacing:-.035em;font-size:clamp(20px,3.8vw,24px)}
+#app .ops-home-summary{gap:8px;background:transparent;box-shadow:none;padding:0;overflow:visible}
+#app .ops-home-metric{background:var(--card);border:1px solid var(--sep);border-radius:16px;padding:16px 6px;box-shadow:var(--elev-1)}
+#app .ops-home-metric[data-kind=left]{background:var(--blue-soft);border-color:#b8d4f3}
+#app .ops-home-metric strong{font-variant-numeric:tabular-nums;font-weight:850}
+#app .ops-safety{border:1px solid #e7c5a2;border-left:4px solid #bd500e}
+#app .ops-stop{border:1px solid var(--sep);border-radius:20px;box-shadow:var(--elev-1)}
+#app .ops-next{border:2px solid #c15b1b;box-shadow:0 12px 26px -20px #b84e13a0}
+#app .ops-stop-head{flex-wrap:wrap;min-width:0}
+#app .ops-stop-head h3{min-width:0;overflow-wrap:anywhere}
+#app .ops-addr{line-height:1.5;overflow-wrap:anywhere}
+#app .ops-chip{max-width:100%;white-space:normal;text-align:center}
+#app .ops-stop[data-status="DELIVERED_DIRECT"] .ops-chip,#app .ops-stop[data-status="DELIVERED_DIRECT"] .ops-seq{background:#e0f3e8;color:#165c3e}
+#app .ops-stop[data-status="DELIVERED_CONTACTLESS"] .ops-chip,#app .ops-stop[data-status="DELIVERED_CONTACTLESS"] .ops-seq{background:#e2efff;color:#164f8c}
+#app .ops-flag,#app .m-flag{background:#ffe5e7;color:#9f2334;border-left:4px solid #9f2334;padding:8px 10px;border-radius:8px;font-weight:750}
+#app .ops-actions a.button.secondary,#app .ops-actions button.secondary{border:1px solid var(--sep);background:var(--card);min-height:70px}
+#app .ops-actions .ops-ic-rec{min-height:56px;border-radius:15px}
+/* #041 active icon lift; keep every label visible and avoid masking the touch target. */
+#app .ops-page-dock{width:min(620px,calc(100% - 16px));padding:6px;gap:3px;border:1px solid var(--sep);border-radius:22px;background:#fff;box-shadow:0 14px 40px -16px #16365355}
+#app .ops-page-dock button{min-height:58px;white-space:normal;line-height:1.15;letter-spacing:-.035em;font-size:clamp(10px,2.8vw,13px);transition:background-color .3s,color .3s}
+#app .ops-page-dock button[aria-current=page]{background:var(--blue-soft);color:var(--blue-ink);font-weight:850}
+#app .ops-page-dock button::before{transition:transform .55s var(--ux-spring)}
+#app .ops-page-dock button[aria-current=page]::before{transform:translateY(-2px) scale(1.1)}
+/* #047 segmented control: native aria-pressed state drives the moving knob. */
+#app #opsTabs{position:relative;isolation:isolate;gap:0;padding:4px;border:1px solid var(--sep);background:var(--fill);border-radius:16px}
+#app #opsTabs::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:12px;background:var(--card);box-shadow:0 4px 12px -6px var(--ux-shadow-strong),0 0 0 1px var(--ux-line);transition:transform .5s var(--ux-spring)}
+#app #opsTabs:has([data-filter=done][aria-pressed=true])::before{transform:translateX(100%)}
+#app #opsTabs:has([data-filter=all][aria-pressed=true])::before{transform:translateX(200%)}
+#app #opsTabs button{position:relative;background:transparent;box-shadow:none;min-height:46px;color:var(--sub);font-size:14px}
+#app #opsTabs button[aria-pressed=true]{color:var(--blue-ink);font-weight:850}
+#app .ops-search input{min-height:48px;border-radius:15px;background:var(--card)}
+#app .ops-map-frame,#app .ops-map-route{border:1px solid var(--sep);border-radius:20px;overflow:hidden}
+#app .ops-map-stop{min-height:44px;min-width:44px}
+#app .ops-rl{border:1px solid var(--sep)}
+#app .ops-rl.is-sel{border-color:var(--acc)}
+/* #015/#433: native radio cards with a visible, animated selection dot.
+   No demo event handlers, no automatic selection; preserve disabled states. */
+#recordDialog{border:1px solid var(--sep);box-shadow:0 30px 65px -20px #16365377;max-height:calc(100dvh - 12px)}
+#recordDialog .ops-dialog-head{border-bottom:1px solid var(--sep)}
+#recordDialog .ops-choices{gap:10px}
+#recordDialog .ops-choice{--tone:#12509c;--wash:#f0f5fb;align-items:center;min-height:76px;padding:12px 34px 12px 12px;margin:0;border:1px solid var(--sep);border-radius:16px;background:var(--wash);color:var(--tone);box-shadow:none;transition:transform .4s var(--ux-spring),box-shadow .3s var(--ux-ease),background-color .2s}
+#recordDialog .ops-choice[data-code=DELIVERED_DIRECT]{--tone:#166644;--wash:#e2f5e9}
+#recordDialog .ops-choice[data-code=DELIVERED_CONTACTLESS]{--tone:#175b98;--wash:#e4f1ff}
+#recordDialog .ops-choice[data-code=FOLLOW_UP]{--tone:#aa2336;--wash:#ffe5e7}
+#recordDialog .ops-choice[data-code=URGENT]{--tone:#9f2020;--wash:#fff1ee}
+#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]){border-color:var(--tone);border-left-width:5px}
+#recordDialog .ops-choice-text{min-width:0}
+#recordDialog .ops-choice-text strong{font-size:16px;line-height:1.35;color:inherit}
+#recordDialog .ops-choice-text small{font-size:13px;line-height:1.45;color:var(--sub)}
+#recordDialog .ops-choice::before{content:"";position:absolute;right:10px;top:calc(50% - 11px);width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.75px var(--tone);pointer-events:none}
+#recordDialog .ops-choice::after,#recordDialog .ops-choice:has(input:checked)::after{content:"";position:absolute;right:16px;top:calc(50% - 5px);width:10px;height:10px;border-radius:50%;background:var(--tone);transform:scale(0);transition:transform .2s var(--ux-ease);animation:none;pointer-events:none}
+#recordDialog .ops-choice:has(input:checked){background:var(--tone);color:#fff;outline:2px solid var(--tone);outline-offset:2px;box-shadow:none}
+#recordDialog .ops-choice:has(input:checked) .ops-choice-text :is(strong,small){color:#fff}
+#recordDialog .ops-choice:has(input:checked)::after{transform:scale(1);transition:transform .55s cubic-bezier(.3,1.9,.5,1)}
+#recordDialog .ops-choice:has(input:focus-visible){outline:3px solid #0b3d91;outline-offset:3px}
+#recordDialog .ops-choice.is-off,#recordDialog .ops-choice:has(input:disabled){opacity:.48;cursor:not-allowed}
+#recordDialog .ops-sheet-foot{background:#fff}
+#recordDialog .ops-sheet-body{overscroll-behavior:contain}
+#recordDialog #photoPanel input{max-width:100%;min-height:48px;font-size:14px}
+/* #439 shimmer: only visible while the existing loader is active. */
+#app .ops-sk{background:var(--fill);background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);background-size:220% 100%;background-repeat:no-repeat;animation:meal-lucian-sh 1.25s ease-in-out infinite;border:1px solid var(--sep)}
+@keyframes meal-lucian-sh{from{background-position:130% 0}to{background-position:-30% 0}}
+#app #loadingView[hidden] .ops-sk{animation:none}
+#app.admin .m-section{border:1px solid var(--sep);box-shadow:var(--elev-1)}
+#app.admin .m-kpi{border:1px solid var(--sep);border-radius:15px}
+#app.admin .m-board-rate strong{font-variant-numeric:tabular-nums;font-weight:850}
+#app.admin .m-team{border-radius:16px}
+#app.admin .m-ops-switch{border:1px solid var(--sep);border-radius:16px}
+#app.admin .stop[data-status=DELIVERED_DIRECT]{border-left:4px solid #166644}
+#app.admin .stop[data-status=DELIVERED_CONTACTLESS]{border-left:4px solid #175b98}
+#app :is(button,a.button):focus-visible{outline:3px solid #12509c;outline-offset:2px}
+@media(max-width:580px){
+ #app .ops-header{grid-template-areas:"ci pill" "title title";grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+ #app .ops-header .institution-mark{grid-column:auto;max-width:190px;padding:4px}
+ #app .ops-header .institution-mark img{width:176px;max-height:38px}
+ #app .ops-title h1{font-size:25px}
+ #app .hero.hero-photo .hero-art{max-height:210px;object-fit:contain}
+ #app .hero.hero-photo h2{margin:14px 18px 4px}
+ #app .hero.hero-photo p{margin:0 18px 14px}
+ #app .ops-page-dock{bottom:max(6px,env(safe-area-inset-bottom))}
+ #app .ops-team{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+ #recordDialog{border-radius:24px 24px 0 0;max-height:calc(100dvh - 8px)}
+ #recordDialog .ops-choices{grid-template-columns:1fr 1fr}
+}
+@media(max-width:390px){
+ #recordDialog .ops-choices{grid-template-columns:1fr}
+ #recordDialog .ops-choice{min-height:62px}
+ #app .ops-page-dock button{font-size:11px;padding-inline:1px}
+ #app #servicePill{font-size:11px;padding:6px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+ #app .ops-sk{animation:none}
+ #app :is(.ops-page-dock button,.ops-page-dock button::before,#opsTabs::before,.ops-code),#recordDialog .ops-choice,#recordDialog .ops-choice::after{transition:none;animation:none}
+ #recordDialog .ops-choice:active,#app .ops-page-dock button:active{transform:none}
+}
