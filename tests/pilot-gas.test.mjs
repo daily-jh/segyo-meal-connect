@@ -22,3 +22,4 @@ test('setupPilot_ enables read-only pilot only for institution accounts and neve
  const pepper=props.get('PEPPER');c.setupPilot_();assert.equal(props.get('PEPPER'),pepper);
  const seen=[];c.issueTeamCode_=()=>seen.push(props.get('ISSUE_TEAM_ID'));c.issueAllPilotCodes_();assert.deepEqual(seen,['TEAM-01','TEAM-02','TEAM-03','TEAM-04','TEAM-05']);
 });
+test('editor-runnable public wrappers exist (names ending in _ are hidden in the Apps Script run list)',()=>{const b=fs.readFileSync('gas/dist/Bundle.gs','utf8');for(const f of ['setupPilot','issueAllPilotCodes','auditPilot'])assert.match(b,new RegExp('function '+f+'\\(\\)'));});
