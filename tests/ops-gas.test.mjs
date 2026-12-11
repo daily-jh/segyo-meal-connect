@@ -126,3 +126,16 @@ test('배달 대상자를 시트에서 내방으로 바꾸면 배달 화면에�
  assert.ok(plain(c.pilotRoute_(d,'TEAM-01')).rows.some(r=>r.id==='D-1'),'다시 배달로 바꾸면 돌아옴');
  assert.ok(!plain(c.pilotRoute_(d,'TEAM-90')).rows.some(r=>r.id==='V-R-2026-001'));
 });
+
+test('V1.4 reorder plan rewrites only 방문 순서 values within the team, and map address drops unit numbers',()=>{
+ const c=load(props());const d=data();
+ assert.deepEqual(plain(c.opsPlanReorder_(d,'TEAM-01',['D-2','D-1'])),[{row:3,sequence:1},{row:2,sequence:2}]);
+ assert.deepEqual(plain(c.opsPlanReorder_(d,'TEAM-01',['D-1','D-2'])),[],'same order: nothing to write');
+ assert.throws(()=>c.opsPlanReorder_(d,'TEAM-01',['D-1']),/ORDER_CHANGED/);
+ assert.throws(()=>c.opsPlanReorder_(d,'TEAM-01',['D-1','D-3']),/ORDER_CHANGED/,'other team row');
+ assert.throws(()=>c.opsPlanReorder_(d,'TEAM-01',['D-1','D-1']),/INVALID_REQUEST/);
+ assert.throws(()=>c.opsPlanReorder_(d,'TEAM-00',['D-1']),/FORBIDDEN/);
+ assert.equal(c.opsMapAddress_({address:'경기도 오산시 합성로 166(합성마을 8단지), 805동 1005호'}),'경기도 오산시 합성로 166(합성마을 8단지), 805동');
+ assert.equal(c.opsMapAddress_({address:'합성로 12 3층'}),'합성로 12');assert.equal(c.opsMapAddress_({address:'합성로 12 010-1234-5678'}),'');
+ assert.equal(c.opsMapAddress_({address:'합성로 12',building:'101동'}),'합성로 12 101동');
+});

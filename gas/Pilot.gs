@@ -166,3 +166,51 @@ function auditPilotReadiness_(){
  const assigned=new Set(a.map(x=>pilotClean_(x[2]))),need=r.filter(x=>pilotClean_(x[7])!=='내방');if(need.some(x=>!assigned.has(pilotClean_(x[0]))))errors.push('RECIPIENT_COVERAGE');const visits=r.filter(x=>pilotClean_(x[6])==='이용 중'&&pilotClean_(x[7])==='내방').length;if(visits&&!t.some(x=>pilotClean_(x[0])===PILOT_VISIT_ID))warnings.push('VISIT_ACCOUNT_MISSING');
  const result={recipients:r.length,teams:t.filter(x=>pilotClean_(x[0])!==PILOT_MASTER_ID).length,master:t.some(x=>pilotClean_(x[0])===PILOT_MASTER_ID),assignments:a.length,counts:counts,errors:errors,warnings:warnings,ready:errors.length===0};Logger.log(JSON.stringify(result));return JSON.stringify(result);
 }
+
+// ===== V1.4 경로: 방문 순서 바꾸기와 지도 좌표(지훈 팀장 요청, 2026-12-11) =====
+// 봉사팀이 화면에서 순서를 바꾸고 '확인'을 누르면 배정 탭의 '방문 순서' 값만 바꾼다(머리글·열은 그대로).
+// 팀이 이미 쓰던 순서 번호 묶음을 새 순서대로 다시 나눠 주므로, 숨은 배정(이용 중지·내방)의 번호와 겹치지 않는다.
+function opsPlanReorder_(data,id,order){
+ if(id===PILOT_MASTER_ID||id===PILOT_VISIT_ID)throw Error('FORBIDDEN');
+ if(!Array.isArray(order)||!order.length||order.length>200||order.some(x=>typeof x!=='string'||!/^[A-Za-z0-9-]{1,40}$/.test(x))||new Set(order).size!==order.length)throw Error('INVALID_REQUEST');
+ const route=pilotRoute_(data,id),ids=route.rows.map(r=>r.id);
+ if(ids.length!==order.length||ids.some(x=>order.indexOf(x)<0))throw Error('ORDER_CHANGED');
+ const seqs=route.rows.map(r=>r.sequence).sort((a,b)=>a-b),grid=data.assignments,changes=[];
+ order.forEach((aid,i)=>{const k=grid.findIndex((r,j)=>j>0&&pilotClean_(r[0])===aid);if(k<1)throw Error('ORDER_CHANGED');if(Number(grid[k][4])!==seqs[i])changes.push({row:k+1,sequence:seqs[i]});});
+ return changes;
+}
+function opsReorder_(id,order){
+ if(P().getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');
+ const s=opsState_();if(s.enabled)opsGate_(s);
+ const ss=db_(),changes=opsPlanReorder_(pilotData_(ss),id,order);
+ if(!changes.length)return {saved:true,changed:0};
+ const sh=sheet_(ss,'ASSIGNMENTS'),rows=changes.map(c=>c.row),top=Math.min.apply(null,rows),n=Math.max.apply(null,rows)-top+1;
+ if(sh.getRange(1,5).getDisplayValue()!=='방문 순서')throw Error('SCHEMA_ERROR');
+ const rng=sh.getRange(top,5,n,1);if(rng.getFormulas().some(r=>r[0]))throw Error('SEQUENCE_FORMULA');
+ const vals=rng.getValues();for(const c of changes)vals[c.row-top][0]=c.sequence;rng.setValues(vals);SpreadsheetApp.flush();
+ try{const log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'방문 순서 변경','배정',changes.length+'건',Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX")]);}catch(_){}
+ return {saved:true,changed:changes.length};
+}
+// 지도에 넘기는 주소: 도로명주소(+지도용 동 번호)만. 호수·층·전화번호는 지우고, 이름은 넘기지 않는다(ops.js mapQuery와 같은 규칙).
+function opsMapAddress_(r){
+ let a=pilotClean_(r&&r.address).replace(/\s+/g,' ');
+ if(!a||a.length>160||/[\r\n;@]|01[016789][ -]?\d{3,4}[ -]?\d{4}/.test(a))return '';
+ a=a.replace(/[\s,]*(?:지하\s*)?\d+\s*층(?=\s|,|$).*$/,'').replace(/[\s,]*\d+\s*호(?=\s|,|\)|$).*$/,'').replace(/[\s,]+$/,'').trim();
+ const b=pilotClean_(r&&r.building);return /^\d{1,4}[A-Za-z]?동$/.test(b)&&a.indexOf(b)<0?a+' '+b:a;
+}
+// 경로 지도용 좌표: Apps Script 기본 지오코더(키 없음)로 주소를 좌표로 바꾸고 6시간 캐시. 실패하면 그 집만 빠진다.
+function opsRoutePoints_(id){
+ if(P().getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');
+ if(id===PILOT_MASTER_ID||id===PILOT_VISIT_ID)throw Error('FORBIDDEN');
+ const s=opsState_();if(s.enabled)opsGate_(s);
+ const out=pilotRoute_(pilotData_(db_()),id),points={};let cache=null,budget=15;
+ try{cache=CacheService.getScriptCache();}catch(_){}
+ for(const r of out.rows){
+  const q=opsMapAddress_(r);if(!q)continue;
+  const key='geo:'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,q));
+  let v=cache?cache.get(key):null;
+  if(!v&&budget-->0){try{const g=Maps.newGeocoder().setLanguage('ko').setRegion('kr').geocode(q),loc=g&&g.status==='OK'&&g.results&&g.results[0]&&g.results[0].geometry.location;v=loc?Number(loc.lat).toFixed(5)+','+Number(loc.lng).toFixed(5):'none';}catch(_){v='';}if(v&&cache)try{cache.put(key,v,21600);}catch(_){}}
+  if(v&&v!=='none'){const p=v.split(',').map(Number);if(p[0]>33&&p[0]<39&&p[1]>124&&p[1]<132)points[r.id]={lat:p[0],lng:p[1]};}
+ }
+ return {points:points};
+}
