@@ -23,6 +23,7 @@ const endpoint='https://fixture.invalid/meal-pilot/api';
 async function setup(browser,origin,size){
  const context=await browser.newContext({viewport:size,reducedMotion:'reduce'});
  const page=await context.newPage(),errors=[];
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(ok,fail){window.__geoAttempts=(window.__geoAttempts||0)+1;setTimeout(()=>fail({code:1}),20);}}});});
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const req=route.request(),url=req.url();
@@ -66,7 +67,13 @@ async function run(){
    const direct=dialog.locator('[data-code=DELIVERED_DIRECT]'),contact=dialog.locator('[data-code=DELIVERED_CONTACTLESS]'),urgent=dialog.locator('[data-code=URGENT]');
    await direct.click();
    assert.equal(await direct.locator('input').isChecked(),true);
+   assert.equal(await dialog.locator('#photoPanel').isVisible(),true);assert.equal(await dialog.locator('#absencePhoto').isDisabled(),true);
    assert.equal(await direct.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(234, 243, 238)');
+   await contact.click();
+   assert.equal(await dialog.locator('#absencePhoto').isEnabled(),true);
+   assert.equal(await dialog.locator('#absencePhoto').evaluate(e=>e.required&&e.validity.valueMissing),true);
+   assert.match(await dialog.locator('#photoTitle').textContent(),/필수/);
+   await dialog.locator('[data-code=ABSENT]').click();assert.equal(await dialog.locator('#absencePhoto').isEnabled(),true);assert.equal(await dialog.locator('#absencePhoto').evaluate(e=>e.required),false);
    await contact.click();
    assert.equal(await dialog.locator('[data-code=NORMAL] input').isDisabled(),true);
    await urgent.click();assert.equal(await dialog.locator('#urgentNote').isVisible(),true);
@@ -80,6 +87,14 @@ async function run(){
     assert.ok(await fallback.count()>=2,label+' GPS unavailable fallback');
     assert.match(await fallback.first().locator('a').first().getAttribute('href'),provider==='naver'?/map\.naver\.com\/p\/search\//:/map\.kakao\.com\/link\/search\//);
     assert.ok(await fallback.locator('a[href*="google.com/maps/dir"]').count()>=1);
+   }
+   await page.locator('#routeProvider').selectOption('naver');
+   for(let attempt=1;attempt<=2;attempt++){
+    await page.locator('#routeHere').click();
+    await page.waitForFunction(n=>window.__geoAttempts===n&&document.getElementById('routeHere').getAttribute('aria-busy')==='false',attempt);
+    assert.match(await page.locator('#routeGoNote').textContent(),/위치 권한이 차단/);
+    assert.equal(await page.locator('#routeHere').isEnabled(),true);
+    assert.ok(await page.locator('#routeSegments .ops-route-fallback').count()>=2);
    }
    await page.locator('#routeProvider').selectOption('google');
    const record=page.locator('#mapRecord');
