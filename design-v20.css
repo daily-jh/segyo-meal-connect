@@ -328,3 +328,41 @@
 #app .ops-search input{border:1px solid var(--sep);box-shadow:none}
 #app .ops-search-clear{min-height:44px!important}
 @media(max-width:350px){#app .ops-rl{grid-template-columns:minmax(0,1fr) 44px 44px;gap:4px}#app .ops-route-go{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* V2.4 — small-screen and keyboard usability. */
+#app :is(button,a.button,input,select):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#app :is(button,a.button){touch-action:manipulation}
+#app .ops-page-dock{box-sizing:border-box;max-width:calc(100% - 16px);bottom:max(8px,env(safe-area-inset-bottom));border-radius:18px}
+#app .ops-page-dock button{min-width:0;min-height:58px;font-size:12px;padding:6px 2px;line-height:1.2}
+#app .ops-page-dock button[aria-current=page]{color:var(--blue);background:var(--blue-soft)}
+#app .ops-page-dock:has(#tabMap[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+#app .ops-page-dock button[hidden]{display:none!important}
+#app #teamView:not([hidden]){padding-bottom:12px}
+#app footer{overflow-wrap:anywhere}
+#recordDialog{box-sizing:border-box;max-width:100%;max-height:calc(100dvh - 12px)}
+#recordDialog form{min-height:0;max-height:inherit;overflow:hidden}
+#recordDialog .ops-dialog-head{flex:none}
+#recordDialog .ops-dialog-head>div{min-width:0;overflow-wrap:anywhere}
+#recordDialog .ops-dialog-head button{min-height:44px;flex-shrink:0}
+#recordDialog .ops-sheet-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px}
+#recordDialog .ops-sheet-foot{flex:none;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#recordDialog #recordSave{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#recordDialog #photoPanel:not([hidden]){display:block;border:1px solid var(--sep);background:var(--fill);padding:12px;border-radius:12px;overflow-wrap:anywhere}
+#recordDialog #photoPanel input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:6px}
+#recordDialog #photoPanel input::file-selector-button{min-height:44px;color:var(--blue);background:var(--card);border:1px solid var(--sep);border-radius:8px;font:inherit}
+#app .weather-guide span,#app .weather-day[data-delivery=true] .weather-hour{color:var(--meal-accent-ink)}
+#app .weather .weather-day[data-now=true] .weather-hour{color:var(--blue)}
+#app .weather-days{scroll-padding-inline:4px;scroll-snap-type:x proximity}
+#app .weather-day{scroll-snap-align:start}
+@media(max-width:580px){
+ #app .ops-sticky-head{padding:5px 0 8px}
+ #app .ops-sticky-head .ops-progress{padding:10px 12px}
+ #app .ops-sticky-head .ops-bar h2{font-size:20px}
+ #app .ops-progress-top #leftText{font-size:26px}
+ #app .ops-page-dock button{font-size:11px;min-height:54px}
+ #recordDialog{max-height:calc(100dvh - 8px)}
+}
+@media(max-width:390px){#app .ops-home-summary{gap:8px}#app .ops-page-dock{gap:2px;padding:4px}#recordDialog .ops-choices{grid-template-columns:1fr}#recordDialog .ops-choice{min-height:64px}}
+@media(max-height:500px) and (orientation:landscape){#app .ops-sticky-head{position:static}#recordDialog .ops-dialog-head{padding:8px 12px}#recordDialog .ops-sheet-foot{padding-top:6px}}
+@media(prefers-reduced-motion:reduce){#app .ops-page-dock button::before,#recordDialog .ops-choice::before,#recordDialog .ops-choice::after{transition:none!important;animation:none!important}#app .weather-days{scroll-snap-type:none;scroll-behavior:auto}}
