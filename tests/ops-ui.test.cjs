@@ -18,7 +18,7 @@ const loadOps=()=>{const c=vm.createContext({window:{}});vm.runInContext(fs.read
 test('ops.js and master.js write text only, and index.html is the live page',()=>{
  for(const f of ['ops.js','master.js'])assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|eval\(|localStorage|sessionStorage/.test(fs.readFileSync(f,'utf8')),f);
  const html=fs.readFileSync('index.html','utf8');
- const order=['config.js','ui.js','master.js','ops.js'].map(s=>html.indexOf('src="'+s+'"'));assert.ok(order.every((v,i)=>v>0&&(i===0||v>order[i-1])),'script order');
+ const order=['config.js','ui.js','master.js','ops.js'].map(s=>html.indexOf('src="'+s));assert.ok(order.every((v,i)=>v>0&&(i===0||v>order[i-1])),'script order');
  for(const id of ['servicePill','loginForm','teamView','masterView','recordDialog','resultChoices','wellChoices','weather'])assert.match(html,new RegExp('id="'+id+'"'),id);
  assert.ok(!html.includes('app.js')&&!html.includes('admin.html')&&!html.includes('demo.html'),'no demo links on the live page');
  assert.match(fs.readFileSync('pilot.html','utf8'),/url=\.\//);
@@ -149,7 +149,7 @@ test('V1.3: countdown to the next delivery start (KST) and the bottom dock',asyn
  p.start();await flush();await flush();
  assert.equal(p.ids.countdown.hidden,false);assert.equal(findAll(p.ids.countTiles,n=>n.tagName==='li').length,3);
  const html=fs.readFileSync('index.html','utf8');for(const g of ['home','delivery','map','order','records'])assert.match(html,new RegExp('data-page-target="'+g+'"'));
- assert.match(html,/ops-v2\.css/);assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
+ assert.match(html,/ops-v2\.css/);assert.match(html,/ops\.js\?v=1\.6\.2/);assert.match(html,/assets\/institution-ci\.webp/);assert.ok(fs.existsSync('assets/institution-ci.webp'));assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
 });
 
 test('V1.4: map query keeps the street address when 동·호 is typed into it, route links carry only numbers',()=>{
@@ -166,7 +166,7 @@ test('V1.4: map query keeps the street address when 동·호 is typed into it, r
 
 test('V1.4: volunteer reorders stops and confirms, the new order is sent once',async()=>{
  const two=[{...rows[0]},{...rows[2],status:'PENDING',wellness:'',recordedAt:''}];
- const p=page({'ops.status':{ok:true,data:{enabled:true,open:true,available:true}},'auth.login':{ok:true,data:{token:'t'}},'pilot.list':()=>({ok:true,data:{team:'A팀',rows:two,mode:'OPERATION',service:service()}}),'route.points':{ok:true,data:{points:{}}},'ops.reorder':{ok:true,data:{saved:true,changed:2}}});
+ const p=page({'ops.status':{ok:true,data:{enabled:true,open:true,available:true}},'auth.login':{ok:true,data:{token:'t'}},'pilot.list':()=>({ok:true,data:{team:'A팀',rows:two,mode:'OPERATION',service:service()}}),'route.points':{ok:true,data:{points:{}}},'ops.reorder':q=>{q.order.forEach((id,i)=>{two.find(r=>r.id===id).sequence=i+1});return {ok:true,data:{saved:true,changed:2}}}});
  p.start();await flush();p.ids.code.value='x';p.ids.loginForm.fire('submit');for(let i=0;i<5;i++)await flush();
  assert.equal(p.ids.routeOpen.hidden,false);p.ids.routeOpen.listeners.click[0]();await flush();
  assert.equal(p.ids.routeDialog.hidden,false);assert.equal(p.ids.routeSave.disabled,true,'nothing changed yet');
@@ -174,7 +174,7 @@ test('V1.4: volunteer reorders stops and confirms, the new order is sent once',a
  assert.equal(p.ids.routeSave.disabled,false);assert.match(p.ids.routeList.text,/합성3/);
  p.ids.routeSave.listeners.click[0]();for(let i=0;i<6;i++)await flush();
  const sent=p.calls.filter(c=>c.action==='ops.reorder');assert.equal(sent.length,1);assert.deepEqual(sent[0].order,['D-3','D-1']);
- assert.equal(p.ids.routeDialog.hidden,true);
+ assert.equal(p.ids.routeDialog.hidden,true);assert.match(p.ids.nextCard.text,/합성3/);assert.match(p.ids.stops.text,/합성3/);
 });
 
 test('V1.6: current pending stop gates recording, visit accounts stay independent',()=>{
@@ -199,4 +199,31 @@ test('V1.6: order cannot be saved in read-only mode',async()=>{
  const p=page({'ops.status':{ok:true,data:service()},'auth.login':{ok:true,data:{token:'t',team:'A팀',rows,mode:'READ_ONLY_PILOT',service:service({enabled:false})}}});
  p.start();await flush();p.ids.code.value='x';p.ids.loginForm.fire('submit');for(let i=0;i<5;i++)await flush();
  p.ids.routeOpen.fire('click');assert.equal(p.ids.routeSave.hidden,true);p.ids.routeSave.fire('click');await flush();assert.ok(!p.calls.some(x=>x.action==='ops.reorder'));
+});
+
+test('V1.6.2: all seven pending stops appear once in persisted order in Google segments',()=>{
+ const o=loadOps(),rs=Array.from({length:7},(_,i)=>({id:'D-'+i,sequence:i+1,address:'합성로 '+(i+1),status:'PENDING'})).reverse();
+ const p=o.navigationPlan(rs,{},null,'google');
+ assert.deepEqual(JSON.parse(JSON.stringify(p.segments.map(g=>g.sequences))),[[1,2,3,4],[5,6,7]]);
+ assert.match(decodeURIComponent(p.segments[0].url),/waypoints=합성로 1\|합성로 2\|합성로 3/);
+ assert.match(decodeURIComponent(p.segments[1].url),/origin=합성로 4/);
+ assert.match(decodeURIComponent(p.segments[1].url),/destination=합성로 7/);
+ const missing=o.navigationPlan(rs.map(r=>r.sequence===3?{...r,address:''}:r),{},null,'google');assert.equal(missing.segments.length,0);assert.equal(missing.missing[0],3);
+ const pts=Object.fromEntries(rs.map(r=>[r.id,{lat:37.1+r.sequence/1000,lng:127.1}]));
+ for(const provider of ['kakao','naver']){
+  const plan=o.navigationPlan(rs,pts,{lat:37.1,lng:127.1},provider);
+  assert.deepEqual(JSON.parse(JSON.stringify(plan.segments.flatMap(g=>g.sequences))),[1,2,3,4,5,6,7]);
+  assert.ok(o.navigationPlan(rs,pts,null,provider).needsOrigin);
+  assert.equal(o.navigationPlan(rs,{}, {lat:37.1,lng:127.1},provider).segments.length,0);
+ }
+ assert.match(o.navigationPlan(rs,pts,{lat:37.1,lng:127.1},'naver').segments[0].url,/^nmap:\/\/navigation\?/);
+});
+test('V1.6.2: home shows four metrics; failed reorder cannot change committed route',async()=>{
+ const two=[{...rows[0]},{...rows[2],status:'PENDING',wellness:'',recordedAt:''}];
+ const p=page({'ops.status':{ok:true,data:service()},'auth.login':{ok:true,data:{token:'t',team:'A팀',rows:two,mode:'OPERATION',service:service()}},'ops.reorder':{ok:false,error:'BUSY_RETRY'},'route.points':{ok:true,data:{points:{}}}});
+ p.start();await flush();p.ids.code.value='x';p.ids.loginForm.fire('submit');for(let i=0;i<5;i++)await flush();
+ assert.equal(p.ids.homeSummary.children.length,4);assert.match(p.ids.homeSummary.text,/남은 가정/);
+ p.ids.routeOpen.fire('click');find(p.ids.routeList,n=>n.tagName==='button'&&n.textContent==='▼'&&!n.disabled).fire('click');
+ p.ids.routeSave.fire('click');for(let i=0;i<5;i++)await flush();assert.equal(p.ids.routeDialog.hidden,false);assert.match(p.ids.nextCard.text,/합성1/);
+ p.ids.routeClose.fire('click');assert.equal(p.ids.routeDialog.hidden,true);assert.match(p.ids.nextCard.text,/합성1/);
 });
