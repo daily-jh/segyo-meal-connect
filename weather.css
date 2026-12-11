@@ -1,1 +1,15 @@
 .weather{background:#fff;border:1px solid #d7e4f3;border-radius:16px;padding:16px;margin:14px 0;color:#18334f}.weather-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.weather-head h2{font-size:1.05rem;margin:0}.weather-head button{width:auto;margin:0;padding:8px 12px}.weather [data-weather-current] strong{font-size:1.55rem}.weather [data-weather-current] p{margin:4px 0}.weather-days{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));overflow-x:auto;gap:6px;margin-top:10px}.weather-day{background:#f3f8fd;border-radius:10px;padding:9px 6px;display:flex;flex-direction:column;gap:5px;text-align:center;white-space:nowrap;font-size:12px}.weather-day b{font-size:14px}.weather small{font-size:12px}.weather a{color:#1765c1}.ci-mark{display:block;width:min(100%,440px);height:auto;object-fit:contain;margin:0 auto 12px}.institution-mark img{width:min(100%,420px);height:auto;max-height:82px;object-fit:contain}.brand-header{flex-wrap:wrap}@media(max-width:480px){.institution-mark{width:100%}.weather{padding:12px}}
+
+/* V2.0.3 — today's hours, using existing navy/orange design tokens. */
+#app .weather [data-weather-status]{font-size:13px;color:var(--sub);margin:10px 0}
+#app .weather-guide{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;font-size:12px;color:var(--sub);margin:14px 0 6px}
+#app .weather-guide span{color:var(--meal-accent,#B85C24);font-weight:700}
+#app .weather-days{position:relative;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(100px,1fr);gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:3px 2px 9px;scrollbar-width:thin;scrollbar-color:var(--sep) transparent}
+#app .weather .weather-day{display:flex;align-items:center;justify-content:flex-start;gap:5px;min-width:0;background:var(--fill,#f0f3f6);border:1px solid var(--sep);padding:10px 6px;border-radius:12px;white-space:normal;text-align:center}
+#app .weather .weather-day[data-delivery=true]{background:var(--meal-accent-soft,#fff3e9);border-color:#ead4c4}
+#app .weather .weather-day[data-now=true]{border:2px solid var(--blue,#244d70);padding:9px 5px}
+#app .weather .weather-day[data-now=true] .weather-hour{font-weight:800;color:var(--blue)}
+#app .weather .weather-day .weather-condition{font-size:12px;line-height:1.4;min-height:32px;display:flex;align-items:center}
+#app .weather .weather-day b{font-size:19px;font-variant-numeric:tabular-nums;color:var(--ink)}
+#app .weather .weather-day small{font-size:12px;font-variant-numeric:tabular-nums}
+#app .weather-days:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
