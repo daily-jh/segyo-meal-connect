@@ -137,6 +137,7 @@ function opsRecord_(id,q){
  const ss=db_(),grid=opsLogGrid_(ss);
  const plan=opsPlanRecord_(pilotData_(ss),grid,id,q,s.date,Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX"));
  if(plan.duplicate)return {saved:true,duplicate:true};
+ if(q.result==='DELIVERED_CONTACTLESS'&&(q.action!=='ops.recordPhoto'||!q.photo))throw Error('PHOTO_REQUIRED');
  const log=sheet_(ss,'DELIVERY_LOG');
  if(q.action==='ops.recordPhoto'){
   if(id===PILOT_VISIT_ID||!['ABSENT','DELIVERED_CONTACTLESS'].includes(q.result)||typeof q.photo!=='string'||q.photo.length>500000||!q.photo.startsWith('/9j/'))throw Error('INVALID_REQUEST');
