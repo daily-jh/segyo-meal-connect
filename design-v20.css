@@ -3,7 +3,44 @@
  * https://github.com/Seokwoooo/lucian-uxui-prompt · MIT © 2026 Seokwoooo.
  * Native radio, navigation, server states and existing event handlers stay authoritative.
  */
-:root{--bg:#f4f7fa;--card:#fff;--fill:#eef3f8;--sep:#d9e2eb;--ink:#162b40;--sub:#43586d;--blue:#1765bd;--blue-hi:#2674cf;--blue-lo:#12509c;--blue-ink:#12509c;--blue-soft:#e7f0fc;--acc:#bd500e;--acc-ink:#963e0a;--acc-soft:#fff1e6;--ux-spring:cubic-bezier(.3,1.5,.5,1);--ux-ease:cubic-bezier(.22,.8,.2,1);--ux-accent:var(--blue);--ux-accent-soft:var(--blue-soft);--ux-surface:var(--card);--ux-surface-2:var(--fill);--ux-line:var(--sep);--ux-shadow-strong:#16365330;--elev-1:0 1px 2px #162b400b,0 12px 32px -24px #16365355;color-scheme:light}
+:root{
+ --bg:#f5f7f9;
+ --card:#ffffff;
+ --fill:#f0f3f6;
+ --sep:#dde3e9;
+ --ink:#172b3d;
+ --sub:#4c6071;
+ --blue:#244d70;
+ --blue-hi:#244d70;
+ --blue-lo:#244d70;
+ --blue-ink:#244d70;
+ --blue-soft:#eaf0f6;
+ --acc:#244d70;
+ --acc-ink:#244d70;
+ --acc-soft:#eaf0f6;
+ --ux-spring:cubic-bezier(.3,1.5,.5,1);
+ --ux-ease:cubic-bezier(.22,.8,.2,1);
+ --ux-accent:var(--blue);
+ --ux-accent-soft:var(--blue-soft);
+ --ux-surface:var(--card);
+ --ux-surface-2:var(--fill);
+ --ux-line:var(--sep);
+ --ux-shadow-strong:#172b3d24;
+ --elev-1:0 1px 2px #172b3d08,0 6px 18px -12px #172b3d26;
+ color-scheme:light;
+ --sub2:#5a6c7b;
+ --ok:#29634c;
+ --ok-soft:#eaf3ee;
+ --warn:#a03840;
+ --warn-soft:#fbeef0;
+ --meal-accent:#B85C24;
+ --meal-accent-soft:#FFF3E9;
+ --meal-accent-ink:#9a481a;
+ --meal-urgent:#85202e;
+ --meal-urgent-soft:#fbeef0;
+ --meal-radius:16px;
+ --meal-gap:12px
+}
 #app{isolation:isolate}
 #app .ops-header{margin:0 0 8px;border-bottom:1px solid var(--sep);padding-bottom:12px;grid-template-areas:"ci title pill"}
 #app .ops-header .institution-mark{grid-area:ci}
@@ -32,17 +69,12 @@
 #app .ops-page h2{letter-spacing:-.035em;font-size:clamp(20px,3.8vw,24px)}
 #app .ops-home-summary{gap:8px;background:transparent;box-shadow:none;padding:0;overflow:visible}
 #app .ops-home-metric{background:var(--card);border:1px solid var(--sep);border-radius:16px;padding:16px 6px;box-shadow:var(--elev-1)}
-#app .ops-home-metric[data-kind=left]{background:var(--blue-soft);border-color:#b8d4f3}
 #app .ops-home-metric strong{font-variant-numeric:tabular-nums;font-weight:850}
-#app .ops-safety{border:1px solid #e7c5a2;border-left:4px solid #bd500e}
 #app .ops-stop{border:1px solid var(--sep);border-radius:20px;box-shadow:var(--elev-1)}
-#app .ops-next{border:2px solid #c15b1b;box-shadow:0 12px 26px -20px #b84e13a0}
 #app .ops-stop-head{flex-wrap:wrap;min-width:0}
 #app .ops-stop-head h3{min-width:0;overflow-wrap:anywhere}
 #app .ops-addr{line-height:1.5;overflow-wrap:anywhere}
 #app .ops-chip{max-width:100%;white-space:normal;text-align:center}
-#app .ops-stop[data-status="DELIVERED_DIRECT"] .ops-chip,#app .ops-stop[data-status="DELIVERED_DIRECT"] .ops-seq{background:#e0f3e8;color:#165c3e}
-#app .ops-stop[data-status="DELIVERED_CONTACTLESS"] .ops-chip,#app .ops-stop[data-status="DELIVERED_CONTACTLESS"] .ops-seq{background:#e2efff;color:#164f8c}
 #app .ops-flag,#app .m-flag{background:#ffe5e7;color:#9f2334;border-left:4px solid #9f2334;padding:8px 10px;border-radius:8px;font-weight:750}
 #app .ops-actions a.button.secondary,#app .ops-actions button.secondary{border:1px solid var(--sep);background:var(--card);min-height:70px}
 #app .ops-actions .ops-ic-rec{min-height:56px;border-radius:15px}
@@ -69,21 +101,13 @@
 #recordDialog{border:1px solid var(--sep);box-shadow:0 30px 65px -20px #16365377;max-height:calc(100dvh - 12px)}
 #recordDialog .ops-dialog-head{border-bottom:1px solid var(--sep)}
 #recordDialog .ops-choices{gap:10px}
-#recordDialog .ops-choice{--tone:#12509c;--wash:#f0f5fb;align-items:center;min-height:76px;padding:12px 34px 12px 12px;margin:0;border:1px solid var(--sep);border-radius:16px;background:var(--wash);color:var(--tone);box-shadow:none;transition:transform .4s var(--ux-spring),box-shadow .3s var(--ux-ease),background-color .2s}
-#recordDialog .ops-choice[data-code=DELIVERED_DIRECT]{--tone:#166644;--wash:#e2f5e9}
-#recordDialog .ops-choice[data-code=DELIVERED_CONTACTLESS]{--tone:#175b98;--wash:#e4f1ff}
-#recordDialog .ops-choice[data-code=FOLLOW_UP]{--tone:#aa2336;--wash:#ffe5e7}
-#recordDialog .ops-choice[data-code=URGENT]{--tone:#9f2020;--wash:#fff1ee}
-#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]){border-color:var(--tone);border-left-width:5px}
+#recordDialog .ops-choice{--tone:var(--blue);--wash:var(--card);align-items:center;min-height:76px;padding:12px 34px 12px 12px;margin:0;border:1px solid var(--sep);border-radius:16px;background:var(--wash);color:var(--tone);box-shadow:none;transition:transform .4s var(--ux-spring),box-shadow .3s var(--ux-ease),background-color .2s}
 #recordDialog .ops-choice-text{min-width:0}
 #recordDialog .ops-choice-text strong{font-size:16px;line-height:1.35;color:inherit}
 #recordDialog .ops-choice-text small{font-size:13px;line-height:1.45;color:var(--sub)}
 #recordDialog .ops-choice::before{content:"";position:absolute;right:10px;top:calc(50% - 11px);width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.75px var(--tone);pointer-events:none}
 #recordDialog .ops-choice::after,#recordDialog .ops-choice:has(input:checked)::after{content:"";position:absolute;right:16px;top:calc(50% - 5px);width:10px;height:10px;border-radius:50%;background:var(--tone);transform:scale(0);transition:transform .2s var(--ux-ease);animation:none;pointer-events:none}
-#recordDialog .ops-choice:has(input:checked){background:var(--tone);color:#fff;outline:2px solid var(--tone);outline-offset:2px;box-shadow:none}
-#recordDialog .ops-choice:has(input:checked) .ops-choice-text :is(strong,small){color:#fff}
 #recordDialog .ops-choice:has(input:checked)::after{transform:scale(1);transition:transform .55s cubic-bezier(.3,1.9,.5,1)}
-#recordDialog .ops-choice:has(input:focus-visible){outline:3px solid #0b3d91;outline-offset:3px}
 #recordDialog .ops-choice.is-off,#recordDialog .ops-choice:has(input:disabled){opacity:.48;cursor:not-allowed}
 #recordDialog .ops-sheet-foot{background:#fff}
 #recordDialog .ops-sheet-body{overscroll-behavior:contain}
@@ -125,36 +149,21 @@
  #recordDialog .ops-choice:active,#app .ops-page-dock button:active{transform:none}
 }
 
-/* V2.0.1 Quiet palette — one brand hue; semantic colors only for actual states.
-   Lucian patterns remain; remove legacy multicolor decoration. */
-:root{
- --bg:#f5f7f9;--card:#ffffff;--fill:#f0f3f6;--sep:#dde3e9;
- --ink:#172b3d;--sub:#4c6071;--sub2:#5a6c7b;
- --blue:#244d70;--blue-hi:#244d70;--blue-lo:#244d70;--blue-ink:#244d70;--blue-soft:#eaf0f6;
- --acc:#244d70;--acc-ink:#244d70;--acc-soft:#eaf0f6;
- --ok:#29634c;--ok-soft:#eaf3ee;--warn:#a03840;--warn-soft:#fbeef0;
- --elev-1:0 1px 2px #172b3d08,0 6px 18px -12px #172b3d26;
- --ux-shadow-strong:#172b3d24
-}
+/* Legacy layout compatibility; canonical tokens declared above. */
+
 #app button:not(.secondary):not(.ops-dot):not(.ops-map-stop):not(.ops-rl-move):not(.ops-rl-pick):not(.ops-code-toggle):not(.ops-search-clear):not(.m-team):not(.m-alert-go):not(.ops-close):not([aria-pressed]):not([aria-current]):not([data-page-target]):not([data-filter]):not(.ops-choice){background-image:none}
 #app :is(#enter,#homeStart,#recordSave){background:var(--blue);box-shadow:none}
 #app #recordSave.is-ready{background:var(--blue)}
-#app .ops-next{border-color:var(--blue);box-shadow:var(--elev-1)}
-#app .ops-next .ops-seq{background:var(--blue);color:white}
-#app .ops-dot[data-state=next]{background:var(--blue);border-color:var(--blue)!important;box-shadow:0 0 0 3px #dce6ef;animation:none}
 #app .ops-dot[data-state=other]{background:#f5f1e9;color:#72592d;border-color:#e5d9c1!important}
-#app .ops-map-stop[data-state=next]{background:var(--blue-soft);color:var(--blue)}
 #app .ops-label{color:var(--blue)}
 #app .ops-progress progress::-webkit-progress-value{background:var(--blue)}
 #app .ops-progress progress::-moz-progress-bar{background:var(--blue)}
-#app .ops-home-metric[data-kind=left]{background:var(--blue-soft);border-color:#ccd9e5}
 #app .ops-page-dock{box-shadow:0 8px 24px -12px #172b3d35}
 #app .ops-page-dock button[aria-current=page]{background:var(--blue-soft);color:var(--blue)}
 #app .ops-actions .ops-ic:not(.ops-ic-rec)::before{background:currentColor;-webkit-mask:var(--ic) center/21px no-repeat;mask:var(--ic) center/21px no-repeat;box-shadow:none;border-radius:0;width:26px;height:26px}
 #app .ops-actions a.button.secondary,#app .ops-actions button.secondary{color:var(--blue)}
 #app :is(a.ops-go-kakao,a.ops-go-naver,a.ops-go-google){background:var(--card)!important;color:var(--blue)!important;border:1px solid var(--sep)!important;box-shadow:none}
 #app .ops-route-segment a.button{background:var(--blue);box-shadow:none}
-#app .ops-safety{background:#f8f5ee;border:1px solid #e5dac4;border-left:3px solid #927342;color:#635131}
 #app .ops-safety a{color:var(--warn)}
 #app .ops-stop[data-status=DELIVERED_DIRECT] :is(.ops-chip,.ops-seq){background:#eaf3ee;color:#29634c}
 #app .ops-stop[data-status=DELIVERED_CONTACTLESS] :is(.ops-chip,.ops-seq){background:#eaf0f6;color:#244d70}
@@ -163,16 +172,7 @@
 #app #servicePill[data-state=waiting]{background:#f5f1e9;color:#72592d}
 #app .ops-rl.is-sel{background:var(--blue-soft);border-color:var(--blue)}
 #app .ops-rl.is-sel .ops-rl-move:not(:disabled){color:var(--blue)!important}
-#recordDialog .ops-choice{--tone:var(--blue);--wash:var(--card);background:var(--card);color:var(--ink);border:1px solid var(--sep);box-shadow:none}
-#recordDialog .ops-choice[data-code=DELIVERED_DIRECT]{--tone:#29634c;--wash:#eaf3ee}
-#recordDialog .ops-choice[data-code=DELIVERED_CONTACTLESS]{--tone:#244d70;--wash:#eaf0f6}
-#recordDialog .ops-choice[data-code=FOLLOW_UP]{--tone:#a03840;--wash:#fbeef0}
-#recordDialog .ops-choice[data-code=URGENT]{--tone:#982c35;--wash:#fbeef0}
-#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]){background:var(--wash);color:var(--tone);border:1px solid var(--sep);border-left:3px solid var(--tone)}
-#recordDialog .ops-choice:has(input:checked){background:var(--wash);color:var(--tone);border-color:var(--tone);outline:2px solid var(--tone);outline-offset:1px;box-shadow:none}
-#recordDialog .ops-choice:has(input:checked) .ops-choice-text strong{color:var(--tone)}
-#recordDialog .ops-choice:has(input:checked) .ops-choice-text small{color:var(--sub)}
-#recordDialog .ops-choice:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
+
 #app.admin .m-root{background:var(--blue);box-shadow:none}
 #app.admin .m-s-ok{background:var(--ok)}
 #app.admin .m-s-other{background:#ad9670}
@@ -180,32 +180,19 @@
 #app.admin .m-team progress::-webkit-progress-value{background:var(--blue)}
 #app.admin .m-team progress::-moz-progress-bar{background:var(--blue)}
 #app.admin .m-ops-time button[aria-pressed=true]{background:var(--blue);box-shadow:none}
-#app.admin .m-today .m-k-other{background:#f5f1e9}
-#app.admin .m-today .m-k-other strong{color:#72592d}
 #app.admin .stop[data-status=DELIVERED_DIRECT]{border-left-color:var(--ok)}
 #app.admin .stop[data-status=DELIVERED_CONTACTLESS]{border-left-color:var(--blue)}
 #app .weather{border:1px solid var(--sep);color:var(--ink)}
 #app .weather-day{background:var(--fill)}
 #app .weather a{color:var(--blue)}
 
-/* Match the older semantic selectors' specificity to avoid saturated legacy fills. */
-#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:checked){background:var(--wash);color:var(--tone);outline:2px solid var(--tone);outline-offset:1px;border-color:var(--tone)}
-#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:checked) strong{color:var(--tone)}
-#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:checked) small{color:var(--sub)}
-#recordDialog .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=FOLLOW_UP],[data-code=URGENT]):has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
-
 /* V2.0.2 — restrained warm orange accent, limited to the next delivery.
    Navy remains the primary action color; semantic delivery colors are unchanged. */
-:root{--meal-accent:#B85C24;--meal-accent-soft:#FFF3E9}
-#app .ops-next{border-color:var(--sep);border-left:3px solid var(--meal-accent)}
+
 #app .ops-next .ops-seq,#app .ops-dot[data-state=next]{background:var(--meal-accent);color:#fff}
-#app .ops-dot[data-state=next]{border-color:var(--meal-accent)!important;box-shadow:0 0 0 3px var(--meal-accent-soft)}
-#app .ops-map-stop[data-state=next]{background:var(--meal-accent-soft);color:var(--meal-accent)}
-#app .ops-next-wrap>.ops-label{color:var(--meal-accent)}
 
 /* V2.0.3 — discreet related-service references in the footer only. */
 /* Reserve space for the fixed mobile/desktop delivery dock after the footer. */
-#app:has(#teamView:not([hidden])) footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 
 /* Related public resources: intentionally subordinate to delivery operations. */
 #app footer .meal-reference{margin:0 auto 14px;padding:12px 0;border-top:1px solid var(--sep);color:var(--sub);font-size:12px;line-height:1.5}
@@ -216,3 +203,164 @@
 #app footer .meal-reference a:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
 #app footer .meal-reference a span{font-size:11px;color:var(--sub2)}
 #app:has(#teamView:not([hidden])) footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+
+/* V2.1 — field UI: Lucian #015/#433 native selection, quiet semantic tones. */
+
+#app .ops-page{min-width:0}
+#app .ops-progress-top{align-items:center}
+#app .ops-home-summary{gap:var(--meal-gap)}
+#app .ops-home-metric{min-width:0;padding:16px 8px;border-radius:var(--meal-radius)}
+#app .ops-home-metric small{font-size:13px;line-height:1.4;color:var(--sub);overflow-wrap:anywhere;text-align:center}
+#app .ops-home-metric strong{font-size:clamp(24px,5vw,32px);line-height:1.15;color:var(--blue)}
+#app .ops-home-metric[data-kind=delivered] strong{color:var(--ok)}
+#app .ops-stop{padding:clamp(14px,3vw,20px);border-radius:var(--meal-radius)}
+#app .ops-stop-head{gap:8px}
+#app .ops-stop-head h3{flex:1 1 100px;font-size:clamp(18px,4vw,23px);line-height:1.35}
+#app .ops-addr{font-size:16px;color:var(--ink)}
+#app .ops-meta{color:var(--sub);line-height:1.5}
+#app .ops-next-wrap>.ops-label{color:var(--meal-accent-ink);font-size:14px}
+#app .ops-actions{gap:8px}
+#app .ops-actions .ops-ic:not(.ops-ic-rec){min-height:64px;box-shadow:none;border-radius:12px}
+#app .ops-actions .ops-ic-rec{background:var(--blue);color:white;box-shadow:none}
+#app .ops-actions .ops-ic-rec:disabled{opacity:.55}
+#app .ops-flag,#app .m-flag{overflow-wrap:anywhere;line-height:1.5}
+#app [data-wellness=URGENT] :is(.ops-flag,.m-flag){color:var(--meal-urgent);background:var(--meal-urgent-soft);border-left:5px solid var(--meal-urgent);font-weight:800}
+#app [data-wellness=URGENT] :is(.ops-flag,.m-flag)::before{content:"!";display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--meal-urgent);color:white;margin-right:6px;font-weight:800}
+#recordDialog .ops-choices .ops-choice[data-code]{--tone:var(--blue);--wash:var(--card);min-width:0;box-shadow:none;background:var(--wash);color:var(--tone);border:1px solid var(--sep);border-radius:var(--meal-radius);padding:12px 36px 12px 12px}
+#recordDialog .ops-choices .ops-choice[data-code=DELIVERED_DIRECT],#recordDialog .ops-choices .ops-choice[data-code=VISITED]{--tone:var(--ok);--wash:var(--ok-soft)}
+#recordDialog .ops-choices .ops-choice[data-code=DELIVERED_CONTACTLESS]{--tone:var(--blue);--wash:var(--blue-soft)}
+#recordDialog .ops-choices .ops-choice[data-code=FOLLOW_UP]{--tone:var(--warn);--wash:var(--warn-soft)}
+#recordDialog .ops-choices .ops-choice[data-code=URGENT]{--tone:var(--meal-urgent);--wash:var(--meal-urgent-soft)}
+#recordDialog .ops-choices .ops-choice:is([data-code=DELIVERED_DIRECT],[data-code=DELIVERED_CONTACTLESS],[data-code=VISITED],[data-code=FOLLOW_UP],[data-code=URGENT]){border-left:3px solid var(--tone)}
+#recordDialog .ops-choices .ops-choice[data-code]:has(input:checked){background:var(--wash);color:var(--tone);border-color:var(--tone);outline:2px solid var(--tone);outline-offset:1px;box-shadow:none}
+#recordDialog .ops-choices .ops-choice[data-code]:has(input:checked) strong{color:var(--tone)}
+#recordDialog .ops-choices .ops-choice[data-code]:has(input:checked) small{color:var(--sub)}
+#recordDialog .ops-choices .ops-choice[data-code]:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
+#recordDialog .ops-choices .ops-choice[data-code=URGENT]{border-left-width:5px}
+#recordDialog .ops-choices .ops-choice[data-code=URGENT] strong::before{content:"! ";font-weight:900}
+#recordDialog .ops-choices .ops-choice:has(input:disabled){opacity:.65;background:var(--fill);color:var(--sub)}
+#recordDialog .ops-choices .ops-choice:has(input:disabled)::before{box-shadow:inset 0 0 0 1.5px var(--sub2)}
+#recordDialog .ops-choices .ops-choice-text{overflow-wrap:anywhere}
+#recordDialog #urgentNote{border:1px solid var(--meal-urgent);border-left-width:5px;color:var(--meal-urgent);background:var(--meal-urgent-soft);font-weight:700}
+
+/* V2.2 — administrator: overview, alerts and team cards share semantic colors. */
+#app.admin .m-section{padding:clamp(14px,3vw,22px);border-radius:var(--meal-radius);min-width:0}
+#app.admin .m-board{background:var(--card);border-top:3px solid var(--blue)}
+#app.admin .m-board-head{align-items:center;gap:8px}
+#app.admin .m-board-rate{flex-wrap:wrap;gap:8px}
+#app.admin .m-board-rate strong{color:var(--blue);font-size:clamp(34px,7vw,48px)}
+#app.admin .m-kpis{gap:10px}
+#app.admin .m-kpi{min-width:0;background:var(--card);border:1px solid var(--sep);border-radius:12px;padding:14px 12px}
+#app.admin .m-kpi small{color:var(--sub);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#app.admin .m-kpi strong{color:var(--blue);font-size:clamp(20px,4vw,28px);line-height:1.3;overflow-wrap:anywhere}
+#app.admin .m-today .m-k-ok{background:var(--ok-soft)}
+#app.admin .m-today .m-k-ok strong{color:var(--ok)}
+#app.admin .m-today .m-k-other{background:var(--fill)}
+#app.admin .m-today .m-k-other strong{color:var(--sub)}
+#app.admin .m-today :is(.m-warm,.m-hot){background:var(--warn-soft);border-color:var(--warn)}
+#app.admin .m-today :is(.m-warm,.m-hot) strong{color:var(--warn)}
+#app.admin .m-today .m-hot{border-left:4px solid var(--meal-urgent)}
+#app.admin .m-alert.m-warn{background:var(--warn-soft);color:var(--warn);box-shadow:inset 3px 0 0 var(--warn)}
+#app.admin .m-alert.m-urgent{background:var(--meal-urgent-soft);color:var(--meal-urgent);box-shadow:inset 5px 0 0 var(--meal-urgent)}
+#app.admin .m-alert-go{white-space:normal;overflow-wrap:anywhere}
+#app.admin .m-team{min-width:0;background:var(--card);border-radius:12px;padding:12px;box-shadow:none}
+#app.admin .m-team[data-kind=visit]{background:var(--fill)}
+#app.admin .m-team[data-alert=warn]{border-color:var(--warn)}
+#app.admin .m-team[data-alert=urgent]{border-color:var(--meal-urgent);border-left-width:4px}
+#app.admin .m-team:is(:hover,:focus-visible){border-color:var(--blue);box-shadow:var(--elev-1)}
+#app.admin .m-team strong,#app.admin .m-team small{overflow-wrap:anywhere}
+#app.admin .m-ops-switch{background:var(--fill);border-radius:12px}
+#app.admin .m-ops-switch button{min-width:0;min-height:48px;white-space:normal}
+#app.admin .m-ops-switch button[data-open=true][aria-pressed=true]{background:var(--ok);color:white}
+#app.admin .m-ops-switch button[data-open=false][aria-pressed=true]{background:var(--warn);color:white}
+#app.admin .m-ops-time button[aria-pressed=true]{background:var(--blue)!important;color:white!important}
+#app.admin .m-ops[data-state=waiting]{box-shadow:none;border-color:var(--sep);border-left:3px solid var(--meal-accent)}
+#app.admin .m-filters{gap:10px}
+#app.admin .m-filters>div{min-width:0}
+#app.admin .m-filters :is(input,select){width:100%;min-width:0;min-height:48px;border:1px solid var(--sep);background:var(--card);color:var(--ink)}
+#app.admin .m-group{border-color:var(--sep);background:var(--card)}
+#app.admin .m-group summary{min-height:44px;color:var(--blue)}
+#app.admin .table-scroll{max-width:100%;overflow-x:auto}
+#app.admin .admin-table th{background:var(--fill);color:var(--ink)}
+#app.admin .admin-table td{border-color:var(--sep)}
+@media(max-width:420px){#app.admin .m-kpis,#app.admin .m-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#app.admin .m-kpi{padding:12px 8px}#app.admin .m-ops-head{flex-wrap:wrap}}
+
+/* V2.3 — map and order: preserve routing and reorder rules. */
+#app .ops-map-page .ops-sheet-body{min-width:0;overflow:visible;padding:12px 0;gap:10px}
+#app .ops-map-page .ops-map-frame{height:clamp(230px,46dvh,520px);max-height:none;border-radius:var(--meal-radius)}
+#app .ops-map-page .ops-map-nav{gap:8px}
+#app .ops-map-page .ops-map-nav button{min-height:44px;white-space:normal}
+#app .ops-map-page .ops-map-addr{overflow-wrap:anywhere;line-height:1.5}
+#app .ops-map-stop[aria-pressed=true]{outline:2px solid var(--blue);outline-offset:2px}
+#app .ops-map-stop[data-state=next]{background:var(--meal-accent-soft);color:var(--meal-accent-ink)}
+#app .ops-map-stop[data-state=done]{background:var(--ok-soft);color:var(--ok)}
+#app .ops-map-route{padding:16px;border-radius:var(--meal-radius);box-shadow:var(--elev-1)}
+#app .ops-map-route .ops-route-go{gap:8px}
+#app .ops-route-go :is(a,button):not([hidden]){min-height:46px;white-space:normal;overflow-wrap:anywhere}
+#app .ops-route-segment{gap:10px;flex-wrap:wrap}
+#app .ops-route-segment strong{min-width:0;overflow-wrap:anywhere}
+#app .ops-route-segment a.button{min-height:44px;border-radius:12px}
+#app .ops-rl{grid-template-columns:minmax(0,1fr) 48px 48px;gap:6px;padding:6px;border-radius:12px;box-shadow:none}
+#app .ops-rl-pick{min-width:0;min-height:58px;grid-template-columns:30px minmax(0,1fr)}
+#app .ops-rl-name{overflow-wrap:anywhere}
+#app .ops-rl-addr{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#app .ops-rl.is-sel{box-shadow:inset 0 0 0 1px var(--blue);border-color:var(--blue);background:var(--blue-soft)}
+#app .ops-rl-move{min-height:48px!important}
+#app .ops-rl-move:disabled{opacity:.45;cursor:not-allowed}
+#app .ops-order-actions button{min-height:48px}
+#app #opsTabs button{min-width:0;white-space:normal;line-height:1.3}
+#app .ops-search input{border:1px solid var(--sep);box-shadow:none}
+#app .ops-search-clear{min-height:44px!important}
+@media(max-width:350px){#app .ops-rl{grid-template-columns:minmax(0,1fr) 44px 44px;gap:4px}#app .ops-route-go{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* V2.4 — small-screen and keyboard usability. */
+#app :is(button,a.button,input,select):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#app :is(button,a.button){touch-action:manipulation}
+#app .ops-page-dock{box-sizing:border-box;max-width:calc(100% - 16px);bottom:max(8px,env(safe-area-inset-bottom));border-radius:18px}
+#app .ops-page-dock button{min-width:0;min-height:58px;font-size:12px;padding:6px 2px;line-height:1.2}
+#app .ops-page-dock button[aria-current=page]{color:var(--blue);background:var(--blue-soft)}
+#app .ops-page-dock:has(#tabMap[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+#app .ops-page-dock button[hidden]{display:none!important}
+#app #teamView:not([hidden]){padding-bottom:12px}
+#app footer{overflow-wrap:anywhere}
+#recordDialog{box-sizing:border-box;max-width:100%;max-height:calc(100dvh - 12px)}
+#recordDialog form{min-height:0;max-height:inherit;overflow:hidden}
+#recordDialog .ops-dialog-head{flex:none}
+#recordDialog .ops-dialog-head>div{min-width:0;overflow-wrap:anywhere}
+#recordDialog .ops-dialog-head button{min-height:44px;flex-shrink:0}
+#recordDialog .ops-sheet-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:12px}
+#recordDialog .ops-sheet-foot{flex:none;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#recordDialog #recordSave{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#recordDialog #photoPanel:not([hidden]){display:block;border:1px solid var(--sep);background:var(--fill);padding:12px;border-radius:12px;overflow-wrap:anywhere}
+#recordDialog #photoPanel input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:6px}
+#recordDialog #photoPanel input::file-selector-button{min-height:44px;color:var(--blue);background:var(--card);border:1px solid var(--sep);border-radius:8px;font:inherit}
+#app .weather-guide span,#app .weather-day[data-delivery=true] .weather-hour{color:var(--meal-accent-ink)}
+#app .weather .weather-day[data-now=true] .weather-hour{color:var(--blue)}
+#app .weather-days{scroll-padding-inline:4px;scroll-snap-type:x proximity}
+#app .weather-day{scroll-snap-align:start}
+@media(max-width:580px){
+ #app .ops-sticky-head{padding:5px 0 8px}
+ #app .ops-sticky-head .ops-progress{padding:10px 12px}
+ #app .ops-sticky-head .ops-bar h2{font-size:20px}
+ #app .ops-progress-top #leftText{font-size:26px}
+ #app .ops-page-dock button{font-size:11px;min-height:54px}
+ #recordDialog{max-height:calc(100dvh - 8px)}
+}
+@media(max-width:390px){#app .ops-home-summary{gap:8px}#app .ops-page-dock{gap:2px;padding:4px}#recordDialog .ops-choices{grid-template-columns:1fr}#recordDialog .ops-choice{min-height:64px}}
+@media(max-height:500px) and (orientation:landscape){#app .ops-sticky-head{position:static}#recordDialog .ops-dialog-head{padding:8px 12px}#recordDialog .ops-sheet-foot{padding-top:6px}}
+@media(prefers-reduced-motion:reduce){#app .ops-page-dock button::before,#recordDialog .ops-choice::before,#recordDialog .ops-choice::after{transition:none!important;animation:none!important}#app .weather-days{scroll-snap-type:none;scroll-behavior:auto}}
+
+/* V2.5 — canonical accents and legacy specificity compatibility. */
+#app .ops-next{border:1px solid var(--sep);border-left:3px solid var(--meal-accent);box-shadow:var(--elev-1)}
+#app .ops-next .ops-seq,#app .ops-dot[data-state=next]{background:var(--meal-accent);color:#fff}
+#app .ops-dot[data-state=next]{border-color:var(--meal-accent)!important;box-shadow:0 0 0 3px var(--meal-accent-soft);animation:none}
+#app .ops-safety{background:var(--fill);color:var(--ink);border:1px solid var(--sep);border-left:3px solid var(--warn)}
+#app .ops-home-metric[data-kind=left]{background:var(--blue-soft);border-color:#ccd9e5}
+#app .ops-title h1{color:var(--ink)}
+#app .ops-title p,#app .access-note,#app footer{color:var(--sub)}
+#app .ops-page-dock button::before{background:currentColor}
+#app .ops-map-stop[data-state=next]{color:var(--meal-accent-ink)}
+#app .weather .weather-day[data-delivery=true]{border-color:#ead4c4;background:var(--meal-accent-soft)}
+#app .weather .weather-day[data-now=true]{border-color:var(--blue)}
+#recordDialog .ops-choice:has(input:checked)::after{background:var(--tone)}
+#recordDialog .ops-choices .ops-choice[data-code=URGENT]:has(input:checked){border-left-width:5px}
