@@ -39,7 +39,7 @@ test('hourly weather: incomplete response clears stale cards and shows retry mes
  assert.match(app.nodes.status.textContent,/다시 조회/);assert.equal(app.nodes.refresh.disabled,false);
 });
 test('footer links: discreet external references and no referrer',()=>{
- const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');const footer=html.match(/<nav class="footer-resources"[\s\S]*?<\/nav>/)?.[0]||'';
+ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');const footer=html.match(/<nav class="meal-reference"[\s\S]*?<\/nav>/)?.[0]||'';
  assert.match(footer,/https:\/\/daily-jh\.github\.io\/osansegyo-welfare-resources\//);
  assert.match(footer,/https:\/\/daily-jh\.github\.io\/osansegyo-welfare-resources\/youth-risk\//);
  assert.equal((footer.match(/rel="noopener noreferrer"/g)||[]).length,2);
