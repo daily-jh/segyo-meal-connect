@@ -212,3 +212,13 @@
 @media(max-width:480px){#app footer .footer-resources{gap:0 9px}#app footer .footer-resources>span{flex-basis:100%}}
 /* Reserve space for the fixed mobile/desktop delivery dock after the footer. */
 #app:has(#teamView:not([hidden])) footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+
+/* Related public resources: intentionally subordinate to delivery operations. */
+#app footer .meal-reference{margin:0 auto 14px;padding:12px 0;border-top:1px solid var(--sep);color:var(--sub);font-size:12px;line-height:1.5}
+#app footer .meal-reference>span{display:block;font-size:11px;color:var(--sub2)}
+#app footer .meal-reference>div{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px}
+#app footer .meal-reference a{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 3px;color:var(--blue-ink);font-size:12px;font-weight:600;text-decoration:none}
+#app footer .meal-reference a:hover{text-decoration:underline}
+#app footer .meal-reference a:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+#app footer .meal-reference a span{font-size:11px;color:var(--sub2)}
+#app:has(#teamView:not([hidden])) footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
