@@ -95,3 +95,21 @@ test('master can open without the time limit; editor shortcuts open, follow sche
  c.disableOperation_();assert.equal(p.m.has('SERVICE_ANYTIME'),false);assert.throws(()=>c.openAnytime_(),/NOT_ENABLED/);assert.throws(()=>c.opsSetAnytime_('TEAM-00',true),/NOT_ENABLED/);
  const b=fs.readFileSync('gas/dist/Bundle.gs','utf8');for(const f of ["q.action==='ops.setAnytime'",'function openAnytime()','function followSchedule()','function closeService()'])assert.ok(b.includes(f),f);
 });
+
+test('내방 전용 계정(TEAM-90): 내방 대상자만 보이고, 배달팀 명단에는 나오지 않으며 내방 수령으로 기록한다',()=>{
+ const c=load(props()),d=data();
+ d.recipients.push(['R-2026-009','합성내방','합성 주소 9','','','','이용 중','내방','','','','합성동A','']);
+ d.recipients.push(['R-2026-010','합성종결','합성 주소 10','','','','종결','내방','','','','합성동A','']);
+ assert.throws(()=>c.pilotRoute_(d,'TEAM-90'),/FORBIDDEN/,'계정 행이 없으면 막힘');
+ d.teams.push(['TEAM-90','내방 수령','','활동 중','','','','내방','발급 완료']);
+ const v=plain(c.pilotRoute_(d,'TEAM-90'));
+ assert.equal(v.visit,true);assert.deepEqual(v.rows.map(r=>[r.id,r.name,r.sequence,r.assignment]),[['V-R-2026-009','합성내방',1,'확정']]);
+ assert.ok(!JSON.stringify(v).includes('합성 주소 9'),'내방 명단에는 주소를 싣지 않음');
+ assert.ok(!plain(c.pilotRoute_(d,'TEAM-01')).rows.some(r=>r.name==='합성내방'));
+ const plan=plain(c.opsPlanRecord_(d,[LOG],'TEAM-90',q({assignment_id:'V-R-2026-009',result:'VISITED',wellness:'NORMAL'}),'2026-12-11','t'));
+ assert.deepEqual(plan.row,[uuid,'V-R-2026-009','TEAM-90','1','전달완료(내방)','특이사항 없음','t','R-2026-009','2026-12-11',1,'']);
+ assert.throws(()=>c.opsPlanRecord_(d,[LOG],'TEAM-90',q({assignment_id:'V-R-2026-009',result:'DELIVERED_CONTACTLESS',wellness:'UNCHECKED'}),'2026-12-11','t'),/INVALID_RESULT/);
+ assert.throws(()=>c.opsPlanRecord_(d,[LOG],'TEAM-01',q({result:'VISITED'}),'2026-12-11','t'),/INVALID_RESULT/);
+ assert.throws(()=>c.opsPlanRecord_(d,[LOG],'TEAM-01',q({assignment_id:'V-R-2026-009',result:'VISITED'}),'2026-12-11','t'),/FORBIDDEN/);
+ const m=plain(c.pilotRoute_(d,'TEAM-00'));assert.ok(m.teams.some(t=>t.id==='TEAM-90'&&t.count===1));
+});

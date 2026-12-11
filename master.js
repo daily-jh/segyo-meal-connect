@@ -13,7 +13,7 @@ const MasterView=(()=>{
    const info=listed.find(t=>clean(t.team)===name)||{};
    const list=rows.filter(r=>clean(r.team)===name).sort((a,b)=>a.sequence-b.sequence);
    const areas={};for(const r of list){const a=clean(r.area)||'행정동 미기재';areas[a]=(areas[a]||0)+1;}
-   const done=list.filter(r=>r.status&&r.status!=='PENDING'),ok=['DELIVERED_DIRECT','DELIVERED_CONTACTLESS','DELIVERED_PROXY'];
+   const done=list.filter(r=>r.status&&r.status!=='PENDING'),ok=['DELIVERED_DIRECT','DELIVERED_CONTACTLESS','DELIVERED_PROXY','VISITED'];
    return {done:done.length,left:list.length-done.length,other:done.filter(r=>!ok.includes(r.status)).length,followUp:done.filter(r=>r.wellness==='FOLLOW_UP').length,urgent:done.filter(r=>r.wellness==='URGENT').length,id:clean(info.id),team:name,kind:clean(info.kind),count:list.length,confirmed:list.filter(r=>r.assignment==='확정').length,pending:list.filter(r=>r.assignment!=='확정').length,quantity:list.reduce((n,r)=>n+(Number.isFinite(r.quantity)&&r.quantity>0?r.quantity:0),0),noQuantity:list.filter(r=>!(Number.isFinite(r.quantity)&&r.quantity>0)).length,receiptCheck:list.filter(r=>r.receipt!=='배달').length,noPhone:list.filter(r=>!clean(r.phone)).length,areas,rows:list};
   });
   const areaNames=[...new Set(rows.map(r=>clean(r.area)||'행정동 미기재'))].sort((a,b)=>a.localeCompare(b,'ko'));
@@ -49,7 +49,7 @@ const MasterView=(()=>{
  }
  function table(head,body){const scroll=el('div','','table-scroll');const tb=el('table','','admin-table');const tr=el('tr');for(const h of head)tr.append(el('th',h));const th=el('thead');th.append(tr);const tbody=el('tbody');for(const r of body){const row=el('tr');for(const c of r)row.append(el('td',c));tbody.append(row);}tb.append(th,tbody);scroll.append(tb);return scroll;}
  function section(title,...kids){const s=el('section','','m-section');s.append(el('h3',title),...kids);return s;}
- const RESULT={DELIVERED_DIRECT:'대면 전달',DELIVERED_CONTACTLESS:'비대면 전달',DELIVERED_PROXY:'대리 수령',ABSENT:'부재',REFUSED:'수령 거부',RESCHEDULED:'재방문 예정',CANCELLED:'배달 취소',RECORDED:'기록됨'};
+ const RESULT={DELIVERED_DIRECT:'대면 전달',DELIVERED_CONTACTLESS:'비대면 전달',DELIVERED_PROXY:'대리 수령',VISITED:'내방 수령',ABSENT:'부재',REFUSED:'수령 거부',RESCHEDULED:'재방문 예정',CANCELLED:'배달 취소',RECORDED:'기록됨'};
  const WELL={NORMAL:'특이사항 없음',UNCHECKED:'확인하지 못함',FOLLOW_UP:'담당자 확인 필요',URGENT:'긴급상황'};
  function dayText(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||''));if(!m)return '';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return (+m[2])+'월 '+(+m[3])+'일('+'일월화수목금토'[d.getUTCDay()]+')';}
  function opsPanel(data,s,opts){

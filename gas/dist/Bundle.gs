@@ -4,7 +4,7 @@
 const HEADERS={RECIPIENTS:['recipient_id','name','address','detail','phone','note','active','receipt_type','caseworker','contact_alternative','map_building'],VOLUNTEERS:['volunteer_id','name','team','active','code_hash','phone','organization'],SCHEDULE:['schedule_id','date','start','end','active','description'],ASSIGNMENTS:['assignment_id','schedule_id','recipient_id','volunteer_id','sequence','quantity','row_version'],DELIVERY_LOG:['request_id','assignment_id','volunteer_id','row_version','result','wellness','created_at','recipient_id','service_date','quantity','schedule_id'],MONITORING:['report_id','assignment_id','wellness','follow_up','status'],SETTINGS:['key','value'],AUDIT_LOG:['event_id','actor','action','target','outcome','timestamp']};
 const SHEET_NAMES={"RECIPIENTS":"대상자관리","VOLUNTEERS":"봉사자관리","SCHEDULE":"배달일정","ASSIGNMENTS":"배달배정","DELIVERY_LOG":"배달기록","MONITORING":"안부확인","SETTINGS":"시스템설정","AUDIT_LOG":"접근기록"};
 const SHEET_HEADERS={"RECIPIENTS":["대상자번호","대상자명","도로명주소","상세주소(동·호수)","연락처","배달 유의사항","이용 상태","수령 방식","담당 사회복지사","대체 연락처","지도용 동 번호"],"VOLUNTEERS":["봉사자번호","봉사자명","배달조","활동 상태","접속코드 검증값","연락처","소속"],"SCHEDULE":["일정번호","회기일","시작시간","종료시간","운영 상태","일정 내용"],"ASSIGNMENTS":["배정번호","일정번호","대상자번호","봉사자번호","방문 순서","제공 수량","수정 버전"],"DELIVERY_LOG":["요청번호","배정번호","봉사자번호","수정 버전","배달 결과","안부 확인","기록 시각","대상자번호","서비스 제공일","제공 수량","일정번호"],"MONITORING":["보고번호","배정번호","안부 확인","후속 조치","처리 상태"],"SETTINGS":["설정 항목","설정값"],"AUDIT_LOG":["기록번호","사용자","수행 업무","접근 대상","처리 결과","기록 시각"]};
-const RESULT_KO={"DELIVERED_DIRECT":"전달완료(대면)","DELIVERED_CONTACTLESS":"전달완료(비대면)","DELIVERED_PROXY":"전달완료(대리수령)","ABSENT":"부재·미전달","REFUSED":"수령 거부","RESCHEDULED":"재방문 예정","CANCELLED":"배달 취소"};
+const RESULT_KO={"DELIVERED_DIRECT":"전달완료(대면)","DELIVERED_CONTACTLESS":"전달완료(비대면)","DELIVERED_PROXY":"전달완료(대리수령)","VISITED":"전달완료(내방)","ABSENT":"부재·미전달","REFUSED":"수령 거부","RESCHEDULED":"재방문 예정","CANCELLED":"배달 취소"};
 const WELL_KO={"UNCHECKED":"확인하지 못함","NORMAL":"특이사항 없음","FOLLOW_UP":"담당자 확인 필요","URGENT":"긴급상황"};
 function sheet_(ss,key){const s=ss.getSheetByName(SHEET_NAMES[key]);if(!s)throw Error('NOT_CONFIGURED');return s;}
 function decode_(map,value){return Object.keys(map).find(k=>map[k]===value)||'';}
@@ -101,7 +101,7 @@ function adminDashboardData(year,month){
   const unique=rows=>new Set(rows.map(x=>x[0])).size===rows.length;
   if(![r,t,a,s,l].every(unique)||r.some(x=>/^R-DEMO-/.test(x[0]))||t.some(x=>/^V-DEMO-/.test(x[0]))||a.some(x=>/^D-DEMO-/.test(x[0]))||s.some(x=>/^S-DEMO-/.test(x[0]))||l.some(x=>/^D-DEMO-/.test(x[1])||/^R-DEMO-/.test(x[7])))throw Error('NOT_CONFIGURED');
   const rid=new Set(r.map(x=>x[0])),tid=new Set(t.map(x=>x[0])),sid=new Set(s.map(x=>x[0]));
-  const invalid=a.filter(x=>!rid.has(x[2])||(x[1]&&!sid.has(x[1]))||(x[3]&&!tid.has(x[3]))||(x[7]==='확정'&&(!x[1]||!x[3]||!Number.isInteger(Number(x[4]))||Number(x[4])<1||!Number.isInteger(Number(x[5]))||Number(x[5])<1))).length;
+  const invalid=a.filter(x=>!rid.has(x[2])||(x[1]&&!sid.has(x[1]))||(x[3]&&!tid.has(x[3]))||(x[7]==='확정'&&(!x[3]||!Number.isInteger(Number(x[4]))||Number(x[4])<1||!Number.isInteger(Number(x[5]))||Number(x[5])<1))).length;
   const prefix=year+'-'+String(month).padStart(2,'0'),period=l.filter(x=>String(x[8]).startsWith(prefix)),done=period.filter(x=>String(x[4]).startsWith('전달완료'));
   return {mode:'INSTITUTION_ADMIN',year,month,activeRecipients:r.filter(x=>x[6]==='이용 중').length,activeVolunteers:t.filter(x=>x[3]==='활동 중').length,registeredTeams:t.length,pendingTeams:t.filter(x=>x[3]==='활동 확인 필요').length,pendingAssignments:a.filter(x=>x[7]==='미확정').length,confirmedAssignments:a.filter(x=>x[7]==='확정').length,invalidAssignments:invalid,endingRecipients:r.filter(x=>x[15]).length,processed:period.length,delivered:done.length,people:new Set(done.map(x=>x[7])).size,quantity:done.reduce((n,x)=>n+(Number(x[9])||0),0),volunteers:new Set(period.map(x=>x[2])).size,followup:period.filter(x=>['담당자 확인 필요','긴급상황'].includes(x[5])).length,trend:Array.from({length:12},(_,i)=>l.filter(x=>String(x[8]).startsWith(year+'-'+String(i+1).padStart(2,'0'))&&String(x[4]).startsWith('전달완료')).length),recipients:r.map(x=>[x[0],x[1],x[11]||'',x[6]||'',x[12]||'',x[15]||'']),teams:t.map(x=>[x[0],x[1],x[7]||'',x[3]||'',x[8]||'']),schedules:s.filter(x=>String(x[1]).startsWith(prefix)).map(x=>[x[0],x[1],x[2],x[3],x[4]]),sheetUrl:ss.getUrl()};
  });
@@ -131,6 +131,20 @@ function pilotRecords_(grid,key){
 }
 // V0.9.8: TEAM-00 = 배달 전용 마스터(모든 배달팀 명단 조회 전용). 직원 배달 A·B는 기존 실무자 팀 TEAM-04·TEAM-05.
 const PILOT_MASTER_ID='TEAM-00';
+// V1.1: TEAM-90 = 내방 전용 계정(지훈 팀장 요청, 2026-12-11). 대상자관리에서 수령 방식이 '내방'이고 이용 중인 분만 보여 주고,
+// 배정 없이 복지관에서 받아 가신 것을 기록한다. 내방 대상자는 배달팀 명단에는 나오지 않는다(기존 규칙).
+const PILOT_VISIT_ID='TEAM-90';
+const OPS_VISIT_RESULTS=['VISITED','DELIVERED_PROXY','ABSENT','CANCELLED'];
+function pilotVisitRoute_(data){
+ const recipients=pilotRecords_(data.recipients,'recipients'),teams=pilotRecords_(data.teams,'teams');
+ const t=teams.find(r=>pilotClean_(r[0])===PILOT_VISIT_ID);
+ if(!t||!['활동 중','활동 확인 필요'].includes(pilotClean_(t[3])))throw Error('FORBIDDEN');
+ const rows=recipients.filter(r=>pilotClean_(r[6])==='이용 중'&&pilotClean_(r[7])==='내방').map(r=>{
+  const rid=pilotClean_(r[0]);if(!/^R-\d{4}-\d{3,}$/.test(rid)||!pilotClean_(r[1]))throw Error('SCHEMA_ERROR');
+  return {id:'V-'+rid,recipient:rid,name:pilotClean_(r[1]),phone:pilotClean_(r[4]),area:pilotClean_(r[11]),receipt:'내방',assignment:'확정',quantity:1};
+ }).sort((a,b)=>a.recipient.localeCompare(b.recipient)).map((r,i)=>Object.assign(r,{sequence:i+1}));
+ return {team:pilotClean_(t[1])||'내방 수령',mode:'READ_ONLY_PILOT',visit:true,rows:rows};
+}
 function pilotMasterRoute_(data){
  const teams=pilotRecords_(data.teams,'teams'),m=teams.find(r=>pilotClean_(r[0])===PILOT_MASTER_ID);
  if(!m||!['활동 중','활동 확인 필요'].includes(pilotClean_(m[3])))throw Error('FORBIDDEN');
@@ -141,6 +155,7 @@ function pilotMasterRoute_(data){
 function pilotRoute_(data,id){
  if(!/^TEAM-\d{2,}$/.test(id))throw Error('FORBIDDEN');
  if(id===PILOT_MASTER_ID)return pilotMasterRoute_(data);
+ if(id===PILOT_VISIT_ID)return pilotVisitRoute_(data);
  const recipients=pilotRecords_(data.recipients,'recipients'),teams=pilotRecords_(data.teams,'teams'),assignments=pilotRecords_(data.assignments,'assignments');
  const t=teams.find(r=>pilotClean_(r[0])===id);
  if(!t||!['활동 중','활동 확인 필요'].includes(pilotClean_(t[3])))throw Error('FORBIDDEN');
@@ -153,7 +168,7 @@ function pilotRoute_(data,id){
   seen[rid]=true;positions[seq]=true;
   if(pilotClean_(r[6])!=='이용 중'||pilotClean_(r[7])==='내방')return null;
   if(!pilotClean_(r[1])||!pilotClean_(r[2]))throw Error('SCHEMA_ERROR');
-  return {id:pilotClean_(a[0]),sequence:seq,name:pilotClean_(r[1]),address:pilotClean_(r[2]),detail:pilotClean_(r[3]),phone:pilotClean_(r[4]),area:pilotClean_(r[11]),receipt:pilotClean_(r[7])||'확인 필요',assignment:pilotClean_(a[7]),quantity:pilotPositive_(a[5])?Number(a[5]):null};
+  return {id:pilotClean_(a[0]),sequence:seq,name:pilotClean_(r[1]),address:pilotClean_(r[2]),detail:pilotClean_(r[3]),phone:pilotClean_(r[4]),area:pilotClean_(r[11]),receipt:pilotClean_(r[7])||'확인 필요',assignment:pilotClean_(a[7]),quantity:pilotPositive_(a[5])?Number(a[5]):null,building:/^\d{1,4}[A-Za-z]?\s*동$/.test(pilotClean_(r[10]))?pilotClean_(r[10]).replace(/\s/g,''):''};
  }).filter(Boolean).sort((a,b)=>a.sequence-b.sequence);
  return {team:pilotClean_(t[1]),mode:'READ_ONLY_PILOT',rows:rows};
 }
@@ -212,7 +227,7 @@ function opsMerge_(out,grid,today){
 }
 function opsCheckRecord_(q){
  if(!q||typeof q.assignment_id!=='string'||!/^[A-Za-z0-9-]{1,40}$/.test(q.assignment_id)||typeof q.request_id!=='string'||!/^[a-f0-9-]{36}$/.test(q.request_id))throw Error('INVALID_REQUEST');
- if(!RESULTS.includes(q.result)||!WELL.includes(q.wellness)||(q.result!=='DELIVERED_DIRECT'&&q.wellness==='NORMAL'))throw Error('INVALID_RESULT');
+ if(!(RESULTS.includes(q.result)||q.result==='VISITED')||!WELL.includes(q.wellness)||(!['DELIVERED_DIRECT','VISITED'].includes(q.result)&&q.wellness==='NORMAL'))throw Error('INVALID_RESULT');
 }
 // Pure part, tested without Apps Script: returns the row to append, or {duplicate:true}.
 function opsPlanRecord_(data,grid,id,q,today,stamp){
@@ -220,12 +235,13 @@ function opsPlanRecord_(data,grid,id,q,today,stamp){
  opsCheckRecord_(q);
  const route=pilotRoute_(data,id),row=route.rows.find(r=>r.id===q.assignment_id);
  if(!row)throw Error('FORBIDDEN');
+ if(route.visit?!OPS_VISIT_RESULTS.includes(q.result):q.result==='VISITED')throw Error('INVALID_RESULT');
  if(row.assignment!=='확정')throw Error('NOT_CONFIRMED');
- const a=pilotRecords_(data.assignments,'assignments').find(x=>pilotClean_(x[0])===q.assignment_id);
+ const a=route.visit?['','','',row.recipient,'','','1']:pilotRecords_(data.assignments,'assignments').find(x=>pilotClean_(x[0])===q.assignment_id);
  const old=grid.slice(1).find(r=>pilotClean_(r[0])===q.request_id);
  if(old){if(pilotClean_(old[1])!==q.assignment_id||pilotClean_(old[2])!==id||pilotClean_(old[4])!==RESULT_KO[q.result]||pilotClean_(old[5])!==WELL_KO[q.wellness])throw Error('REQUEST_CONFLICT');return {duplicate:true};}
  if(grid.slice(1).some(r=>pilotClean_(r[1])===q.assignment_id&&pilotClean_(r[8])===today))throw Error('CONFLICT');
- return {row:[q.request_id,q.assignment_id,id,pilotClean_(a[6])||'1',RESULT_KO[q.result],WELL_KO[q.wellness],stamp,pilotClean_(a[2]),today,row.quantity||'',pilotClean_(a[1])]};
+ return {row:[q.request_id,q.assignment_id,id,pilotClean_(a[6])||'1',RESULT_KO[q.result],WELL_KO[q.wellness],stamp,route.visit?row.recipient:pilotClean_(a[2]),today,row.quantity||'',route.visit?'':pilotClean_(a[1])]};
 }
 function opsRecord_(id,q){
  const s=opsState_();if(!s.enabled)throw Error('NOT_ENABLED');opsGate_(s);
@@ -262,7 +278,7 @@ function auditPilotReadiness_(){
  const ids=t.map(x=>pilotClean_(x[0])).filter(x=>x!==PILOT_MASTER_ID).sort();
  for(const team of ids){try{const out=pilotRoute_(d,team);counts.push({team:team,count:out.rows.length});if(!out.rows.length)warnings.push(team+': NO_DELIVERY');}catch(_){errors.push(team+': SCHEMA_OR_ACCESS_ERROR');}}
  if(t.some(x=>pilotClean_(x[0])===PILOT_MASTER_ID)){try{counts.push({team:PILOT_MASTER_ID,count:pilotRoute_(d,PILOT_MASTER_ID).rows.length});}catch(_){errors.push(PILOT_MASTER_ID+': SCHEMA_OR_ACCESS_ERROR');}}
- const assigned=new Set(a.map(x=>pilotClean_(x[2])));if(assigned.size!==r.length||r.some(x=>!assigned.has(pilotClean_(x[0]))))errors.push('RECIPIENT_COVERAGE');
+ const assigned=new Set(a.map(x=>pilotClean_(x[2]))),need=r.filter(x=>pilotClean_(x[7])!=='내방');if(need.some(x=>!assigned.has(pilotClean_(x[0]))))errors.push('RECIPIENT_COVERAGE');const visits=r.filter(x=>pilotClean_(x[6])==='이용 중'&&pilotClean_(x[7])==='내방').length;if(visits&&!t.some(x=>pilotClean_(x[0])===PILOT_VISIT_ID))warnings.push('VISIT_ACCOUNT_MISSING');
  const result={recipients:r.length,teams:t.filter(x=>pilotClean_(x[0])!==PILOT_MASTER_ID).length,master:t.some(x=>pilotClean_(x[0])===PILOT_MASTER_ID),assignments:a.length,counts:counts,errors:errors,warnings:warnings,ready:errors.length===0};Logger.log(JSON.stringify(result));return JSON.stringify(result);
 }
 
@@ -309,6 +325,21 @@ function addDeliveryTeams_(){
 }
 function issueCodesFor_(ids){const p=P(),done=[];for(const id of ids){p.setProperty('ISSUE_TEAM_ID',id);issueTeamCode_();done.push(id);}return '발급 완료: '+done.join(', ')+' (코드는 실행 로그에서 확인)';}
 function issueMasterCode_(){return issueCodesFor_([PILOT_MASTER_ID]);}
+// V1.1: 내방 전용 계정(TEAM-90) 행을 봉사자관리·배달팀 접속코드 탭에 추가한다(이미 있으면 건너뜀). 코드는 issueVisitCode로 따로 발급한다.
+function addVisitAccount_(){
+ adminIdentity_();const p=P(),id=p.getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');
+ return locked_(()=>{
+  const ss=SpreadsheetApp.openById(id),vs=sheet_(ss,'VOLUNTEERS'),register=ss.getSheetByName('배달팀 접속코드');
+  const v=vs.getDataRange().getDisplayValues(),r=register&&register.getDataRange().getDisplayValues();
+  if(!r||v[0][0]!=='봉사자번호'||v[0][7]!=='구분'||r[1][0]!=='팀번호'||r[1][2]!=='예비 접속코드')throw Error('NOT_CONFIGURED');
+  let added=false;
+  if(!v.some(x=>x[0]===PILOT_VISIT_ID)){vs.appendRow([PILOT_VISIT_ID,'내방 수령','','활동 중','','','','내방','미발급']);added=true;}
+  if(!r.some(x=>x[0]===PILOT_VISIT_ID))register.appendRow([PILOT_VISIT_ID]);
+  SpreadsheetApp.flush();
+  return added?'추가 완료: '+PILOT_VISIT_ID+' 내방 수령':'추가할 행 없음(이미 있음)';
+ });
+}
+function issueVisitCode_(){return issueCodesFor_([PILOT_VISIT_ID]);}
 
 // V1.0: 운영 기능 켜기/끄기(기관 계정, 편집기). 켜면 미운영 상태로 시작하고, 마스터 화면의 운영 버튼으로 연다.
 function enableOperation_(){adminIdentity_();const p=P();if(p.getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');p.setProperties({PRODUCTION_ENABLED:'YES',SERVICE_OPEN:'NO'});return '운영 기능 켜짐(현재 미운영). 마스터 화면에서 운영 버튼을 누르면 봉사팀 화면이 열립니다.';}
@@ -324,6 +355,8 @@ function issueAllPilotCodes(){return issueAllPilotCodes_();}
 function auditPilot(){return auditPilotReadiness_();}
 function addDeliveryTeams(){return addDeliveryTeams_();}
 function issueMasterCode(){return issueMasterCode_();}
+function addVisitAccount(){const m=addVisitAccount_();Logger.log(m);return m;}
+function issueVisitCode(){return issueVisitCode_();}
 function enableOperation(){const m=enableOperation_();Logger.log(m);return m;}
 function disableOperation(){return disableOperation_();}
 function openAnytime(){const m=openAnytime_();Logger.log(m);return m;}
