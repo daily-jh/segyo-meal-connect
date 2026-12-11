@@ -14,9 +14,8 @@ function pilotRecords_(grid,key){
  if(new Set(ids).size!==rows.length||ids.some(id=>/^(R|V|D|S)-DEMO-/.test(id)))throw Error('SCHEMA_ERROR');
  return rows;
 }
-// V0.9.6: TEAM-00 = 배달 전용 마스터(모든 배달팀 명단 조회 전용). 직원 배달 A·B = TEAM-06·TEAM-07.
+// V0.9.8: TEAM-00 = 배달 전용 마스터(모든 배달팀 명단 조회 전용). 직원 배달 A·B는 기존 실무자 팀 TEAM-04·TEAM-05.
 const PILOT_MASTER_ID='TEAM-00';
-const PILOT_STAFF_TEAMS=[['TEAM-06','직원 배달 A'],['TEAM-07','직원 배달 B']];
 function pilotMasterRoute_(data){
  const teams=pilotRecords_(data.teams,'teams'),m=teams.find(r=>pilotClean_(r[0])===PILOT_MASTER_ID);
  if(!m||!['활동 중','활동 확인 필요'].includes(pilotClean_(m[3])))throw Error('FORBIDDEN');

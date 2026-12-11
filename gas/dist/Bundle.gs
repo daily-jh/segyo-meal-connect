@@ -129,9 +129,8 @@ function pilotRecords_(grid,key){
  if(new Set(ids).size!==rows.length||ids.some(id=>/^(R|V|D|S)-DEMO-/.test(id)))throw Error('SCHEMA_ERROR');
  return rows;
 }
-// V0.9.6: TEAM-00 = 배달 전용 마스터(모든 배달팀 명단 조회 전용). 직원 배달 A·B = TEAM-06·TEAM-07.
+// V0.9.8: TEAM-00 = 배달 전용 마스터(모든 배달팀 명단 조회 전용). 직원 배달 A·B는 기존 실무자 팀 TEAM-04·TEAM-05.
 const PILOT_MASTER_ID='TEAM-00';
-const PILOT_STAFF_TEAMS=[['TEAM-06','직원 배달 A'],['TEAM-07','직원 배달 B']];
 function pilotMasterRoute_(data){
  const teams=pilotRecords_(data.teams,'teams'),m=teams.find(r=>pilotClean_(r[0])===PILOT_MASTER_ID);
  if(!m||!['활동 중','활동 확인 필요'].includes(pilotClean_(m[3])))throw Error('FORBIDDEN');
@@ -186,7 +185,7 @@ function auditPilotReadiness_(){
 // V0.9.4: one-time setup helpers. Run from the Apps Script editor by an institution (@osgwc.or.kr) account.
 // setupPilot_ : 속성 자동 설정 + 읽기 전용 검수 가능 여부 점검(개인정보 출력 없음)
 // issueAllPilotCodes_ : 봉사 배달팀 5개(TEAM-01~05) 접속코드 새로 발급(실행 로그에 1회 표시, 시트에는 검증값만 저장)
-// issueStaffCodes_ / issueMasterCode_ : 직원 배달 A·B, 배달 전용 마스터 코드만 따로 발급(다른 팀 코드는 그대로)
+// issueMasterCode_ : 배달 전용 마스터 코드만 따로 발급(다른 팀 코드는 그대로). 직원 배달 A·B는 TEAM-04·05라서 issueAllPilotCodes_로 함께 발급된다.
 function setupPilot_(){
  const email=String(Session.getActiveUser().getEmail()||'').trim().toLowerCase();
  if(!email||!email.endsWith('@osgwc.or.kr'))throw Error('FORBIDDEN');
@@ -205,14 +204,14 @@ function issueAllPilotCodes_(){
  return '발급 완료: '+done.join(', ')+' (코드는 실행 로그에서 확인)';
 }
 
-// V0.9.6: 직원 배달 A·B(TEAM-06·07)와 배달 전용 마스터(TEAM-00) 행을 시트에 추가한다(이미 있으면 건너뜀, 개인정보 미기록).
+// V0.9.8: 배달 전용 마스터(TEAM-00) 행만 시트에 추가한다(이미 있으면 건너뜀, 개인정보 미기록). 직원 배달 A·B는 기존 TEAM-04·05라 따로 만들지 않는다.
 function addDeliveryTeams_(){
  adminIdentity_();const p=P(),id=p.getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');
  return locked_(()=>{
   const ss=SpreadsheetApp.openById(id),vs=sheet_(ss,'VOLUNTEERS'),register=ss.getSheetByName('배달팀 접속코드');
   const v=vs.getDataRange().getDisplayValues(),r=register&&register.getDataRange().getDisplayValues();
   if(!r||v[0][0]!=='봉사자번호'||v[0][7]!=='구분'||r[1][0]!=='팀번호'||r[1][2]!=='예비 접속코드')throw Error('NOT_CONFIGURED');
-  const rows=PILOT_STAFF_TEAMS.map(x=>[x[0],x[1],'직원']).concat([[PILOT_MASTER_ID,'배달 마스터','마스터']]),added=[];
+  const rows=[[PILOT_MASTER_ID,'배달 마스터','마스터']],added=[];
   for(const [team,name,kind] of rows){
    if(v.some(x=>x[0]===team)||v.some(x=>x[1]===name)){if(!r.some(x=>x[0]===team))register.appendRow([team]);continue;}
    vs.appendRow([team,name,'','활동 중','','','',kind,'미발급']);
@@ -224,7 +223,6 @@ function addDeliveryTeams_(){
  });
 }
 function issueCodesFor_(ids){const p=P(),done=[];for(const id of ids){p.setProperty('ISSUE_TEAM_ID',id);issueTeamCode_();done.push(id);}return '발급 완료: '+done.join(', ')+' (코드는 실행 로그에서 확인)';}
-function issueStaffCodes_(){return issueCodesFor_(PILOT_STAFF_TEAMS.map(x=>x[0]));}
 function issueMasterCode_(){return issueCodesFor_([PILOT_MASTER_ID]);}
 
 // 편집기 실행 목록에는 이름이 _로 끝나는 함수가 보이지 않으므로, 아래 공개 이름으로 실행한다.
@@ -232,5 +230,4 @@ function setupPilot(){return setupPilot_();}
 function issueAllPilotCodes(){return issueAllPilotCodes_();}
 function auditPilot(){return auditPilotReadiness_();}
 function addDeliveryTeams(){return addDeliveryTeams_();}
-function issueStaffCodes(){return issueStaffCodes_();}
 function issueMasterCode(){return issueMasterCode_();}
