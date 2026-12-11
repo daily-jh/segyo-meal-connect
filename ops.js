@@ -47,6 +47,34 @@ const OpsApp=(()=>{
  function until(next,hours,now){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(next||''));if(!m)return null;const h=/^(\d{1,2}):(\d{2})/.exec(String(hours||'12:00'))||[0,12,0];const t=Date.UTC(+m[1],+m[2]-1,+m[3],+h[1]-9,+h[2]);const left=Math.floor((t-now)/60000);if(!(left>0))return null;return {d:Math.floor(left/1440),h:Math.floor(left%1440/60),m:left%60};}
  // 경로 지도 링크: 남은 배달지를 지금 순서대로. 이름 대신 'n번'만 넘긴다.
  function nextRouteLinks(rows,points,here){const r=nextStop(rows);if(!r||!mapQuery(r))return null;const p=points&&points[r.id],q=encodeURIComponent(mapQuery(r));const start=here?'&origin='+encodeURIComponent(here.lat+','+here.lng):'';return {google:'https://www.google.com/maps/dir/?api=1&destination='+q+start,kakao:p?'https://map.kakao.com/link/to/'+encodeURIComponent(r.sequence+'번')+','+p.lat+','+p.lng:mapLinks(r).kakao,naver:mapLinks(r).naver};}
+ // Complete route segments, with no silently omitted stops. Google mobile: 3 intermediates.
+ function navigationPlan(rows,points,here,provider){
+  const list=pick(rows,'pending'),limit=provider==='google'?4:provider==='naver'?6:5;
+  const valid=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&p.lat>=33&&p.lat<=39&&p.lng>=124&&p.lng<=132;
+  if(!list.length)return {segments:[],missing:[],needsOrigin:false};
+  const missing=list.filter(r=>!mapQuery(r)||(provider!=='google'&&!valid(points&&points[r.id]))).map(r=>r.sequence);
+  const origin=valid(here)?here:null;
+  if(missing.length||(!origin&&provider!=='google'))return {segments:[],missing,needsOrigin:!origin&&provider!=='google'};
+  const enc=encodeURIComponent,segments=[];
+  for(let i=0;i<list.length;i+=limit){
+   const chunk=list.slice(i,i+limit),prev=i?list[i-1]:null,last=chunk.at(-1),via=chunk.slice(0,-1);
+   let url='';
+   if(provider==='google'){
+    const start=prev?mapQuery(prev):origin?origin.lat+','+origin.lng:'';
+    url='https://www.google.com/maps/dir/?api=1&travelmode=driving&dir_action=navigate&destination='+enc(mapQuery(last))+(start?'&origin='+enc(start):'')+(via.length?'&waypoints='+enc(via.map(mapQuery).join('|')):'');
+   }else{
+    const start=prev?points[prev.id]:origin,dest=points[last.id];
+    if(provider==='kakao'){
+     const chain=[{n:prev?prev.sequence+'번':'내 위치',...start},...chunk.map(r=>({n:r.sequence+'번',...points[r.id]}))];
+     url='https://map.kakao.com/link/by/car/'+chain.map(p=>enc(p.n)+','+p.lat+','+p.lng).join('/');
+    }else if(provider==='naver'){
+     url='nmap://navigation?slat='+start.lat+'&slng='+start.lng+'&sname='+enc(prev?prev.sequence+'번':'내 위치')+'&'+via.map((r,k)=>'v'+(k+1)+'lat='+points[r.id].lat+'&v'+(k+1)+'lng='+points[r.id].lng+'&v'+(k+1)+'name='+enc(r.sequence+'번')).join('&')+(via.length?'&':'')+'dlat='+dest.lat+'&dlng='+dest.lng+'&dname='+enc(last.sequence+'번')+'&appname='+enc('https://daily-jh.github.io/segyo-meal-connect/');
+    }else throw Error('INVALID_PROVIDER');
+   }
+   segments.push({url,sequences:chunk.map(r=>r.sequence),ids:chunk.map(r=>r.id)});
+  }
+  return {segments,missing:[],needsOrigin:false};
+ }
  function routeLinks(rows,points,here){
   const list=(rows||[]).filter(r=>(!r.status||r.status==='PENDING')&&mapQuery(r));if(!list.length)return null;
   const g=list.slice(0,10),last=g[g.length-1],enc=encodeURIComponent;
@@ -85,8 +113,8 @@ const OpsApp=(()=>{
   function showService(s){if(!s)return pill('unknown','상태 확인 불가');if(!s.enabled)return pill('pilot','조회 전용');if(!s.open)return pill('closed','미운영');if(!s.available)return pill('waiting',s.next?'다음 배달 '+dayText(s.next):'배달 시간 아님');pill('open','배달 중');}
   function hint(s){if(!s||!s.enabled)return '팀장님께 받은 팀 접속코드를 입력해 주세요.';if(!s.open)return '지금은 미운영이에요. 복지관이 운영을 시작하면 접속할 수 있어요.';if(s.anytime)return '팀 접속코드를 입력해 주세요.';if(!s.available)return '배달 화면은 배달일 '+(s.hours||'12:00~17:00')+'에 열려요.'+(s.next?' 다음 배달일은 '+dayText(s.next)+'이에요.':'');return '배달 시간이에요. 팀 접속코드를 입력해 주세요.';}
   const pages={home:'pageHome',delivery:'pageDelivery',map:'mapDialog',order:'routeDialog',records:'pageRecords'};
-  function showPage(id){if(!data||data.master||!pages[id]||(data.visit&&['map','order'].includes(id)))return; if(page!==id){pageScroll[page]=win.scrollY||0; if(page==='map')$('mapFrame').setAttribute('src','about:blank');page=id;}for(const [key,pid] of Object.entries(pages))$(pid).hidden=key!==id;for(const b of document.querySelectorAll('[data-page-target]')){if(b.dataset.pageTarget===id)b.setAttribute('aria-current','page');else if(b.removeAttribute)b.removeAttribute('aria-current');}if($('weather').parentNode!==$('homeWeather')&&$('homeWeather').appendChild)$('homeWeather').appendChild($('weather'));if(win.scrollTo)win.scrollTo(0,pageScroll[id]||0);}
-  function clear(){letSleep();epoch++;token='';data=null;current=null;pending=null;seen=null;lastNext='';draft=[];sel='';points=null;here=null;page='home';pageScroll={};pointsLoading=false;mapAt='';$('routeHere').textContent='내 위치에서 출발';$('mapFrame').setAttribute('src','about:blank');for(const id of ['mapTitle','mapCount','mapAddr','mapNote','routeGoNote','recordTitle','recordAddress','homeSummary','deliveryGate','doneText','leftText','deliveredText','teamName','teamDate'])$(id).textContent='';for(const id of ['homeSummary','mapStops','routeList','resultChoices','wellChoices'])$(id).replaceChildren();for(const id of ['mapKakao','mapNaver','mapGoogle','routeKakao','routeNaver','routeGoogle']){$(id).setAttribute('href','');$(id).hidden=true;}for(const [key,pid] of Object.entries(pages))$(pid).hidden=key!=='home';if($('weather').parentNode===$('homeWeather')&&$('masterView').after)$('masterView').after($('weather'));clearTimeout(timer);clearTimeout(warnTimer);busy=false;const d=$('recordDialog');if(d.open)d.close();$('stops').replaceChildren();$('nextCard').replaceChildren();$('masterView').replaceChildren();$('masterView').hidden=true;$('teamView').hidden=true;$('loadingView').hidden=true;$('loginView').hidden=false;document.querySelector('main').classList.remove('admin');$('code').value='';$('code').type='password';$('codeToggle').setAttribute('aria-pressed','false');$('codeToggle').textContent='보기';$('route').replaceChildren();$('syncText').textContent='';if($('stopSearch'))$('stopSearch').value='';$('enter').disabled=!configured;}
+  function showPage(id){if(!data||data.master||!pages[id]||(data.visit&&['map','order'].includes(id)))return; if(page==='order'&&page!==id&&!busy&&draft.join()!==pick(data.rows,'all').map(r=>r.id).join()){say('저장하지 않은 순서 변경은 취소되었어요.');draft=pick(data.rows,'all').map(r=>r.id);} if(page!==id){pageScroll[page]=win.scrollY||0; if(page==='map')$('mapFrame').setAttribute('src','about:blank');page=id;}for(const [key,pid] of Object.entries(pages))$(pid).hidden=key!==id;for(const b of document.querySelectorAll('[data-page-target]')){if(b.dataset.pageTarget===id)b.setAttribute('aria-current','page');else if(b.removeAttribute)b.removeAttribute('aria-current');}if($('weather').parentNode!==$('homeWeather')&&$('homeWeather').appendChild)$('homeWeather').appendChild($('weather'));if(win.scrollTo)win.scrollTo(0,pageScroll[id]||0);}
+  function clear(){letSleep();epoch++;token='';data=null;current=null;pending=null;seen=null;lastNext='';draft=[];sel='';points=null;here=null;page='home';pageScroll={};pointsLoading=false;mapAt='';$('routeHere').textContent='내 위치에서 출발';$('mapFrame').setAttribute('src','about:blank');for(const id of ['mapTitle','mapCount','mapAddr','mapNote','routeGoNote','routeSequence','recordTitle','recordAddress','homeSummary','deliveryGate','doneText','leftText','deliveredText','teamName','teamDate'])$(id).textContent='';for(const id of ['homeSummary','mapStops','routeList','routeSegments','resultChoices','wellChoices'])$(id).replaceChildren();for(const id of ['mapKakao','mapNaver','mapGoogle','routeKakao','routeNaver','routeGoogle']){$(id).setAttribute('href','');$(id).hidden=true;}for(const [key,pid] of Object.entries(pages))$(pid).hidden=key!=='home';if($('weather').parentNode===$('homeWeather')&&$('masterView').after)$('masterView').after($('weather'));clearTimeout(timer);clearTimeout(warnTimer);busy=false;const d=$('recordDialog');if(d.open)d.close();$('stops').replaceChildren();$('nextCard').replaceChildren();$('masterView').replaceChildren();$('masterView').hidden=true;$('teamView').hidden=true;$('loadingView').hidden=true;$('loginView').hidden=false;document.querySelector('main').classList.remove('admin');$('code').value='';$('code').type='password';$('codeToggle').setAttribute('aria-pressed','false');$('codeToggle').textContent='보기';$('route').replaceChildren();$('syncText').textContent='';if($('stopSearch'))$('stopSearch').value='';$('enter').disabled=!configured;}
   function idle(){clearTimeout(timer);clearTimeout(warnTimer);if(token){timer=setTimeout(()=>logout('15분 동안 조작이 없어 로그아웃했어요.'),900000);warnTimer=setTimeout(()=>toast('1분 뒤 자동으로 로그아웃돼요. 화면을 누르면 계속 쓸 수 있어요.'),840000);}}
   async function logout(note){const old=token;clear();say(note||'로그아웃했어요.');refreshStatus();if(old)try{await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'auth.logout',token:old}),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});}catch{}}
   function fail(e){const code=e&&e.message;if(code==='AUTH_FAILED'||code==='LOCKED')pulse($('loginForm'),'is-error');if(['CLOSED','OFF_HOURS'].includes(code)&&token)return logout(message(code));if(['AUTH_REQUIRED','NOT_CONFIGURED','SCHEMA_ERROR','CLOSED','OFF_HOURS'].includes(code)){clear();refreshStatus();}say(message(code));}
@@ -186,7 +214,7 @@ const OpsApp=(()=>{
     const pickB=el('button','','ops-rl-pick');pickB.type='button';pickB.setAttribute('aria-pressed',String(r.id===sel));
     pickB.append(el('span',i+1,'ops-rl-num'),el('span',r.name,'ops-rl-name'),el('span',done?statusText(r):(mapQuery(r)||'지도 주소 없음'),'ops-rl-addr'));
     pickB.addEventListener('click',()=>{sel=r.id;drawRouteDialog();});li.append(pickB);
-    if(canReorder()){for(const [t,d] of [['▲',-1],['▼',1]]){const b=el('button',t,'secondary ops-rl-move');b.type='button';b.disabled=(!!done||i+d<0||i+d>=rows.length||(rows[i+d]?.status&&rows[i+d].status!=='PENDING'));b.setAttribute('aria-label',(i+1)+'번째 '+(r.name||'')+' '+(d<0?'위로':'아래로'));b.addEventListener('click',()=>{if(b.disabled)return;const k=draft.indexOf(r.id),x=draft[k+d];draft[k+d]=r.id;draft[k]=x;sel=r.id;drawRouteDialog();const m=$('routeList').children[k+d];if(m&&m.classList)pulse(m,'is-moved');});li.append(b);}}
+    if(canReorder()){for(const [t,d] of [['▲',-1],['▼',1]]){const b=el('button',t,'secondary ops-rl-move');b.type='button';b.disabled=(busy||!!done||i+d<0||i+d>=rows.length||(rows[i+d]?.status&&rows[i+d].status!=='PENDING'));b.setAttribute('aria-label',(i+1)+'번째 '+(r.name||'')+' '+(d<0?'위로':'아래로'));b.addEventListener('click',()=>{if(b.disabled||busy)return;const k=draft.indexOf(r.id),x=draft[k+d];draft[k+d]=r.id;draft[k]=x;sel=r.id;drawRouteDialog();const m=$('routeList').children[k+d];if(m&&m.classList)pulse(m,'is-moved');});li.append(b);}}
     ol.append(li);
    });
    const changed=draft.join()!==pick(data&&data.rows,'all').map(r=>r.id).join();
@@ -194,19 +222,31 @@ const OpsApp=(()=>{
    $('routeSave').textContent=changed?'이 순서로 확인':'바뀐 순서가 없어요';
   }
   function drawMapRoutes(){
-   const rows=pick(data&&data.rows,'pending'),L=nextRouteLinks(rows,points||{},here);
+   const rows=pick(data&&data.rows,'pending'),box=$('routeSegments');box.replaceChildren();
+   $('routeSequence').textContent=rows.length?'저장된 방문 순서: '+rows.map(r=>r.sequence+'번').join(' → '):'모든 배달 기록 완료';
+   const provider=$('routeProvider').value||'google',plan=navigationPlan(rows,points||{},here,provider);
+   const L=plan.segments[0];
    const set=(id,href)=>{const a=$(id);a.hidden=!href;if(href)a.href=href;else a.setAttribute('href','');};
-   set('routeGoogle',L&&L.google);set('routeKakao',L&&L.kakao);set('routeNaver',L&&L.naver);
-   $('routeGoNote').textContent=!rows.length?'남은 배달지가 없어요.': '남은 '+rows.length+'가정 · 지도 앱에는 다음 목적지 1곳만 전달됩니다. 이후 가정은 결과 저장 후 안내합니다.'+(L?'':' 지도 주소 확인이 필요합니다.');
+   set('routeGoogle',provider==='google'&&L&&L.url);set('routeKakao',provider==='kakao'&&L&&L.url);set('routeNaver',provider==='naver'&&L&&L.url);
+   for(const [i,g] of plan.segments.entries()){
+    const item=el('div','','ops-route-segment');item.append(el('strong',(i+1)+'구간 · '+g.sequences.map(n=>n+'번').join(' → ')));
+    const link=el('a','이 구간 경로 안내','button secondary');link.href=g.url;link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';if(provider!=='naver')link.target='_blank';
+    item.append(link);box.append(item);
+   }
+   $('routeGoNote').textContent=!rows.length?'남은 배달지가 없어요.':plan.missing.length?'경로를 누락하지 않도록 안내를 중지했어요. '+plan.missing.join(', ')+'번 주소·좌표 확인 필요. 구글 지도는 주소만으로도 안내할 수 있어요.':plan.needsOrigin?'카카오맵·네이버지도 전체 경로는 내 위치 확인 후 이용해 주세요.':'남은 '+rows.length+'가정 · '+plan.segments.length+'개 구간. 저장된 순서대로 각 구간을 안내합니다. 배달 후 결과 기록을 완료하고 남은 경로를 다시 확인해 주세요.';
+
   }
   async function loadPoints(){if(points||pointsLoading||!token||!canPoints())return;pointsLoading=true;const g=epoch;try{const d=await api('route.points');if(g!==epoch)return;points=d&&d.points||{};}catch{if(g===epoch)points=null;}finally{if(g===epoch)pointsLoading=false;}if(g===epoch&&page==='map')drawMap();}
-  function openRoute(){if(!data||data.master||data.visit)return;draft=pick(data.rows,'all').map(r=>r.id);const nx=nextStop(data.rows);sel=nx?nx.id:draft[0]||'';showPage('order');drawRouteDialog();}
+  function openRoute(){if(!data||data.master||data.visit)return;if(page==='order')return;draft=pick(data.rows,'all').map(r=>r.id);const nx=nextStop(data.rows);sel=nx?nx.id:draft[0]||'';showPage('order');drawRouteDialog();}
   function locate(){if(!nav.geolocation)return say('이 기기에서는 위치를 확인할 수 없어요.');busyBtn('routeHere',true);const g=epoch;nav.geolocation.getCurrentPosition(p=>{if(g!==epoch||!token)return;busyBtn('routeHere',false);here={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)};$('routeHere').textContent='내 위치 확인됨';if(page==='map')drawMapRoutes();},()=>{if(g!==epoch)return;busyBtn('routeHere',false);say('위치 권한이 없어 첫 배달지에서 출발하는 경로로 보여 줘요.');},{enableHighAccuracy:true,timeout:8000,maximumAge:60000});}
   async function saveOrder(){
-   if(busy||!token||!canReorder())return;const ok=await ask({title:'이 순서로 바꿀까요?',message:'이후 회기에도 적용되는 우리 팀 기본 방문순서가 바뀌어요. 기록 완료 가정은 고정됩니다.',confirmText:'순서 바꾸기'});if(!ok)return;
-   busy=true;busyBtn('routeSave',true);const g=epoch;
-   try{const d=await api('ops.reorder',{order:draft.slice()});if(g!==epoch)return;busy=false;showPage('delivery');await refresh();toast(d&&d.changed?'방문 순서를 바꿨어요.':'바뀐 순서가 없어요.');buzz();}
-   catch(e){if(g!==epoch)return;if(e&&e.message==='FORBIDDEN')return say('순서 저장은 기관 Apps Script를 새 버전으로 올린 뒤에 쓸 수 있어요. 복지관에 알려 주세요.');fail(e);}finally{busyBtn('routeSave',false);if(g===epoch)busy=false;}
+   if(busy||!token||!canReorder()||draft.join()===pick(data.rows,'all').map(r=>r.id).join())return;const desired=draft.slice(),oldEpoch=epoch;const ok=await ask({title:'이 순서로 바꿀까요?',message:'이후 회기에도 적용되는 우리 팀 기본 방문순서가 바뀌어요. 기록 완료 가정은 고정됩니다.',confirmText:'순서 바꾸기'});if(!ok||oldEpoch!==epoch||busy||page!=='order'||desired.join()!==draft.join())return;
+   busy=true;busyBtn('routeSave',true);$('routeSave').disabled=true;const g=epoch;
+   try{const d=await api('ops.reorder',{order:desired});if(g!==epoch)return;if(!d||d.saved!==true)throw Error('SERVER_ERROR');
+    const fresh=await api('pilot.list');if(g!==epoch)return;render(fresh);
+    if(pick(fresh.rows,'all').map(r=>r.id).join()!==desired.join()){draft=pick(fresh.rows,'all').map(r=>r.id);drawRouteDialog();return say('서버의 저장 순서가 요청과 다릅니다. 다시 확인해 주세요.');}
+    draft=desired;mapAt=nextStop(fresh.rows)?.id||'';showPage('delivery');toast('방문 순서 저장 완료. 전체 명단과 경로에 반영했어요.');buzz();}
+   catch(e){if(g!==epoch)return;if(e&&e.message==='FORBIDDEN')return say('순서 저장은 기관 Apps Script를 새 버전으로 올린 뒤에 쓸 수 있어요. 복지관에 알려 주세요.');fail(e);}finally{busyBtn('routeSave',false);if(g===epoch){busy=false;if(page==='order')drawRouteDialog();}}
   }
   // ===== 배달지 위치 지도(여행 플래너 장소 지도처럼): 고른 집의 핀, 이전·다음, 지도 앱 길찾기 =====
   let mapAt='';
@@ -249,11 +289,11 @@ const OpsApp=(()=>{
   $('recordDialog').addEventListener('cancel',e=>{e.preventDefault();closeRecord();});
   $('recordDialog').addEventListener('click',e=>{const d=$('recordDialog');if(e.target!==d||!d.getBoundingClientRect)return;const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeRecord();});
   $('codeToggle').addEventListener('click',()=>{const c=$('code'),show=c.type==='password';c.type=show?'text':'password';$('codeToggle').setAttribute('aria-pressed',String(show));$('codeToggle').textContent=show?'숨기기':'보기';c.focus&&c.focus();});
-  for(const b of document.querySelectorAll('[data-page-target]'))b.addEventListener('click',()=>{if(!data||data.master)return;const id=b.dataset.pageTarget;if(id==='map')return openMap();if(id==='order')return openRoute();showPage(id==='delivery'&&data.visit?'records':id);});
+  for(const b of document.querySelectorAll('[data-page-target]'))b.addEventListener('click',()=>{if(!data||data.master)return;const id=b.dataset.pageTarget;if(busy)return;if(id==='map')return openMap();if(id==='order')return openRoute();showPage(id==='delivery'&&data.visit?'records':id);});
   $('mapClose').addEventListener('click',()=>showPage('delivery'));$('mapPrev').addEventListener('click',()=>stepMap(-1));$('mapNext').addEventListener('click',()=>stepMap(1));
   $('mapRecord').addEventListener('click',()=>{const r=byId(mapAt);if(r&&canAdvance(data,r)){showPage('delivery');openRecord(r);}});
   $('routeOpen').addEventListener('click',openRoute);$('routeClose').addEventListener('click',()=>showPage('delivery'));$('routeSave').addEventListener('click',saveOrder);
-  $('routeReset').addEventListener('click',()=>{draft=pick(data&&data.rows,'all').map(r=>r.id);drawRouteDialog();});$('routeHere').addEventListener('click',locate);
+  $('routeProvider').addEventListener('change',drawMapRoutes);$('routeReset').addEventListener('click',()=>{if(busy)return;draft=pick(data&&data.rows,'all').map(r=>r.id);drawRouteDialog();});$('routeHere').addEventListener('click',locate);
   // 시트 윗부분을 아래로 끌면 닫힌다(여행 플래너 시트와 같은 동작).
   for(const d of document.querySelectorAll('dialog.ops-dialog')){let y0=null,dy=0;const head=d.querySelector('.ops-dialog-head');const grab=d.querySelector('.ops-grab');for(const h of [head,grab].filter(Boolean)){
    h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;y0=e.clientY;dy=0;d.style.transition='none';});
@@ -264,6 +304,6 @@ const OpsApp=(()=>{
   window.addEventListener('pagehide',clear);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake();});window.addEventListener('pageshow',e=>{if(e.persisted)clear();});
   clear();net();if(!configured){$('enter').disabled=true;say('기관 서버가 연결되지 않아 지금은 접속할 수 없어요.');}refreshStatus();
  }
- return {routeLinks,nextRouteLinks,nextStop,canAdvance,embedUrl,until,RESULTS,VISIT_RESULTS,WELLNESS,search,progress,pick,canRecord,wellnessAllowed,message,statusText,dayText,isEndpoint,mapQuery,mapLinks,start};
+ return {routeLinks,navigationPlan,nextRouteLinks,nextStop,canAdvance,embedUrl,until,RESULTS,VISIT_RESULTS,WELLNESS,search,progress,pick,canRecord,wellnessAllowed,message,statusText,dayText,isEndpoint,mapQuery,mapLinks,start};
 })();
 if(typeof window!=='undefined'){window.OpsApp=OpsApp;if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('loginForm'))OpsApp.start();}
