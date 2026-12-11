@@ -256,3 +256,46 @@
 #recordDialog .ops-choices .ops-choice:has(input:disabled)::before{box-shadow:inset 0 0 0 1.5px var(--sub2)}
 #recordDialog .ops-choices .ops-choice-text{overflow-wrap:anywhere}
 #recordDialog #urgentNote{border:1px solid var(--meal-urgent);border-left-width:5px;color:var(--meal-urgent);background:var(--meal-urgent-soft);font-weight:700}
+
+
+/* V2.2 — administrator: overview, alerts and team cards share semantic colors. */
+#app.admin .m-section{padding:clamp(14px,3vw,22px);border-radius:var(--meal-radius);min-width:0}
+#app.admin .m-board{background:var(--card);border-top:3px solid var(--blue)}
+#app.admin .m-board-head{align-items:center;gap:8px}
+#app.admin .m-board-rate{flex-wrap:wrap;gap:8px}
+#app.admin .m-board-rate strong{color:var(--blue);font-size:clamp(34px,7vw,48px)}
+#app.admin .m-kpis{gap:10px}
+#app.admin .m-kpi{min-width:0;background:var(--card);border:1px solid var(--sep);border-radius:12px;padding:14px 12px}
+#app.admin .m-kpi small{color:var(--sub);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#app.admin .m-kpi strong{color:var(--blue);font-size:clamp(20px,4vw,28px);line-height:1.3;overflow-wrap:anywhere}
+#app.admin .m-today .m-k-ok{background:var(--ok-soft)}
+#app.admin .m-today .m-k-ok strong{color:var(--ok)}
+#app.admin .m-today .m-k-other{background:var(--fill)}
+#app.admin .m-today .m-k-other strong{color:var(--sub)}
+#app.admin .m-today :is(.m-warm,.m-hot){background:var(--warn-soft);border-color:var(--warn)}
+#app.admin .m-today :is(.m-warm,.m-hot) strong{color:var(--warn)}
+#app.admin .m-today .m-hot{border-left:4px solid var(--meal-urgent)}
+#app.admin .m-alert.m-warn{background:var(--warn-soft);color:var(--warn);box-shadow:inset 3px 0 0 var(--warn)}
+#app.admin .m-alert.m-urgent{background:var(--meal-urgent-soft);color:var(--meal-urgent);box-shadow:inset 5px 0 0 var(--meal-urgent)}
+#app.admin .m-alert-go{white-space:normal;overflow-wrap:anywhere}
+#app.admin .m-team{min-width:0;background:var(--card);border-radius:12px;padding:12px;box-shadow:none}
+#app.admin .m-team[data-kind=visit]{background:var(--fill)}
+#app.admin .m-team[data-alert=warn]{border-color:var(--warn)}
+#app.admin .m-team[data-alert=urgent]{border-color:var(--meal-urgent);border-left-width:4px}
+#app.admin .m-team:is(:hover,:focus-visible){border-color:var(--blue);box-shadow:var(--elev-1)}
+#app.admin .m-team strong,#app.admin .m-team small{overflow-wrap:anywhere}
+#app.admin .m-ops-switch{background:var(--fill);border-radius:12px}
+#app.admin .m-ops-switch button{min-width:0;min-height:48px;white-space:normal}
+#app.admin .m-ops-switch button[data-open=true][aria-pressed=true]{background:var(--ok);color:white}
+#app.admin .m-ops-switch button[data-open=false][aria-pressed=true]{background:var(--warn);color:white}
+#app.admin .m-ops-time button[aria-pressed=true]{background:var(--blue)!important;color:white!important}
+#app.admin .m-ops[data-state=waiting]{box-shadow:none;border-color:var(--sep);border-left:3px solid var(--meal-accent)}
+#app.admin .m-filters{gap:10px}
+#app.admin .m-filters>div{min-width:0}
+#app.admin .m-filters :is(input,select){width:100%;min-width:0;min-height:48px;border:1px solid var(--sep);background:var(--card);color:var(--ink)}
+#app.admin .m-group{border-color:var(--sep);background:var(--card)}
+#app.admin .m-group summary{min-height:44px;color:var(--blue)}
+#app.admin .table-scroll{max-width:100%;overflow-x:auto}
+#app.admin .admin-table th{background:var(--fill);color:var(--ink)}
+#app.admin .admin-table td{border-color:var(--sep)}
+@media(max-width:420px){#app.admin .m-kpis,#app.admin .m-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#app.admin .m-kpi{padding:12px 8px}#app.admin .m-ops-head{flex-wrap:wrap}}
