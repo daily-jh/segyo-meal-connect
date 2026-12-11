@@ -103,7 +103,7 @@ test('map links carry only the road address and building, never name, unit or ph
  assert.equal(O.mapQuery({name:'합성1',address:'경기도 오산시 합성로 12',detail:'101동 203호',building:'101동',phone:'010-0000-0000'}),'경기도 오산시 합성로 12 101동');
  assert.equal(O.mapQuery({address:'경기도 오산시 합성로 12',building:''}),'경기도 오산시 합성로 12');
  assert.equal(O.mapQuery({address:'경기도 오산시 합성로 12',building:'101호'}),'경기도 오산시 합성로 12');
- assert.equal(O.mapQuery({address:'합성로 12 203호'}),'');assert.equal(O.mapQuery({address:'합성로 12 010-1234-5678'}),'');assert.equal(O.mapQuery({address:''}),'');
+ assert.equal(O.mapQuery({address:'합성로 12 203호'}),'합성로 12');assert.equal(O.mapQuery({address:'합성로 12 010-1234-5678'}),'');assert.equal(O.mapQuery({address:''}),'');
  const l=O.mapLinks({address:'경기도 오산시 합성로 12',building:'101동'});
  assert.equal(l.kakao,'https://map.kakao.com/link/search/'+encodeURIComponent('경기도 오산시 합성로 12 101동'));
  assert.equal(l.naver,'https://map.naver.com/p/search/'+encodeURIComponent('경기도 오산시 합성로 12 101동'));
@@ -147,6 +147,31 @@ test('V1.3: countdown to the next delivery start (KST) and the bottom dock',asyn
  const p=page({'ops.status':{ok:true,data:{enabled:true,open:true,available:false,next:'2999-01-01',hours:'12:00~17:00'}}});
  p.start();await flush();await flush();
  assert.equal(p.ids.countdown.hidden,false);assert.equal(findAll(p.ids.countTiles,n=>n.tagName==='li').length,3);
- const html=fs.readFileSync('index.html','utf8');for(const g of ['nextCard','opsTabs','refresh','safety'])assert.match(html,new RegExp('data-go="'+g+'"'));
+ const html=fs.readFileSync('index.html','utf8');for(const g of ['nextCard','route','refresh','safety'])assert.match(html,new RegExp('data-go="'+g+'"'));
  assert.match(html,/ops-v2\.css/);assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
+});
+
+test('V1.4: map query keeps the street address when 동·호 is typed into it, route links carry only numbers',()=>{
+ const o=loadOps();
+ assert.equal(o.mapQuery({address:'경기도 오산시 합성로 166(합성마을 8단지), 805동 1005호'}),'경기도 오산시 합성로 166(합성마을 8단지), 805동');
+ const rs=[{id:'A',sequence:1,name:'합성1',address:'합성로 1',status:'DELIVERED_DIRECT'},{id:'B',sequence:2,name:'합성2',address:'합성로 2 201호',status:'PENDING'},{id:'C',sequence:3,name:'합성3',address:'합성로 3',status:'PENDING'}];
+ const L=o.routeLinks(rs,{B:{lat:37.1,lng:127.05},C:{lat:37.2,lng:127.06}},{lat:37.15,lng:127.07});
+ assert.equal(L.count,2);assert.match(L.google,/destination=.*%EB%A1%9C%203/);assert.ok(!decodeURIComponent(L.google).includes('201호'));
+ assert.match(L.kakao,/^https:\/\/map\.kakao\.com\/link\/by\/car\//);assert.match(L.naver,/^nmap:\/\/route\/car\?slat=37\.15/);
+ for(const u of [L.google,L.kakao,L.naver])assert.ok(!decodeURIComponent(u).includes('합성2'),'no names in map links');
+ assert.equal(o.routeLinks([rs[0]],{},null),null);
+ assert.match(o.embedUrl(rs[1],{}),/output=embed/);
+});
+
+test('V1.4: volunteer reorders stops and confirms, the new order is sent once',async()=>{
+ const two=[{...rows[0]},{...rows[2],status:'PENDING',wellness:'',recordedAt:''}];
+ const p=page({'ops.status':{ok:true,data:{enabled:true,open:true,available:true}},'auth.login':{ok:true,data:{token:'t'}},'pilot.list':()=>({ok:true,data:{team:'A팀',rows:two,mode:'OPERATION',service:service()}}),'route.points':{ok:true,data:{points:{}}},'ops.reorder':{ok:true,data:{saved:true,changed:2}}});
+ p.start();await flush();p.ids.code.value='x';p.ids.loginForm.fire('submit');for(let i=0;i<5;i++)await flush();
+ assert.equal(p.ids.routeOpen.hidden,false);p.ids.routeOpen.listeners.click[0]();await flush();
+ assert.equal(p.ids.routeDialog.open,true);assert.equal(p.ids.routeSave.disabled,true,'nothing changed yet');
+ const down=find(p.ids.routeList,n=>n.tagName==='button'&&n.textContent==='▼'&&!n.disabled);down.listeners.click[0]();
+ assert.equal(p.ids.routeSave.disabled,false);assert.match(p.ids.routeList.text,/합성3/);
+ p.ids.routeSave.listeners.click[0]();for(let i=0;i<6;i++)await flush();
+ const sent=p.calls.filter(c=>c.action==='ops.reorder');assert.equal(sent.length,1);assert.deepEqual(sent[0].order,['D-3','D-1']);
+ assert.equal(p.ids.routeDialog.open,false);
 });
