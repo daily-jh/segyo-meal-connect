@@ -77,3 +77,5 @@ function disableOperation(){return disableOperation_();}
 function openAnytime(){const m=openAnytime_();Logger.log(m);return m;}
 function followSchedule(){const m=followSchedule_();Logger.log(m);return m;}
 function closeService(){const m=closeService_();Logger.log(m);return m;}
+function previewTrialRecords(){const m=previewTrialRecords_();Logger.log(m);return m;}
+function clearTrialRecords(){const m=clearTrialRecords_();Logger.log(m);return m;}

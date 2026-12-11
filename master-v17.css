@@ -1,0 +1,72 @@
+/* V1.7 총괄 마스터 대시보드 · 버튼 층 (ops-v16 다음, 맨 마지막). 색은 ops-v2 토큰을 그대로 쓴다. */
+main.admin .m-section{background:var(--card);border-radius:var(--r-card);padding:18px;margin:14px 0;box-shadow:0 1px 2px #16273a0d}
+main.admin .m-section h3{font-size:20px;letter-spacing:-.01em;margin:0 0 6px}
+main.admin .m-section>.access-note{margin:0 0 12px}
+
+/* 오늘 진행판 */
+.m-board-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.m-board-rate{display:flex;align-items:baseline;gap:10px}
+.m-board-rate strong{font-size:44px;line-height:1;font-weight:800;letter-spacing:-.03em;color:var(--blue-ink);font-variant-numeric:tabular-nums}
+.m-board-rate small{color:var(--sub);font-size:var(--fs-sub);font-variant-numeric:tabular-nums}
+.m-stack{display:flex;gap:3px;height:14px;margin:14px 0 4px;border-radius:999px;overflow:hidden;background:var(--fill)}
+.m-seg{min-width:6px;flex:0 1 0;transition:flex-grow .5s var(--ease)}
+.m-seg[hidden]{display:none}
+.m-s-ok{background:linear-gradient(90deg,#2b9a52,var(--ok))}.m-s-other{background:#e0a458}.m-s-left{background:#d5dde7}
+.m-board .m-kpis{margin:12px 0 6px}
+.m-today .m-kpi{background:var(--fill)}
+.m-today .m-k-ok{background:var(--ok-soft)}.m-today .m-k-ok strong{color:var(--ok)}
+.m-today .m-k-other{background:#fdf1e2}.m-today .m-k-other strong{color:#8a4a0c}
+.m-kpi.m-hot{background:var(--warn-soft)}.m-kpi.m-hot strong{color:var(--warn)}
+.m-kpi.m-warm{background:var(--acc-soft)}.m-kpi.m-warm strong{color:var(--acc-ink,#9a430b)}
+.m-kpi{padding:12px 14px}.m-kpi strong{font-size:24px;font-weight:800;letter-spacing:-.02em}
+
+/* 점검 알림: 누르면 해당 팀 명단으로 */
+.m-alert{padding:0;overflow:hidden;font-size:var(--fs-sub)}
+.m-alert:not(:has(button)){padding:11px 14px}
+.m-alert-go{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:10px 14px;cursor:pointer;font-weight:700;color:inherit}
+.m-alert-go::after{content:"";flex:0 0 8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);opacity:.6}
+.m-alert-go:focus-visible{outline:3px solid #155db1;outline-offset:-3px}
+.m-alert.m-urgent{background:var(--warn-soft);color:var(--warn);box-shadow:inset 4px 0 0 var(--warn)}
+.m-alert.m-warn{box-shadow:inset 4px 0 0 var(--acc);border-left:0}
+.m-alert.m-ok{background:var(--ok-soft);color:var(--ok);font-weight:700}
+.m-more{margin-top:10px;border-radius:var(--r-md);background:var(--fill);padding:2px 14px}
+.m-more>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--blue-ink);font-size:var(--fs-sub)}
+.m-more[open]{padding-bottom:12px}.m-more .m-alerts{margin-top:4px}.m-more .m-alert{background:var(--card)}
+
+/* 구조도 팀 단추 */
+.m-team{transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s}
+.m-team:hover{box-shadow:0 6px 18px #1765bd1f;border-color:#9fc0e8}
+.m-team[data-alert=urgent]{border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.m-team[data-alert=warn]{border-color:var(--acc)}
+.m-team[data-kind=visit]{background:#f6f3ff}
+.m-team progress{appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:999px;background:var(--fill);overflow:hidden}
+.m-team progress::-webkit-progress-bar{background:var(--fill);border-radius:999px}
+.m-team progress::-webkit-progress-value{background:linear-gradient(90deg,#2674cf,#1765bd);border-radius:999px}
+.m-team progress::-moz-progress-bar{background:#1765bd;border-radius:999px}
+.m-root{background:linear-gradient(135deg,#2674cf,#1765bd 55%,#12509c)}
+
+/* 운영 스위치: 한 줄 분할 단추, 누른 상태는 색으로 */
+.m-ops-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#e9edf3}
+.m-ops-switch button{min-height:46px;border-radius:11px;font-weight:800;transition:background-color .18s var(--ease),color .18s,box-shadow .18s,transform .12s var(--ease)}
+.m-ops-time button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:0 2px 8px #1765bd40}
+.m-ops-switch button[aria-pressed=false]:not(:disabled){background:#fff;color:var(--blue-ink);box-shadow:0 1px 3px #16273a1f}
+.m-ops-switch button[aria-pressed=false]:not(:disabled):hover{box-shadow:0 2px 10px #1765bd33}
+
+/* 상세 명단 필터 4칸 */
+.m-filters{grid-template-columns:1fr 1fr 1fr 1.4fr}
+.m-group{background:var(--card);border-color:var(--sep);border-radius:var(--r-md)}
+.m-group>summary{display:flex;align-items:center;min-height:44px}
+
+/* 공통 단추 누름 느낌: 살짝 눌리고 그림자 줄기 */
+button:not(:disabled):active,a.button:active{transform:scale(.97)}
+.m-alert-go:active{transform:none;background:#0000000a}
+
+@media(max-width:580px){
+ main.admin .m-section{padding:14px;border-radius:18px}
+ .m-board-rate strong{font-size:38px}
+ .m-filters{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){.m-seg,.m-team,.m-ops-switch button{transition:none}button:not(:disabled):active,a.button:active{transform:none}}
+main.admin .m-kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+main.admin .m-today{grid-template-columns:repeat(4,1fr)}
+@media(max-width:580px){main.admin .m-today{grid-template-columns:repeat(2,1fr)}main.admin .m-kpis{grid-template-columns:repeat(2,1fr)}}
