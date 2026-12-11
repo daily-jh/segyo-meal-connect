@@ -46,11 +46,87 @@ function pilotGrid_(ss,key,cols){
  const s=sheet_(ss,key),n=Math.min(Math.max(s.getLastRow(),1),1000);
  return s.getRange(1,1,n,cols).getDisplayValues();
 }
+function pilotData_(ss){return {recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',9),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)};}
 // Called only after a valid team session. PILOT_ENABLED must be YES (set by the institution after approval).
+// V1.0: 운영(PRODUCTION_ENABLED=YES)에서는 오늘 기록 상태를 붙이고, 미운영(SERVICE_OPEN≠YES)이면 봉사팀 화면을 닫는다(마스터는 항상 접속).
 function pilotList_(id){
  if(P().getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');
- const ss=db_();
- return pilotRoute_({recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',9),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)},id);
+ const s=opsState_();if(s.enabled&&id!==PILOT_MASTER_ID)opsGate_(s);
+ const ss=db_(),out=pilotRoute_(pilotData_(ss),id);
+ if(s.enabled)opsMerge_(out,opsLogGrid_(ss),s.date);
+ out.mode=s.enabled?'OPERATION':'READ_ONLY_PILOT';out.service=s;
+ return out;
+}
+
+// ===== V1.0 운영: 배달 결과·안부 기록, 운영/미운영 스위치 =====
+// PRODUCTION_ENABLED=YES : 기관이 편집기에서 enableOperation 실행(운영 기능 자체를 켬, 시작은 미운영).
+// SERVICE_OPEN=YES/NO   : 마스터(TEAM-00) 화면의 운영·미운영 버튼이 바꾼다. NO이면 봉사팀은 명단을 열 수 없다.
+// 기록은 배달기록 탭에 추가만 한다(수정·삭제 없음). 같은 배정은 하루 한 번만 기록되고 정정은 기관 담당자가 시트에서 한다.
+const OPS_RESULT_CODE=Object.keys(RESULT_KO).reduce((m,k)=>{m[RESULT_KO[k]]=k;return m;},{});
+const OPS_WELL_CODE=Object.keys(WELL_KO).reduce((m,k)=>{m[WELL_KO[k]]=k;return m;},{});
+// 배달 일정(지훈 팀장 안내, 2026-12-11): 매월 둘째·넷째 월요일 12:00~17:00(한국 시간). 시간은 스크립트 속성 OPS_OPEN_HOUR/OPS_CLOSE_HOUR로 바꿀 수 있다.
+// 봉사팀 화면은 마스터가 '운영'으로 켜 두었고, 지금이 배달 시간일 때만 열린다. '미운영'이면 배달 시간이어도 닫힌다.
+function opsIsDeliveryDay_(y,m,d){const dow=new Date(Date.UTC(y,m,d)).getUTCDay();return dow===1&&((d>=8&&d<=14)||(d>=22&&d<=28));}
+function opsWindow_(now,openHour,closeHour){
+ const o=Number.isInteger(openHour)?openHour:12,c=Number.isInteger(closeHour)?closeHour:17;
+ const k=new Date(now.getTime()+9*3600000),y=k.getUTCFullYear(),m=k.getUTCMonth(),d=k.getUTCDate(),h=k.getUTCHours()+k.getUTCMinutes()/60;
+ const pad=n=>String(n).padStart(2,'0'),fmt=x=>x.getUTCFullYear()+'-'+pad(x.getUTCMonth()+1)+'-'+pad(x.getUTCDate());
+ const today=opsIsDeliveryDay_(y,m,d),inWindow=today&&h>=o&&h<c;
+ let next='';for(let i=(today&&h<c)?0:1;i<70&&!next;i++){const x=new Date(Date.UTC(y,m,d+i));if(opsIsDeliveryDay_(x.getUTCFullYear(),x.getUTCMonth(),x.getUTCDate()))next=fmt(x);}
+ return {deliveryDay:today,inWindow:inWindow,next:next,hours:pad(o)+':00~'+pad(c)+':00'};
+}
+function opsHour_(p,k,def){const v=Number(p.getProperty(k));return Number.isInteger(v)&&v>=0&&v<=24?v:def;}
+function opsState_(){
+ const p=P(),enabled=p.getProperty('PRODUCTION_ENABLED')==='YES',open=enabled&&p.getProperty('SERVICE_OPEN')==='YES';
+ const w=opsWindow_(new Date(),opsHour_(p,'OPS_OPEN_HOUR',12),opsHour_(p,'OPS_CLOSE_HOUR',17));
+ return {enabled:enabled,open:open,available:open&&w.inWindow,deliveryDay:w.deliveryDay,inWindow:w.inWindow,next:w.next,hours:w.hours,changedAt:p.getProperty('SERVICE_CHANGED_AT')||'',date:date_()};
+}
+function opsGate_(s){if(!s.open)throw Error('CLOSED');if(!s.inWindow)throw Error('OFF_HOURS');}
+function opsPublicStatus_(){const s=opsState_();return {enabled:s.enabled,open:s.open,available:s.available,next:s.next,hours:s.hours};}
+function opsLogGrid_(ss){const s=sheet_(ss,'DELIVERY_LOG'),n=Math.max(s.getLastRow(),1),g=s.getRange(1,1,n,11).getDisplayValues();if(SHEET_HEADERS.DELIVERY_LOG.some((h,i)=>g[0][i]!==h))throw Error('NOT_CONFIGURED');return g;}
+function opsToday_(grid,today){
+ const m={};
+ for(const r of grid.slice(1)){const a=pilotClean_(r[1]);if(!a||pilotClean_(r[8])!==today)continue;m[a]={status:OPS_RESULT_CODE[pilotClean_(r[4])]||'RECORDED',wellness:OPS_WELL_CODE[pilotClean_(r[5])]||'',at:pilotClean_(r[6]).slice(11,16)};}
+ return m;
+}
+function opsMerge_(out,grid,today){
+ const m=opsToday_(grid,today);
+ for(const r of out.rows){const x=m[r.id];r.status=x?x.status:'PENDING';r.wellness=x?x.wellness:'';r.recordedAt=x?x.at:'';}
+ return out;
+}
+function opsCheckRecord_(q){
+ if(!q||typeof q.assignment_id!=='string'||!/^[A-Za-z0-9-]{1,40}$/.test(q.assignment_id)||typeof q.request_id!=='string'||!/^[a-f0-9-]{36}$/.test(q.request_id))throw Error('INVALID_REQUEST');
+ if(!RESULTS.includes(q.result)||!WELL.includes(q.wellness)||(q.result!=='DELIVERED_DIRECT'&&q.wellness==='NORMAL'))throw Error('INVALID_RESULT');
+}
+// Pure part, tested without Apps Script: returns the row to append, or {duplicate:true}.
+function opsPlanRecord_(data,grid,id,q,today,stamp){
+ if(id===PILOT_MASTER_ID)throw Error('FORBIDDEN');
+ opsCheckRecord_(q);
+ const route=pilotRoute_(data,id),row=route.rows.find(r=>r.id===q.assignment_id);
+ if(!row)throw Error('FORBIDDEN');
+ if(row.assignment!=='확정')throw Error('NOT_CONFIRMED');
+ const a=pilotRecords_(data.assignments,'assignments').find(x=>pilotClean_(x[0])===q.assignment_id);
+ const old=grid.slice(1).find(r=>pilotClean_(r[0])===q.request_id);
+ if(old){if(pilotClean_(old[1])!==q.assignment_id||pilotClean_(old[2])!==id||pilotClean_(old[4])!==RESULT_KO[q.result]||pilotClean_(old[5])!==WELL_KO[q.wellness])throw Error('REQUEST_CONFLICT');return {duplicate:true};}
+ if(grid.slice(1).some(r=>pilotClean_(r[1])===q.assignment_id&&pilotClean_(r[8])===today))throw Error('CONFLICT');
+ return {row:[q.request_id,q.assignment_id,id,pilotClean_(a[6])||'1',RESULT_KO[q.result],WELL_KO[q.wellness],stamp,pilotClean_(a[2]),today,row.quantity||'',pilotClean_(a[1])]};
+}
+function opsRecord_(id,q){
+ const s=opsState_();if(!s.enabled)throw Error('NOT_ENABLED');opsGate_(s);
+ if(P().getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');
+ const ss=db_(),grid=opsLogGrid_(ss);
+ const plan=opsPlanRecord_(pilotData_(ss),grid,id,q,s.date,Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX"));
+ if(plan.duplicate)return {saved:true,duplicate:true};
+ sheet_(ss,'DELIVERY_LOG').appendRow(plan.row);SpreadsheetApp.flush();
+ return {saved:true};
+}
+function opsSetOpen_(id,open){
+ if(id!==PILOT_MASTER_ID||typeof open!=='boolean')throw Error('FORBIDDEN');
+ const p=P();if(p.getProperty('PRODUCTION_ENABLED')!=='YES')throw Error('NOT_ENABLED');
+ const stamp=Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX");
+ p.setProperties({SERVICE_OPEN:open?'YES':'NO',SERVICE_CHANGED_AT:stamp});
+ try{const ss=db_(),log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'운영 상태 변경','봉사팀 화면',open?'운영':'미운영',stamp]);}catch(_){}
+ return opsState_();
 }
 
 /** Institution editor only. Read-only readiness check; never output names, addresses, or codes. */
