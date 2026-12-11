@@ -124,7 +124,7 @@ const OpsApp=(()=>{
   async function logout(note){const old=token;clear();say(note||'로그아웃했어요.');refreshStatus();if(old)try{await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'auth.logout',token:old}),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});}catch{}}
   function fail(e){const code=e&&e.message;if(code==='AUTH_FAILED'||code==='LOCKED')pulse($('loginForm'),'is-error');if(['CLOSED','OFF_HOURS'].includes(code)&&token)return logout(message(code));if(['AUTH_REQUIRED','NOT_CONFIGURED','SCHEMA_ERROR','CLOSED','OFF_HOURS'].includes(code)){clear();refreshStatus();}say(message(code));}
   function stopCard(r,primary){
-   const a=el('article','',primary?'ops-stop ops-next':'ops-stop');a.dataset.status=r.status||'PENDING';a.id='stop-'+r.id;
+   const a=el('article','',primary?'ops-stop ops-next':'ops-stop');a.dataset.status=r.status||'PENDING';a.dataset.wellness=r.wellness||'';a.id='stop-'+r.id;
    const head=el('div','','ops-stop-head');head.append(el('span',r.sequence,'ops-seq'),el('h3',r.name),el('span',statusText(r),'ops-chip'));a.append(head);
    a.append(el('p',[r.address,r.detail].filter(Boolean).join(' '),'ops-addr'));
    const meta=el('p','','ops-meta');meta.textContent=[r.area||'행정동 미기재','수령 '+(r.receipt||'확인 필요'),'수량 '+(r.quantity??'미정')].join(' · ');a.append(meta);
