@@ -134,7 +134,7 @@ test('V1.3: route strip, save label, finish card and code toggle',async()=>{
  find(p.ids.nextCard,n=>n.tagName==='button'&&n.textContent==='결과 기록').fire('click');
  p.form.elements.result.value='ABSENT';p.form.elements.wellness.value='UNCHECKED';
  const radio=findAll(p.ids.resultChoices,n=>n.tagName==='input')[0];radio.fire('change');
- assert.equal(p.ids.recordSave.textContent,'부재·미전달 · 확인하지 못함 저장');
+ assert.equal(p.ids.recordSave.textContent,'부재·미전달, 확인하지 못함 저장');
  list={...list,rows:list.rows.map(r=>({...r,assignment:'확정',status:r.status==='PENDING'?'DELIVERED_DIRECT':r.status,wellness:r.wellness||'NORMAL'}))};
  p.form.fire('submit');for(let i=0;i<6;i++)await flush();
  assert.match(p.ids.nextCard.text,/오늘 배달을 모두 기록했어요/);
@@ -149,7 +149,7 @@ test('V1.3: countdown to the next delivery start (KST) and the bottom dock',asyn
  p.start();await flush();await flush();
  assert.equal(p.ids.countdown.hidden,false);assert.equal(findAll(p.ids.countTiles,n=>n.tagName==='li').length,3);
  const html=fs.readFileSync('index.html','utf8');for(const g of ['home','delivery','map','order','records'])assert.match(html,new RegExp('data-page-target="'+g+'"'));
- assert.match(fs.readFileSync('app.css','utf8'),/\/\* ops-v2\.css \*\//);assert.match(html,/ops\.js\?v=3\.0\.0/);assert.match(html,/assets\/institution-ci\.webp/);assert.ok(fs.existsSync('assets/institution-ci.webp'));assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
+ assert.match(fs.readFileSync('app.css','utf8'),/\/\* ops-v2\.css \*\//);assert.match(html,/ops\.js\?v=3\.1\.0/);assert.match(html,/assets\/institution-ci\.webp/);assert.ok(fs.existsSync('assets/institution-ci.webp'));assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
 });
 
 test('V1.4: map query keeps the street address when 동·호 is typed into it, route links carry only numbers',()=>{

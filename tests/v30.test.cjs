@@ -30,7 +30,7 @@ test('V3.0 화면 구조: 홈 바로가기, 아래 탭 4개, 순서 바꾸기는
  const map=html.match(/<section id="mapDialog"[\s\S]*?<\/section>/)[0];
  assert.ok(map.includes('id="tabOrder"')&&map.includes('id="mapRouteAll"'));
  assert.ok(map.indexOf('id="mapRouteAll"')<map.indexOf('id="mapStops"'),'한 번에 경로가 지도 미리보기보다 위');
- assert.match(html,/세교 맛-잇다 V3\.0\.0/);
+ assert.match(html,/세교 맛-잇다 V3\.1\.0/);
 });
 
 test('V3.0 CSS는 app.css 하나로 합쳐져 있고 원본과 같다',async()=>{
@@ -38,14 +38,14 @@ test('V3.0 CSS는 app.css 하나로 합쳐져 있고 원본과 같다',async()=>
  assert.equal(read('app.css'),build());
  const html=read('index.html');assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);
  for(const f of ORDER)assert.ok(read('app.css').includes('/* '+f+' */'),f);
- assert.ok(ORDER.indexOf('v30.css')===ORDER.length-1);
+ assert.ok(ORDER.indexOf('v30.css')===ORDER.length-2&&ORDER.at(-1)==='v31.css');
 });
 
 test('V3.0 서비스 워커는 같은 출처 화면 파일만 저장하고 API·설정·저장소는 건드리지 않는다',()=>{
  const sw=read('sw.js'),reg=read('sw-register.js');
  assert.match(sw,/req\.method!=='GET'\)return/);assert.match(sw,/url\.origin!==self\.location\.origin\)return/);
  assert.match(sw,/config\\\.js/);assert.match(sw,/meal-pilot/);
- assert.match(sw,/const CACHE='meal-v3\.0\.0'/);
+ assert.match(sw,/const CACHE='meal-v3\.1\.0'/);
  for(const src of [sw,reg])assert.ok(!/localStorage|sessionStorage|indexedDB|innerHTML|eval\(/.test(src));
  assert.match(reg,/location\.protocol!=='https:'/);
  assert.ok(read('index.html').includes('<script src="sw-register.js" defer></script>'));
