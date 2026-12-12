@@ -83,13 +83,13 @@ async function run(){
    assert.equal(await page.locator('#tabMap').getAttribute('aria-current'),'page',label+' order keeps map tab');
    await page.locator('#tabMap').click();await noOverflow(page,label+' map');
    for(const provider of ['naver','kakao']){
-    await page.locator('#routeProvider').selectOption(provider);
+    await page.locator('#routeApps [data-provider='+provider+']').click();
     const fallback=page.locator('#routeSegments .ops-route-fallback');
     assert.ok(await fallback.count()>=2,label+' GPS unavailable fallback');
     assert.match(await fallback.first().locator('a').first().getAttribute('href'),provider==='naver'?/map\.naver\.com\/p\/search\//:/map\.kakao\.com\/link\/search\//);
     assert.ok(await fallback.locator('a[href*="google.com/maps/dir"]').count()>=1);
    }
-   await page.locator('#routeProvider').selectOption('naver');
+   await page.locator('#routeApps [data-provider=naver]').click();
    for(let attempt=1;attempt<=2;attempt++){
     await page.locator('#routeHere').click();
     await page.waitForFunction(n=>window.__geoAttempts===n&&document.getElementById('routeHere').getAttribute('aria-busy')==='false',attempt);
@@ -97,7 +97,7 @@ async function run(){
     assert.equal(await page.locator('#routeHere').isEnabled(),true);
     assert.ok(await page.locator('#routeSegments .ops-route-fallback').count()>=2);
    }
-   await page.locator('#routeProvider').selectOption('google');
+   await page.locator('#routeApps [data-provider=google]').click();
    const record=page.locator('#mapRecord');
    assert.equal(await record.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(36, 77, 112)');
 

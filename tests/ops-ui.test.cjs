@@ -149,7 +149,7 @@ test('V1.3: countdown to the next delivery start (KST) and the bottom dock',asyn
  p.start();await flush();await flush();
  assert.equal(p.ids.countdown.hidden,false);assert.equal(findAll(p.ids.countTiles,n=>n.tagName==='li').length,3);
  const html=fs.readFileSync('index.html','utf8');for(const g of ['home','delivery','map','order','records'])assert.match(html,new RegExp('data-page-target="'+g+'"'));
- assert.match(fs.readFileSync('app.css','utf8'),/\/\* ops-v2\.css \*\//);assert.match(html,/ops\.js\?v=3\.3\.0/);assert.match(html,/assets\/institution-ci\.webp/);assert.ok(fs.existsSync('assets/institution-ci.webp'));assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
+ assert.match(fs.readFileSync('app.css','utf8'),/\/\* ops-v2\.css \*\//);assert.match(html,/ops\.js\?v=3\.5\.0/);assert.match(html,/assets\/institution-ci\.webp/);assert.ok(fs.existsSync('assets/institution-ci.webp'));assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
 });
 
 test('V1.4: map query keeps the street address when 동·호 is typed into it, route links carry only numbers',()=>{
@@ -159,7 +159,7 @@ test('V1.4: map query keeps the street address when 동·호 is typed into it, r
  const L=o.routeLinks(rs,{B:{lat:37.1,lng:127.05},C:{lat:37.2,lng:127.06}},{lat:37.15,lng:127.07});
  assert.equal(L.count,2);assert.match(L.google,/destination=.*%EB%A1%9C%203/);assert.ok(!decodeURIComponent(L.google).includes('201호'));
  assert.match(L.kakao,/^https:\/\/map\.kakao\.com\/link\/by\/car\//);assert.match(L.naver,/^nmap:\/\/route\/car\?slat=37\.15/);
- for(const u of [L.google,L.kakao,L.naver])assert.ok(!decodeURIComponent(u).includes('합성2'),'no names in map links');
+ assert.ok(!decodeURIComponent(L.google).includes('합성2'));for(const u of [L.kakao,L.naver])assert.ok(decodeURIComponent(u).includes('합성2(2번)'),'V3.5: 지도 앱에는 대상자명(n번)');
  assert.equal(o.routeLinks([rs[0]],{},null),null);
  assert.match(o.embedUrl(rs[1],{}),/output=embed/);
 });

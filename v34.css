@@ -1,0 +1,41 @@
+/* V3.5 경로 카드: 지도 앱 → 방문 순서 → 길안내 버튼 하나
+   - 앱 고르기는 세 칸 토글, 방문 순서는 번호+이름 칩, 큰 버튼은 하나만
+   - 설명 문구는 문제가 있을 때만 한 줄, 위치 없이 가는 길은 접어 둠 */
+#app .ops-map-page #mapRouteAll{display:grid;gap:12px;padding:16px}
+#app .ops-map-page #mapRouteAll h2{margin:0;font-size:19px;letter-spacing:-.02em}
+#app .ops-apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--fill)}
+#app .ops-apps .ops-app{min-height:44px;margin:0;padding:0 6px;border:0;border-radius:11px;background:transparent;color:var(--sub,#5b6472);font-size:var(--fs-sub,14px);font-weight:700;box-shadow:none;white-space:nowrap}
+#app .ops-apps .ops-app[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,40,70,.16)}
+#app .ops-apps .ops-app:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+#app .ops-chain{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+#app .ops-chain[hidden]{display:none}
+#app .ops-chain-stop{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px 0 4px;border-radius:999px;background:var(--fill);font-size:var(--fs-sub,14px);font-weight:700;color:var(--ink);max-width:100%}
+#app .ops-chain-stop:first-child{background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue)}
+#app .ops-chain-no{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:999px;background:var(--card);font-size:12px;font-variant-numeric:tabular-nums;color:var(--sub,#5b6472)}
+#app .ops-chain-stop:first-child .ops-chain-no{background:var(--blue);color:#fff}
+#app .ops-chain-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .ops-route-go-list{display:grid;gap:8px}
+#app .ops-route-go-list:empty{display:none}
+#app .ops-route-cta,#app a.button.ops-route-cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:0;padding:0 16px;border:0;border-radius:14px;background:var(--blue-ink,#244d70);color:#fff;font-size:17px;font-weight:800;text-decoration:none;box-shadow:none}
+#app .ops-route-cta:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#app .ops-route-cta[aria-busy=true]{opacity:.7}
+#app .ops-route-segment a.button.ops-route-cta-sm{width:auto;min-width:112px;min-height:44px;font-size:15px}
+#app .ops-route-segment{align-items:center}
+#app .ops-route-more{border-radius:14px;background:var(--fill);padding:0 12px}
+#app .ops-route-more summary{min-height:44px;display:flex;align-items:center;font-size:var(--fs-sub,14px);font-weight:700;color:var(--sub,#5b6472);cursor:pointer}
+#app .ops-route-more[open]{padding-bottom:12px}
+#app .ops-route-more[open] .ops-route-segment{margin-top:8px;background:var(--card)}
+#app .ops-route-hint{margin:0;padding:10px 12px;border-radius:12px;background:var(--meal-accent-soft,#fff3e9);color:var(--meal-accent-ink,#9a481a);font-size:var(--fs-sub,14px);line-height:1.5}
+#app .ops-route-hint[hidden]{display:none}
+#app .ops-route-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+#app #routeHere[hidden]{display:none}
+#app .ops-link,#app .ops-map-page .ops-link.ops-map-order{width:auto;min-height:44px;margin:0;padding:0 2px;border:0;background:none;box-shadow:none;color:var(--blue-ink,#244d70);font-size:var(--fs-sub,14px);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#app .ops-route-tools [hidden]{display:none!important}
+#app .ops-map-note:empty,#app #mapNote[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){#app .ops-apps .ops-app{transition:background-color .15s,box-shadow .15s}}
+#app .ops-step{display:flex;align-items:center;gap:8px;margin:4px 0 -4px;font-size:var(--fs-sub,14px);font-weight:700;color:var(--ink)}
+#app .ops-step-no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--card);font-size:12px;font-variant-numeric:tabular-nums}
+#app .ops-route-more summary{list-style:none;justify-content:space-between}
+#app .ops-route-more summary::-webkit-details-marker{display:none}
+#app .ops-route-more summary::after{content:'';width:8px;height:8px;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+#app .ops-route-more[open] summary::after{transform:rotate(-135deg)}
