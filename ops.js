@@ -51,7 +51,8 @@ const OpsApp=(()=>{
  // 경로 지도 링크: 남은 배달지를 지금 순서대로. 이름 대신 'n번'만 넘긴다.
  function nextRouteLinks(rows,points,here){const r=nextStop(rows);if(!r||!mapQuery(r))return null;const p=points&&points[r.id],q=encodeURIComponent(mapQuery(r));const start=here?'&origin='+encodeURIComponent(here.lat+','+here.lng):'';return {google:'https://www.google.com/maps/dir/?api=1&destination='+q+start,kakao:p?'https://map.kakao.com/link/to/'+encodeURIComponent(r.sequence+'번')+','+p.lat+','+p.lng:mapLinks(r).kakao,naver:mapLinks(r).naver};}
  function isPhone(){const n=typeof navigator!=='undefined'?navigator:null;if(!n)return true;return /Android|iPhone|iPad|iPod|Mobile/i.test(n.userAgent||'')||(n.maxTouchPoints>1&&/Mac/.test(n.platform||''));}
- function link0(rows,seg){const r=rows.find(x=>x.id===seg.ids[seg.ids.length-1]);return r?'https://map.naver.com/p/search/'+encodeURIComponent(mapQuery(r)):'';}
+ // 네이버지도 웹 길찾기(PC): 좌표를 웹 메르카토르(m)로 바꿔 '/p/directions/출발/도착/경유지/car' 주소를 만든다. 이름은 'n번'·'내 위치'만.
+ function naverWeb(start,via,dest){const enc=encodeURIComponent,R=20037508.34,pt=p=>{const x=p.lng*R/180,y=Math.log(Math.tan((90+p.lat)*Math.PI/360))/(Math.PI/180)*R/180;return x.toFixed(6)+','+y.toFixed(6)+','+enc(p.n)+',,ADDRESS_POI';};return 'https://map.naver.com/p/directions/'+pt(start)+'/'+pt(dest)+'/'+(via.length?via.map(pt).join(':'):'-')+'/car';}
  // Complete route segments, with no silently omitted stops. Google mobile: 3 intermediates.
  function navigationPlan(rows,points,here,provider){
   const list=pick(rows,'pending'),limit=provider==='google'?4:provider==='naver'?6:6;
@@ -76,7 +77,8 @@ const OpsApp=(()=>{
      url='nmap://route/car?slat='+start.lat+'&slng='+start.lng+'&sname='+enc(prev?prev.sequence+'번':'내 위치')+'&'+via.map((r,k)=>'v'+(k+1)+'lat='+points[r.id].lat+'&v'+(k+1)+'lng='+points[r.id].lng+'&v'+(k+1)+'name='+enc(r.sequence+'번')).join('&')+(via.length?'&':'')+'dlat='+dest.lat+'&dlng='+dest.lng+'&dname='+enc(last.sequence+'번')+'&appname='+enc('https://daily-jh.github.io/segyo-meal-connect/');
     }else throw Error('INVALID_PROVIDER');
    }
-   segments.push({url,sequences:chunk.map(r=>r.sequence),ids:chunk.map(r=>r.id)});
+   const web=provider==='naver'?naverWeb({n:prev?prev.sequence+'번':'내 위치',lat:(prev?points[prev.id]:origin).lat,lng:(prev?points[prev.id]:origin).lng},via.map(r=>({n:r.sequence+'번',...points[r.id]})),{n:last.sequence+'번',...points[last.id]}):'';
+   segments.push({url,web,sequences:chunk.map(r=>r.sequence),ids:chunk.map(r=>r.id)});
   }
   return {segments,missing:[],needsOrigin:false};
  }
@@ -167,7 +169,7 @@ const OpsApp=(()=>{
   }
   function drawTeam(){
    const rows=data.rows||[],p=progress(rows);
-   const visit=!!data.visit;$('teamName').textContent=data.team;$('teamDate').textContent=data.service&&data.service.date?dayText(data.service.date)+(visit?' 내방 수령':' 배달'):'';
+   const visit=!!data.visit;$('teamName').textContent=data.label||data.team;$('teamDate').textContent=data.service&&data.service.date?dayText(data.service.date)+(visit?' 내방 수령':' 배달'):'';
    const note=$('modeNote');note.hidden=data.mode==='OPERATION';if(data.mode!=='OPERATION')note.textContent='지금은 조회 전용이에요. 운영이 시작되면 결과를 기록할 수 있어요.';
    $('doneText').textContent='기록 '+p.done+' / '+p.total+'가정';$('leftText').textContent=p.left?(visit?'아직 안 오신 분 '+p.left+'명':'남은 배달 '+p.left+'곳'):(visit?'오늘 내방 수령을 모두 기록했어요':'오늘 배달을 모두 기록했어요');{const lt=$('leftText');if(lt.dataset){const v=String(p.left);if(lt.dataset.v!==undefined&&lt.dataset.v!==v&&lt.classList){lt.classList.remove('is-bump');void lt.offsetWidth;lt.classList.add('is-bump');}lt.dataset.v=v;}}
    $('progress').max=Math.max(p.total,1);$('progress').value=p.done;$('deliveredText').textContent='전달 완료 '+p.delivered+'건';const summary=$('homeSummary');summary.replaceChildren();for(const [title,n,kind] of [['전체 배정',p.total,'total'],['남은 가정',p.left,'left'],['기록 완료',p.done,'done'],['전달 완료',p.delivered,'delivered']]){const m=el('div','','ops-home-metric');m.dataset.kind=kind;m.append(el('small',title),el('strong',n));summary.append(m);}$('deliveryHeading').textContent=visit?'내방 수령':'배달 진행';$('deliveryGate').textContent=visit?'방문하신 분을 기록 현황에서 선택해 주세요.':nextStop(rows)?.assignment!=='확정'&&p.left?'다음 배정이 미확정입니다. 담당자에게 확인하거나 순서를 조정해 주세요.':'현재 가정의 배달 결과와 안부를 저장하면 다음 배달지로 이동합니다.';$('tabMap').hidden=visit;$('tabOrder').hidden=visit;$('teamView').dataset.visit=visit?'1':'';{const nx=nextStop(rows),hn=$('homeNav');if(hn){const href=!visit&&nx?navHref(nx,($('routeProvider')&&$('routeProvider').value)||'google'):'';hn.hidden=!href;if(href){hn.href=href;hn.setAttribute('aria-label',nx.sequence+'번 배달지까지 길안내 열기');}else if(hn.removeAttribute)hn.removeAttribute('href');}for(const q of document.querySelectorAll('[data-visit-hide]'))q.hidden=visit;}$('homeStart').textContent=visit?'내방 기록하기':!p.left&&p.total?'오늘 마무리 보기':p.done?'이어서 배달하기':'배달 시작하기';
@@ -267,15 +269,14 @@ const OpsApp=(()=>{
    const L=plan.segments[0];
    const set=(id,href)=>{const a=$(id);a.hidden=!href;if(href)a.href=href;else a.setAttribute('href','');};
    set('routeGoogle',provider==='google'&&L&&L.url);set('routeKakao',provider==='kakao'&&L&&L.url);set('routeNaver',provider==='naver'&&L&&L.url);
-   // 네이버지도 길안내(nmap://)는 휴대폰 앱에서만 열린다. PC에서는 같은 구간의 도착지를 네이버지도 웹으로 연다.
+   // 네이버지도 길안내(nmap://)는 휴대폰 앱에서만 열린다. PC에서는 같은 구간을 네이버지도 웹 길찾기로 연다.
    const desk=provider==='naver'&&!isPhone();
    for(const [i,g] of plan.segments.entries()){
     const item=el('div','','ops-route-segment');item.append(el('strong',(i+1)+'구간 · '+g.sequences.map(n=>n+'번').join(' → ')));
-    const lastRow=rows.find(r=>r.id===g.ids[g.ids.length-1]);
-    const link=el('a',desk?'도착지 지도 보기':'이 구간 경로 안내','button secondary');link.href=desk&&lastRow?'https://map.naver.com/p/search/'+encodeURIComponent(mapQuery(lastRow)):g.url;if(desk)link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';if(provider!=='naver')link.target='_blank';
+    const link=el('a',desk?'네이버지도 경로 보기':'이 구간 경로 안내','button secondary');link.href=desk&&g.web?g.web:g.url;if(desk)link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';if(provider!=='naver')link.target='_blank';
     item.append(link);box.append(item);
    }
-   if(desk&&L){const a=$('routeNaver');a.href=link0(rows,L);a.target='_blank';}
+   if(desk&&L){const a=$('routeNaver');a.href=L.web;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';}
    // A failed browser GPS request must not remove the next destination.
    const first=rows[0],fallback=first&&mapLinks(first),p=first&&points&&points[first.id];
    if(!L&&fallback){
@@ -292,7 +293,7 @@ const OpsApp=(()=>{
     const alternate=navigationPlan(rows,{},here,'google');
     for(const [i,g] of alternate.segments.entries()){const item=el('div','','ops-route-segment ops-route-fallback');item.append(el('strong','구글 지도 대안 · '+(i+1)+'구간 · '+g.sequences.map(n=>n+'번').join(' → ')));const a=el('a','구글 지도 경로 보기','button secondary');a.href=g.url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';item.append(a);box.append(item);}
    }
-   $('routeGoNote').textContent=desk&&rows.length&&plan.segments.length?'네이버지도 전체 길안내는 휴대폰 앱에서 이용하세요. PC에서는 도착지 위치만 검색됩니다.':!rows.length?'남은 배달지가 없어요.':plan.missing.length?'전체 경로에 필요한 주소·좌표 확인이 필요합니다 ('+plan.missing.join(', ')+'번). 아래 다음 배달지 또는 구글 지도 대안을 이용해 주세요.':plan.needsOrigin?'브라우저 위치 확인 없이도 아래 다음 배달지 지도 또는 구글 지도 대안을 이용할 수 있어요. 전체 선택 앱 경로는 위치 확인이 필요합니다.':'남은 '+rows.length+'가정 · '+plan.segments.length+'개 구간. 저장된 순서대로 각 구간을 안내합니다. 배달 후 결과 기록을 완료하고 남은 경로를 다시 확인해 주세요.';
+   $('routeGoNote').textContent=desk&&rows.length&&plan.segments.length?'컴퓨터에서는 네이버지도 웹 길찾기로 구간 경로가 열려요. 운전하며 음성 안내를 받으려면 휴대폰 네이버지도 앱에서 여세요.':!rows.length?'남은 배달지가 없어요.':plan.missing.length?'전체 경로에 필요한 주소·좌표 확인이 필요합니다 ('+plan.missing.join(', ')+'번). 아래 다음 배달지 또는 구글 지도 대안을 이용해 주세요.':plan.needsOrigin?'브라우저 위치 확인 없이도 아래 다음 배달지 지도 또는 구글 지도 대안을 이용할 수 있어요. 전체 선택 앱 경로는 위치 확인이 필요합니다.':'남은 '+rows.length+'가정 · '+plan.segments.length+'개 구간. 저장된 순서대로 각 구간을 안내합니다. 배달 후 결과 기록을 완료하고 남은 경로를 다시 확인해 주세요.';
    if(locationHint)$('routeGoNote').textContent=locationHint+' '+$('routeGoNote').textContent;
 
   }

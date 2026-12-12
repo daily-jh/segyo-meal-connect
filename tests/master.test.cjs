@@ -11,9 +11,9 @@ test('master view renders KPIs, tree, tables and keeps names out until a group i
  class N{constructor(t){this.tagName=t;this.children=[];this.textContent='';this.dataset={};this.attrs={};this.listeners={};this.className='';}append(...k){for(const x of k)this.children.push(typeof x==='string'?Object.assign(new N('#text'),{textContent:x}):x);}replaceChildren(...k){this.children=[];this.append(...k);}setAttribute(k,v){this.attrs[k]=v;}addEventListener(e,f){(this.listeners[e]=this.listeners[e]||[]).push(f);}scrollIntoView(){}get text(){return this.textContent+this.children.map(c=>c.text).join(' ');}}
  const doc={createElement:t=>new N(t)};const c=vm.createContext({window:{},document:doc,Option:function(t,v){const n=new N('option');n.textContent=t;n.value=v;return n;}});vm.runInContext(fs.readFileSync('master.js','utf8'),c);
  const root=new N('div');c.window.MasterView.render(root,data);const all=root.text;
- for(const w of ['배달팀','배달현황 구조도','팀별 현황','행정동별 분포','점검 알림','상세 명단','A팀 · 2가정','직원 배달 A','세교1동 1'])assert.ok(all.includes(w),w);
+ for(const w of ['배달팀','배달현황 구조도','팀별 현황','행정동별 분포','점검 알림','상세 명단','2가정 · 기록','직원 배달 A','세교1동 1'])assert.ok(all.includes(w),w);
  assert.ok(!all.includes('합성1'),'names hidden until opened');
- const find=(n,f)=>f(n)?n:n.children.map(k=>find(k,f)).find(Boolean);const team=find(root,n=>n.tagName==='button'&&n.dataset.team==='A팀');team.listeners.click[0]();assert.ok(root.text.includes('1. 합성1'));
+ const find=(n,f)=>f(n)?n:n.children.map(k=>find(k,f)).find(Boolean);const team=find(root,n=>n.tagName==='button'&&n.dataset.team==='A팀');team.listeners.click[0]();assert.ok(root.text.includes('1번')&&root.text.includes('합성1'));
 });
 test('V1.7 master keeps 내방 apart, counts only recordable rows as left, and flags anytime opening',()=>{
  const d={master:true,mode:'OPERATION',service:{enabled:true,open:true,anytime:true},teams:[{id:'TEAM-01',team:'A팀',kind:'배달'},{id:'TEAM-90',team:'내방',kind:''}],rows:[
