@@ -1,7 +1,7 @@
 // 세교 맛-잇다 서비스 워커. 같은 출처의 화면 파일(HTML·CSS·JS·글꼴·그림)만 저장해 두고 다시 열 때 빨리 띄운다.
 // 명단과 기록(API), config.js, 다른 사이트 요청은 절대 저장하거나 가로채지 않는다. 새 버전을 낼 때 CACHE 이름을 바꾼다.
-const CACHE='meal-v3.3.0';
-const PRE=['./','app.css?v=3.3.0','ops.js?v=3.3.0','master.js?v=3.3.0','ui.js','brand.js','weather.js?v=2.0.3','sw-register.js','assets/fonts/SUIT-Variable.woff2'];
+const CACHE='meal-v3.5.0';
+const PRE=['./','app.css?v=3.5.0','ops.js?v=3.5.0','master.js?v=3.5.0','ui.js','brand.js','weather.js?v=2.0.3','sw-register.js','assets/fonts/SUIT-Variable.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(PRE)).catch(()=>{}).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('meal-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 function keep(req,res){if(res&&res.ok&&res.type==='basic'){const copy=res.clone();caches.open(CACHE).then(c=>c.put(req,copy)).catch(()=>{});}return res;}
