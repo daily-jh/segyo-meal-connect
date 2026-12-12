@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname,join} from 'node:path';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
-export const ORDER=['style.css','bright.css','weather.css','admin.css','master.css','ops.css','ops-v2.css','ops-v16.css','master-v17.css','ops-v18.css','design-v20.css','v30.css','v31.css','v32.css'];
+export const ORDER=['style.css','bright.css','weather.css','admin.css','master.css','ops.css','ops-v2.css','ops-v16.css','master-v17.css','ops-v18.css','design-v20.css','v30.css','v31.css','v32.css','v33.css'];
 export function build(){
  const parts=ORDER.map(f=>{const css=readFileSync(join(root,f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'').split('\n').map(l=>l.trim()).filter(Boolean).join('\n');return '/* '+f+' */\n'+css;});
  return '/* 자동 생성 파일: tools/build-css.mjs로 만든다. 직접 고치지 말 것. */\n'+parts.join('\n')+'\n';

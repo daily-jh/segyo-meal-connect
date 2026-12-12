@@ -6,6 +6,9 @@ const PILOT_HEADERS={
  assignments:['배정번호','일정번호','대상자번호','봉사자번호','방문 순서','제공 수량','수정 버전','확정 상태','배달팀(원본)']
 };
 function pilotClean_(x){return String(x==null?'':x).trim();}
+// V3.3: 봉사자관리 J열 머리글이 '표시 이름'이면 그 칸을 화면에 '000 님'으로 보여 준다. 팀 이름(B열)은 배정을 잇는 기준이라 그대로 둔다.
+function pilotLabel_(grid,t){if(!Array.isArray(grid)||!grid[0]||pilotClean_(grid[0][9])!=='표시 이름')return '';const v=pilotClean_(t&&t[9]).replace(/\s+/g,' ');if(!v||v.length>30)return '';return /님$/.test(v)?v:v+' 님';}
+function pilotLabelled_(out,grid,t){const l=pilotLabel_(grid,t);if(l)out.label=l;return out;}
 function pilotPositive_(x){const n=Number(x);return Number.isSafeInteger(n)&&n>0;}
 function pilotRecords_(grid,key){
  if(!Array.isArray(grid)||!PILOT_HEADERS[key].every((h,i)=>grid[0]&&grid[0][i]===h))throw Error('SCHEMA_ERROR');
@@ -28,13 +31,13 @@ function pilotVisitRoute_(data){
   const rid=pilotClean_(r[0]);if(!/^R-\d{4}-\d{3,}$/.test(rid)||!pilotClean_(r[1]))throw Error('SCHEMA_ERROR');
   return {id:'V-'+rid,recipient:rid,name:pilotClean_(r[1]),phone:pilotClean_(r[4]),area:pilotClean_(r[11]),receipt:'내방',assignment:'확정',quantity:1};
  }).sort((a,b)=>a.recipient.localeCompare(b.recipient)).map((r,i)=>Object.assign(r,{sequence:i+1}));
- return {team:pilotClean_(t[1])||'내방 수령',mode:'READ_ONLY_PILOT',visit:true,rows:rows};
+ return pilotLabelled_({team:pilotClean_(t[1])||'내방 수령',mode:'READ_ONLY_PILOT',visit:true,rows:rows},data.teams,t);
 }
 function pilotMasterRoute_(data){
  const teams=pilotRecords_(data.teams,'teams'),m=teams.find(r=>pilotClean_(r[0])===PILOT_MASTER_ID);
  if(!m||!['활동 중','활동 확인 필요'].includes(pilotClean_(m[3])))throw Error('FORBIDDEN');
  const rows=[],summary=[];
- teams.filter(t=>pilotClean_(t[0])!==PILOT_MASTER_ID&&/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).sort((a,b)=>pilotClean_(a[0]).localeCompare(pilotClean_(b[0]))).forEach(t=>{const out=pilotRoute_(data,pilotClean_(t[0]));summary.push({id:pilotClean_(t[0]),team:out.team,kind:pilotClean_(t[7]),count:out.rows.length});out.rows.forEach(r=>{r.team=out.team;rows.push(r);});});
+ teams.filter(t=>pilotClean_(t[0])!==PILOT_MASTER_ID&&/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).sort((a,b)=>pilotClean_(a[0]).localeCompare(pilotClean_(b[0]))).forEach(t=>{const out=pilotRoute_(data,pilotClean_(t[0]));const one={id:pilotClean_(t[0]),team:out.team,kind:pilotClean_(t[7]),count:out.rows.length};if(out.label)one.label=out.label;summary.push(one);out.rows.forEach(r=>{r.team=out.team;rows.push(r);});});
  return {team:pilotClean_(m[1])||'배달 마스터',mode:'READ_ONLY_PILOT',master:true,teams:summary,rows:rows};
 }
 function pilotRoute_(data,id){
@@ -55,14 +58,14 @@ function pilotRoute_(data,id){
   if(!pilotClean_(r[1])||!pilotClean_(r[2]))throw Error('SCHEMA_ERROR');
   return {id:pilotClean_(a[0]),sequence:seq,name:pilotClean_(r[1]),address:pilotClean_(r[2]),detail:pilotClean_(r[3]),phone:pilotClean_(r[4]),area:pilotClean_(r[11]),receipt:pilotClean_(r[7])||'확인 필요',assignment:pilotClean_(a[7]),quantity:pilotPositive_(a[5])?Number(a[5]):null,building:/^\d{1,4}[A-Za-z]?\s*동$/.test(pilotClean_(r[10]))?pilotClean_(r[10]).replace(/\s/g,''):''};
  }).filter(Boolean).sort((a,b)=>a.sequence-b.sequence);
- return {team:pilotClean_(t[1]),mode:'READ_ONLY_PILOT',rows:rows};
+ return pilotLabelled_({team:pilotClean_(t[1]),mode:'READ_ONLY_PILOT',rows:rows},data.teams,t);
 }
 function pilotGrid_(ss,key,cols){
  if(GRID_MEMO_){return gridOf_(key,()=>sheet_(ss,key)).slice(0,1000).map(r=>{const o=r.slice(0,cols);while(o.length<cols)o.push('');return o;});}
- const s=sheet_(ss,key),n=Math.min(Math.max(s.getLastRow(),1),1000);
- return s.getRange(1,1,n,cols).getDisplayValues();
+ const s=sheet_(ss,key),n=Math.min(Math.max(s.getLastRow(),1),1000),w=Math.max(1,Math.min(cols,s.getMaxColumns()));
+ const g=s.getRange(1,1,n,w).getDisplayValues();return w<cols?g.map(r=>{const o=r.slice();while(o.length<cols)o.push('');return o;}):g;
 }
-function pilotData_(ss){return {recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',9),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)};}
+function pilotData_(ss){return {recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',10),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)};}
 // Called only after a valid team session. PILOT_ENABLED must be YES (set by the institution after approval).
 // V1.0: 운영(PRODUCTION_ENABLED=YES)에서는 오늘 기록 상태를 붙이고, 미운영(SERVICE_OPEN≠YES)이면 봉사팀 화면을 닫는다(마스터는 항상 접속).
 function pilotList_(id){
@@ -181,7 +184,7 @@ function opsSetAnytime_(id,anytime){
 /** Institution editor only. Read-only readiness check; never output names, addresses, or codes. */
 function auditPilotReadiness_(){
  adminIdentity_();const p=P(),id=p.getProperty('SPREADSHEET_ID');if(!id)throw Error('NOT_CONFIGURED');
- const ss=SpreadsheetApp.openById(id),d={recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',9),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)};
+ const ss=SpreadsheetApp.openById(id),d={recipients:pilotGrid_(ss,'RECIPIENTS',13),teams:pilotGrid_(ss,'VOLUNTEERS',10),assignments:pilotGrid_(ss,'ASSIGNMENTS',9)};
  const errors=[],warnings=[],counts=[];let r,t,a;
  try{r=pilotRecords_(d.recipients,'recipients');t=pilotRecords_(d.teams,'teams');a=pilotRecords_(d.assignments,'assignments');}catch(_){Logger.log('SCHEMA_ERROR: header, duplicate ID or demo row');return 'SCHEMA_ERROR';}
  const ids=t.map(x=>pilotClean_(x[0])).filter(x=>x!==PILOT_MASTER_ID).sort();
