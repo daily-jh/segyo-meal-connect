@@ -1,4 +1,4 @@
-# 세교 맛-잇다 — 배달봉사 운영 시스템 (V2.7.0)
+# 세교 맛-잇다 — 배달봉사 운영 시스템 (V3.0.0)
 
 오산세교종합사회복지관 밑반찬 배달봉사(매월 둘째·넷째 월요일, 격주 1세트)를 위한 내부 웹앱이다.
 GitHub Pages(화면) + 기관 Google Apps Script(서버) + 기관 Google 시트(데이터)로 돌아가며 별도 서버는 없다.
@@ -17,6 +17,14 @@ GitHub Pages(화면) + 기관 Google Apps Script(서버) + 기관 Google 시트(
 - 배달일이 아닌 날의 기록은 시범 기록으로 보고 `previewTrialRecords`·`clearTrialRecords`로 따로 옮길 수 있다.
 - 접속코드 원문은 시트·저장소·채팅 어디에도 남기지 않는다(시트에는 검증값만).
 
+## V3.0 봉사자 화면 정리
+
+- 배달 결과는 자주 쓰는 '만나서 전달'·'문앞에 두고 옴'을 크게 먼저 보여 주고, 나머지는 '다른 결과'로 작게 묶었다. 결과를 고르면 안부가 미리 골라지고, 문앞이면 사진 칸으로 내려간다. 시트에 적히는 값은 그대로다.
+- 홈에 바로가기(다음 집 길안내, 지도·한 번에 경로, 방문 순서 바꾸기, 기록 현황, 복지관 전화)를 두고, 아래 탭은 홈·배달하기·지도·경로·기록 현황 4개로 줄였다. 방문 순서 바꾸기는 지도 화면 안에 있다.
+- CSS 12개를 `app.css` 하나로 합쳤다(`node tools/build-css.mjs`). 원본 CSS를 고치면 다시 만들어야 하고, CI가 `--check`로 확인한다.
+- https에서는 서비스 워커(`sw.js`)가 화면 파일만 저장해 다시 열 때 빨리 뜬다. 명단·기록·`config.js`는 저장하지 않는다.
+- 시트 탭·열·팀 배정 방법은 [docs/SHEET-GUIDE.md](docs/SHEET-GUIDE.md)에 정리했다.
+
 ## V2.7 후속 조치
 
 부재·수령 거부·재방문 예정이거나 안부가 '담당자 확인 필요'·'긴급상황'인 기록은 배달일이 지나도 마스터 화면의 **후속 조치** 판에 남는다.
@@ -27,6 +35,7 @@ GitHub Pages(화면) + 기관 Google Apps Script(서버) + 기관 Google 시트(
 
 ```
 node tools/build-gas-bundle.mjs          # gas/*.gs → gas/dist/Bundle.gs (Apps Script에 통째로 붙여넣는 파일)
+node tools/build-css.mjs                 # 원본 CSS 12개 → app.css (index.html이 읽는 파일)
 node --test tests/*.test.cjs tests/*.test.mjs
 ```
 
