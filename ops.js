@@ -187,10 +187,13 @@ const OpsApp=(()=>{
   function render(d){
    $('loadingView').hidden=true;data=d;$('syncText').textContent=clock()+'에 불러온 명단이에요.';showService(d.service);$('loginView').hidden=true;
    const master=!!(d.master&&window.MasterView);document.querySelector('main').classList.toggle('admin',master);$('masterView').hidden=!master;$('teamView').hidden=master;
-   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onAnytime:toggleAnytime,onRefresh:refresh,onFollowup:saveFollowup});}else {drawTeam();showPage(d.visit&&['map','order'].includes(page)?'records':page,true);}
+   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onAnytime:toggleAnytime,onRefresh:refresh,onFollowup:saveFollowup,loadedAt:clock()});autoMaster();}else {drawTeam();showPage(d.visit&&['map','order'].includes(page)?'records':page,true);}
    idle();
   }
   // V3.0: 저장 뒤 명단은 뒤에서 다시 받는다. 봉사자는 기다리지 않고, 그사이 다른 조작이 있으면 이번 새로고침은 건너뛴다.
+  // V3.2: 관리자 화면은 1분마다 조용히 새로 불러온다. 화면이 안 보이거나, 다른 일을 하는 중이거나, 메모·검색 칸에 쓰는 중이면 건너뛴다.
+  let masterTimer=0;
+  function autoMaster(){if(masterTimer)return;masterTimer=setInterval(()=>{const f=document.activeElement,typing=!!f&&/^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName||'');if(!token||!data||!data.master||busy||typing||document.visibilityState==='hidden'||document.querySelector('dialog[open]'))return;quietRefresh();},60000);}
   async function quietRefresh(){if(!token)return;const g=epoch;try{const d=await api('pilot.list');if(g!==epoch||busy||$('recordDialog').open||page==='order')return;render(d);}catch(_){}}
   async function refresh(){if(busy||!token)return;busy=true;busyBtn('refresh',true);for(const b of document.querySelectorAll('[data-go=refresh]'))b.setAttribute('aria-busy','true');const g=epoch;try{const d=await api('pilot.list');if(g===epoch){render(d);say('명단을 새로 불러왔어요.');}}catch(e){if(g===epoch)fail(e);}finally{busyBtn('refresh',false);for(const b of document.querySelectorAll('[data-go=refresh]'))b.setAttribute('aria-busy','false');if(g===epoch)busy=false;}}
   async function toggleService(open){
