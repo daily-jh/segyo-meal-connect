@@ -1,0 +1,51 @@
+/* V3.1 반응 규칙 한 벌
+   - 누르면 0.1초 안에 눌린 모양(작아지고 살짝 어두워짐)
+   - 화면 전환 0.26초: 앞으로 가면 오른쪽에서, 뒤로 가면 왼쪽에서 들어옴
+   - 자주 누르는 곳은 짧게, 완료처럼 중요한 순간만 조금 더 분명하게
+   - 움직임 줄이기 설정을 켠 기기에서는 움직임을 끔 */
+:root{--m-press:100ms;--m-fast:160ms;--m-move:260ms;--m-std:cubic-bezier(.2,0,0,1);--m-dec:cubic-bezier(.05,.7,.1,1);--m-pop:cubic-bezier(.34,1.56,.64,1)}
+#app{-webkit-tap-highlight-color:transparent}
+
+/* 1. 누름 */
+#app button,#app a.button,#app .ops-quick-item,#app .ops-choice{touch-action:manipulation;transition:transform var(--m-press) var(--m-std),filter var(--m-press) var(--m-std),background-color var(--m-fast) var(--m-std),box-shadow var(--m-fast) var(--m-std),color var(--m-fast) var(--m-std)}
+#app button:active:not(:disabled),#app a.button:active,#app .ops-quick-item:active{transform:scale(.96);filter:brightness(.93)}
+#app .ops-choice:active{transform:scale(.98)}
+#app .ops-page-dock button:active{transform:scale(.92);filter:none}
+#app :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* 2. 화면 전환 */
+#app #teamView:not([hidden]),#app #loginView:not([hidden]),#app #loadingView:not([hidden]){animation:v31-fade var(--m-move) var(--m-std) both}
+#app .ops-page:not([hidden]){animation:v31-in-fwd var(--m-move) var(--m-dec) both}
+#app #teamView[data-dir=back] .ops-page:not([hidden]){animation-name:v31-in-back}
+@keyframes v31-fade{from{opacity:0}to{opacity:1}}
+@keyframes v31-in-fwd{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+@keyframes v31-in-back{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+
+/* 3. 아래 탭: 고른 탭 뒤로 알약 모양 표시가 옆으로 퍼짐 */
+#app .ops-page-dock button,#app .ops-page-dock button[aria-current=page]{position:relative;isolation:isolate;background:transparent}
+#app .ops-page-dock button::after{content:"";position:absolute;inset:4px 5px;border-radius:16px;background:var(--blue-soft);z-index:-1;opacity:0;transform:scaleX(.5);transition:transform var(--m-move) var(--m-dec),opacity var(--m-fast) var(--m-std)}
+#app .ops-page-dock button[aria-current=page]::after{opacity:1;transform:none}
+
+/* 4. 위쪽 머리: 내리면 그림자로 떠 있는 것을 보여 줌 */
+#app .ops-sticky-head{transition:box-shadow var(--m-fast) var(--m-std)}
+#app .ops-sticky-head.is-scrolled{box-shadow:0 8px 18px -12px #172b3d55}
+
+/* 5. 결과를 고르면 필요한 칸이 부드럽게 열림 */
+#app #photoPanel:not([hidden]),#app #urgentNote:not([hidden]){animation:v31-drop var(--m-move) var(--m-dec) both}
+@keyframes v31-drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* 6. 남은 집 숫자가 바뀌면 한 번 튀어 알려 줌 */
+#app #leftText{display:inline-block;transform-origin:left center}
+#app #leftText.is-bump{animation:v31-bump 420ms var(--m-pop)}
+@keyframes v31-bump{40%{transform:scale(1.12);color:var(--blue)}}
+
+/* 7. 저장 완료: 알림 앞에 체크 표시가 톡 나타남 */
+.meal-toast[data-kind]:not([hidden]){display:flex;align-items:center;gap:10px}
+.meal-toast[data-kind]::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;background:#22a861 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/15px no-repeat;animation:v31-check 380ms 90ms var(--m-pop) both}
+.meal-toast[data-kind=warn]::before{background:#e5484d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M12 6v8M12 18.5v.5'/%3E%3C/svg%3E") center/15px no-repeat}
+@keyframes v31-check{from{transform:scale(0) rotate(-30deg)}to{transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+ #app button:active:not(:disabled),#app a.button:active,#app .ops-quick-item:active,#app .ops-choice:active,#app .ops-page-dock button:active{transform:none}
+ #app .ops-page-dock button::after{transform:none}
+}

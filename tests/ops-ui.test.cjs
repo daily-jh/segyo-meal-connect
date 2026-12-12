@@ -149,7 +149,7 @@ test('V1.3: countdown to the next delivery start (KST) and the bottom dock',asyn
  p.start();await flush();await flush();
  assert.equal(p.ids.countdown.hidden,false);assert.equal(findAll(p.ids.countTiles,n=>n.tagName==='li').length,3);
  const html=fs.readFileSync('index.html','utf8');for(const g of ['home','delivery','map','order','records'])assert.match(html,new RegExp('data-page-target="'+g+'"'));
- assert.match(fs.readFileSync('app.css','utf8'),/\/\* ops-v2\.css \*\//);assert.match(html,/ops\.js\?v=3\.0\.0/);assert.match(html,/assets\/institution-ci\.webp/);assert.ok(fs.existsSync('assets/institution-ci.webp'));assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
+ assert.match(fs.readFileSync('app.css','utf8'),/\/\* ops-v2\.css \*\//);assert.match(html,/ops\.js\?v=3\.1\.0/);assert.match(html,/assets\/institution-ci\.webp/);assert.ok(fs.existsSync('assets/institution-ci.webp'));assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
 });
 
 test('V1.4: map query keeps the street address when 동·호 is typed into it, route links carry only numbers',()=>{

@@ -950,3 +950,35 @@ color-scheme:light;
 @media (max-width:360px){#app .ops-home-metric small{font-size:10.5px}#app .ops-quick{grid-template-columns:1fr}#app .ops-quick-go{grid-column:auto}#recordDialog .ops-choices-main{grid-template-columns:1fr}#recordDialog .ops-choices-main .ops-choice{min-height:72px}}
 @media (prefers-reduced-motion:reduce){#app .ops-quick-item{transition:none}#app .ops-quick-item:active{transform:none}}
 #app .ops-ic-go{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11 21 3l-8 18-2-8z'/%3E%3C/svg%3E")}
+/* v31.css */
+:root{--m-press:100ms;--m-fast:160ms;--m-move:260ms;--m-std:cubic-bezier(.2,0,0,1);--m-dec:cubic-bezier(.05,.7,.1,1);--m-pop:cubic-bezier(.34,1.56,.64,1)}
+#app{-webkit-tap-highlight-color:transparent}
+#app button,#app a.button,#app .ops-quick-item,#app .ops-choice{touch-action:manipulation;transition:transform var(--m-press) var(--m-std),filter var(--m-press) var(--m-std),background-color var(--m-fast) var(--m-std),box-shadow var(--m-fast) var(--m-std),color var(--m-fast) var(--m-std)}
+#app button:active:not(:disabled),#app a.button:active,#app .ops-quick-item:active{transform:scale(.96);filter:brightness(.93)}
+#app .ops-choice:active{transform:scale(.98)}
+#app .ops-page-dock button:active{transform:scale(.92);filter:none}
+#app :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#app #teamView:not([hidden]),#app #loginView:not([hidden]),#app #loadingView:not([hidden]){animation:v31-fade var(--m-move) var(--m-std) both}
+#app .ops-page:not([hidden]){animation:v31-in-fwd var(--m-move) var(--m-dec) both}
+#app #teamView[data-dir=back] .ops-page:not([hidden]){animation-name:v31-in-back}
+@keyframes v31-fade{from{opacity:0}to{opacity:1}}
+@keyframes v31-in-fwd{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+@keyframes v31-in-back{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+#app .ops-page-dock button,#app .ops-page-dock button[aria-current=page]{position:relative;isolation:isolate;background:transparent}
+#app .ops-page-dock button::after{content:"";position:absolute;inset:4px 5px;border-radius:16px;background:var(--blue-soft);z-index:-1;opacity:0;transform:scaleX(.5);transition:transform var(--m-move) var(--m-dec),opacity var(--m-fast) var(--m-std)}
+#app .ops-page-dock button[aria-current=page]::after{opacity:1;transform:none}
+#app .ops-sticky-head{transition:box-shadow var(--m-fast) var(--m-std)}
+#app .ops-sticky-head.is-scrolled{box-shadow:0 8px 18px -12px #172b3d55}
+#app #photoPanel:not([hidden]),#app #urgentNote:not([hidden]){animation:v31-drop var(--m-move) var(--m-dec) both}
+@keyframes v31-drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#app #leftText{display:inline-block;transform-origin:left center}
+#app #leftText.is-bump{animation:v31-bump 420ms var(--m-pop)}
+@keyframes v31-bump{40%{transform:scale(1.12);color:var(--blue)}}
+.meal-toast[data-kind]:not([hidden]){display:flex;align-items:center;gap:10px}
+.meal-toast[data-kind]::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;background:#22a861 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/15px no-repeat;animation:v31-check 380ms 90ms var(--m-pop) both}
+.meal-toast[data-kind=warn]::before{background:#e5484d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M12 6v8M12 18.5v.5'/%3E%3C/svg%3E") center/15px no-repeat}
+@keyframes v31-check{from{transform:scale(0) rotate(-30deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){
+#app button:active:not(:disabled),#app a.button:active,#app .ops-quick-item:active,#app .ops-choice:active,#app .ops-page-dock button:active{transform:none}
+#app .ops-page-dock button::after{transform:none}
+}
