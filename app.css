@@ -978,7 +978,54 @@ color-scheme:light;
 .meal-toast[data-kind]::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;background:#22a861 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/15px no-repeat;animation:v31-check 380ms 90ms var(--m-pop) both}
 .meal-toast[data-kind=warn]::before{background:#e5484d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M12 6v8M12 18.5v.5'/%3E%3C/svg%3E") center/15px no-repeat}
 @keyframes v31-check{from{transform:scale(0) rotate(-30deg)}to{transform:none}}
+#app .ops-quick-item strong::before,#app .ops-choice-text strong::before,#app .ops-home-metric small::before{display:inline-block;margin-right:.3em;font-weight:400;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+#app .ops-quick-go strong::before{content:"🧭";content:"🧭"/""}
+#app .ops-quick-map strong::before{content:"🗺️";content:"🗺️"/""}
+#app .ops-quick-order strong::before{content:"🔢";content:"🔢"/""}
+#app .ops-quick-records strong::before{content:"📋";content:"📋"/""}
+#app .ops-quick-call strong::before{content:"☎️";content:"☎️"/""}
+#app .ops-home-metric[data-kind=total] small::before{content:"📦";content:"📦"/""}
+#app .ops-home-metric[data-kind=left] small::before{content:"🚶";content:"🚶"/""}
+#app .ops-home-metric[data-kind=done] small::before{content:"✍️";content:"✍️"/""}
+#app .ops-home-metric[data-kind=delivered] small::before{content:"🍱";content:"🍱"/""}
+#app .ops-home-metric small::before{margin-right:.15em}
+#app .ops-choice[data-code=DELIVERED_DIRECT] .ops-choice-text strong::before{content:"🤝";content:"🤝"/""}
+#app .ops-choice[data-code=DELIVERED_CONTACTLESS] .ops-choice-text strong::before{content:"🚪";content:"🚪"/""}
+#app .ops-choice[data-code=DELIVERED_PROXY] .ops-choice-text strong::before{content:"👪";content:"👪"/""}
+#app .ops-choice[data-code=ABSENT] .ops-choice-text strong::before{content:"🔕";content:"🔕"/""}
+#app .ops-choice[data-code=REFUSED] .ops-choice-text strong::before{content:"🙅";content:"🙅"/""}
+#app .ops-choice[data-code=RESCHEDULED] .ops-choice-text strong::before{content:"🔁";content:"🔁"/""}
+#app .ops-choice[data-code=CANCELLED] .ops-choice-text strong::before{content:"⏸️";content:"⏸️"/""}
+#app .ops-choice[data-code=VISITED] .ops-choice-text strong::before{content:"🏠";content:"🏠"/""}
+#app .ops-choice[data-code=NORMAL] .ops-choice-text strong::before{content:"😊";content:"😊"/""}
+#app .ops-choice[data-code=UNCHECKED] .ops-choice-text strong::before{content:"🤔";content:"🤔"/""}
+#app .ops-choice[data-code=FOLLOW_UP] .ops-choice-text strong::before{content:"📞";content:"📞"/""}
+#app .ops-choice[data-code=URGENT] .ops-choice-text strong::before{content:"🚨";content:"🚨"/""}
+#app .ops-choice-big .ops-choice-text strong::before{display:block;font-size:24px;line-height:1.2;margin:0 0 4px}
+#app .ops-choice:has(input:checked) .ops-choice-text strong::before{animation:v31-wiggle 420ms var(--m-pop)}
+@keyframes v31-wiggle{40%{transform:scale(1.3) rotate(-8deg)}}
+#app #pageHome>h2::after{content:" 🍱";content:" 🍱"/""}
+#app .ops-login .login-panel>h2::after{content:" 👋";content:" 👋"/""}
+#app #nextCard .ops-label::before{content:"🏠 ";content:"🏠 "/""}
+#app .ops-finish{position:relative;overflow:hidden;isolation:isolate}
+#app .ops-finish h3::after{content:" 🎉";content:" 🎉"/""}
+#app .ops-finish::before{content:"";position:absolute;inset:-40% 0 auto;height:140%;z-index:-1;pointer-events:none;opacity:0;
+background:
+radial-gradient(circle,#ff6b6b 4.5px,transparent 5px) 8% 10%/12px 12px no-repeat,
+radial-gradient(circle,#ffd43b 4.5px,transparent 5px) 22% 30%/12px 12px no-repeat,
+radial-gradient(circle,#4dabf7 4.5px,transparent 5px) 36% 5%/12px 12px no-repeat,
+radial-gradient(circle,#51cf66 4.5px,transparent 5px) 50% 25%/12px 12px no-repeat,
+radial-gradient(circle,#ff922b 4.5px,transparent 5px) 64% 12%/12px 12px no-repeat,
+radial-gradient(circle,#cc5de8 4.5px,transparent 5px) 78% 34%/12px 12px no-repeat,
+radial-gradient(circle,#ff6b6b 4.5px,transparent 5px) 92% 8%/12px 12px no-repeat,
+radial-gradient(circle,#4dabf7 3.5px,transparent 4px) 15% 45%/12px 12px no-repeat,
+radial-gradient(circle,#ffd43b 3.5px,transparent 4px) 43% 50%/12px 12px no-repeat,
+radial-gradient(circle,#51cf66 3.5px,transparent 4px) 71% 48%/12px 12px no-repeat,
+radial-gradient(circle,#ff922b 3.5px,transparent 4px) 86% 55%/12px 12px no-repeat;
+animation:v31-confetti 1.8s .2s cubic-bezier(.3,.6,.4,1) both}
+@keyframes v31-confetti{0%{opacity:1;transform:translateY(-10%)}80%{opacity:1}100%{opacity:0;transform:translateY(45%)}}
 @media (prefers-reduced-motion:reduce){
+#app .ops-finish::before{display:none}
 #app button:active:not(:disabled),#app a.button:active,#app .ops-quick-item:active,#app .ops-choice:active,#app .ops-page-dock button:active{transform:none}
 #app .ops-page-dock button::after{transform:none}
 }

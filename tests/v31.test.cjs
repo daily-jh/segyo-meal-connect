@@ -20,3 +20,11 @@ test('V3.1 화면 이동 방향과 숫자 변화, 저장 완료 표시를 화면
  assert.match(ops,/addEventListener\('scroll',[^;]*;[^]*?\{passive:true\}/);
  assert.match(ui,/delete n\.dataset\.kind/);
 });
+
+test('V3.1 그림 아이콘은 CSS로만 붙고 화면 읽기 프로그램에는 읽히지 않는다',()=>{
+ const css=read('v31.css'),ops=read('ops.js');
+ for(const code of ['DELIVERED_DIRECT','DELIVERED_CONTACTLESS','ABSENT','NORMAL','URGENT'])assert.match(css,new RegExp('data-code='+code+'\\] \\.ops-choice-text strong::before\\{content:"[^"]+";content:"[^"]+"/""\\}'),code);
+ assert.match(css,/\.ops-finish::before\{[^}]*animation:v31-confetti/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\n #app \.ops-finish::before\{display:none\}/);
+ assert.equal(ops.includes('🤝'),false,'아이콘 글자는 기록 값과 섞지 않는다');
+});
