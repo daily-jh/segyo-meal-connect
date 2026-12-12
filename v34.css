@@ -7,13 +7,6 @@
 #app .ops-apps .ops-app{min-height:44px;margin:0;padding:0 6px;border:0;border-radius:11px;background:transparent;color:var(--sub,#5b6472);font-size:var(--fs-sub,14px);font-weight:700;box-shadow:none;white-space:nowrap}
 #app .ops-apps .ops-app[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,40,70,.16)}
 #app .ops-apps .ops-app:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
-#app .ops-chain{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-#app .ops-chain[hidden]{display:none}
-#app .ops-chain-stop{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px 0 4px;border-radius:999px;background:var(--fill);font-size:var(--fs-sub,14px);font-weight:700;color:var(--ink);max-width:100%}
-#app .ops-chain-stop:first-child{background:var(--blue-soft);box-shadow:inset 0 0 0 1px var(--blue)}
-#app .ops-chain-no{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:999px;background:var(--card);font-size:12px;font-variant-numeric:tabular-nums;color:var(--sub,#5b6472)}
-#app .ops-chain-stop:first-child .ops-chain-no{background:var(--blue);color:#fff}
-#app .ops-chain-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #app .ops-route-go-list{display:grid;gap:8px}
 #app .ops-route-go-list:empty{display:none}
 #app .ops-route-cta,#app a.button.ops-route-cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin:0;padding:0 16px;border:0;border-radius:14px;background:var(--blue-ink,#244d70);color:#fff;font-size:17px;font-weight:800;text-decoration:none;box-shadow:none}
@@ -33,9 +26,33 @@
 #app .ops-route-tools [hidden]{display:none!important}
 #app .ops-map-note:empty,#app #mapNote[hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){#app .ops-apps .ops-app{transition:background-color .15s,box-shadow .15s}}
-#app .ops-step{display:flex;align-items:center;gap:8px;margin:4px 0 -4px;font-size:var(--fs-sub,14px);font-weight:700;color:var(--ink)}
-#app .ops-step-no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--card);font-size:12px;font-variant-numeric:tabular-nums}
 #app .ops-route-more summary{list-style:none;justify-content:space-between}
 #app .ops-route-more summary::-webkit-details-marker{display:none}
 #app .ops-route-more summary::after{content:'';width:8px;height:8px;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}
 #app .ops-route-more[open] summary::after{transform:rotate(-135deg)}
+
+/* V3.5.1 단계 선과 길 모양
+   - 1·2·3 단계 번호를 세로 선으로 잇는다(진행 방향이 한눈에)
+   - 가는 순서: 자동차(출발) → 집 → 집 … 을 길처럼 이어진 선으로. 다음 집은 파랑 테두리, 마지막 집은 진한 점 */
+#app .ops-steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
+#app .ops-stepblock{position:relative;display:grid;gap:10px;padding:0 0 18px 38px}
+#app .ops-stepblock:last-child{padding-bottom:0}
+#app .ops-stepblock::before{content:'';position:absolute;left:12px;top:30px;bottom:4px;border-left:2px dashed var(--sep,#cfd8e3)}
+#app .ops-stepblock:last-child::before{display:none}
+#app .ops-step{position:relative;display:flex;align-items:center;min-height:26px;margin:0;font-size:15px;font-weight:800;color:var(--ink)}
+#app .ops-step-no{position:absolute;left:-38px;top:0;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--card);font-size:13px;font-variant-numeric:tabular-nums}
+#app .ops-chain{list-style:none;margin:0;padding:4px 0 0;display:grid;gap:0}
+#app .ops-chain[hidden]{display:none}
+#app .ops-chain-stop{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 0 0 2px;font-size:15px;font-weight:700;color:var(--ink)}
+#app .ops-chain-stop+.ops-chain-stop::before{content:'';position:absolute;left:17px;top:-12px;height:24px;border-left:4px solid #b9cbe0;z-index:0}
+#app .ops-chain-no{position:relative;z-index:1;display:inline-grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px var(--sep,#cfd8e3);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--sub,#5b6472)}
+#app .ops-chain-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .ops-chain-tag{flex:0 0 auto;padding:2px 8px;border-radius:999px;background:var(--fill);color:var(--sub,#5b6472);font-size:12px;font-weight:700}
+#app .ops-chain-start .ops-car{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M5.2 10.2 6.8 6.1A2 2 0 0 1 8.7 4.8h6.6a2 2 0 0 1 1.9 1.3l1.6 4.1A2.5 2.5 0 0 1 20.5 12.6V17a1 1 0 0 1-1 1h-.8a2.2 2.2 0 0 1-4.3 0H9.6a2.2 2.2 0 0 1-4.3 0h-.8a1 1 0 0 1-1-1v-4.4a2.5 2.5 0 0 1 1.7-2.4Zm2-.3h9.6l-1.2-3.1a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM7 14.6a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm10 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z'/%3E%3C/svg%3E") center/22px no-repeat;box-shadow:none}
+#app .ops-chain-start .ops-chain-name{font-weight:800}
+#app .ops-chain-stop.is-next .ops-chain-no{background:var(--blue);color:#fff;box-shadow:0 0 0 4px var(--blue-soft,#dbe7f5)}
+#app .ops-chain-stop.is-next .ops-chain-tag{background:var(--blue-soft,#dbe7f5);color:var(--blue-ink,#244d70)}
+#app .ops-chain-stop.is-next::before{border-left-color:var(--blue)}
+#app .ops-chain-stop.is-last .ops-chain-no{background:var(--ink);color:var(--card);box-shadow:none}
+#app .ops-route-cta::before{content:'';flex:0 0 22px;width:22px;height:22px;margin-right:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M5.2 10.2 6.8 6.1A2 2 0 0 1 8.7 4.8h6.6a2 2 0 0 1 1.9 1.3l1.6 4.1A2.5 2.5 0 0 1 20.5 12.6V17a1 1 0 0 1-1 1h-.8a2.2 2.2 0 0 1-4.3 0H9.6a2.2 2.2 0 0 1-4.3 0h-.8a1 1 0 0 1-1-1v-4.4a2.5 2.5 0 0 1 1.7-2.4Zm2-.3h9.6l-1.2-3.1a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM7 14.6a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm10 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z'/%3E%3C/svg%3E") center/22px no-repeat}
+#app .ops-route-segment a.button.ops-route-cta-sm::before{flex-basis:18px;width:18px;height:18px;background-size:18px}
