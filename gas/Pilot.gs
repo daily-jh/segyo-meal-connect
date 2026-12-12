@@ -70,7 +70,8 @@ function pilotList_(id){
  const s=opsState_();if(s.enabled&&id!==PILOT_MASTER_ID)opsGate_(s);tick_('운영 상태');
  const ss=GRID_MEMO_?lazyDb_():db_(),data=pilotData_(ss);tick_('시트 읽기');
  const out=pilotRoute_(data,id);tick_('명단 만들기');
- if(s.enabled){const lg=opsLogGridR_(ss);tick_('배달기록 읽기');opsMerge_(out,lg,s.date);}
+ if(s.enabled){const lg=opsLogGridR_(ss);tick_('배달기록 읽기');opsMerge_(out,lg,s.date);
+  if(id===PILOT_MASTER_ID){try{out.followups=opsFollowList_(lg,opsMonGrid_(ss),data,s.date);}catch(_){out.followups={error:true,open:0,items:[]};}tick_('후속 조치');}}
  out.mode=s.enabled?'OPERATION':'READ_ONLY_PILOT';out.service=s;
  return out;
 }
@@ -274,4 +275,57 @@ function clearTrialRecords_(){
   try{const log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),'편집기','시범 기록 정리','배달기록',moved.length+'건',stamp]);}catch(_){}
   return opsTrialText_(plan,true);
  });
+}
+
+// ===== V2.7 후속 조치(지훈 팀장 "이어서 고도화", 2026-12-12) =====
+// 배달기록 중 부재·수령 거부·재방문 예정이거나 안부가 '담당자 확인 필요'·'긴급상황'인 기록은 후속 조치 대상이다.
+// 마스터(TEAM-00) 화면에서 날짜와 상관없이 미처리 건을 모아 보고, '확인 중'·'처리 완료'와 짧은 메모를 안부확인 탭에 남긴다.
+// 보고번호 = 배달기록의 요청번호. 배달기록은 그대로 두고(추가만), 처리 상태는 안부확인 탭에만 쓴다.
+const FOLLOW_RESULTS=['부재·미전달','수령 거부','재방문 예정'];
+const FOLLOW_WELL=['담당자 확인 필요','긴급상황'];
+const FOLLOW_STATUS=['확인 중','처리 완료'];
+const FOLLOW_DONE_DAYS=14;
+function opsFollowNeeded_(r){return FOLLOW_RESULTS.includes(pilotClean_(r[4]))||FOLLOW_WELL.includes(pilotClean_(r[5]));}
+function opsDayNo_(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(pilotClean_(iso));return m?Date.UTC(+m[1],+m[2]-1,+m[3])/86400000:NaN;}
+// Pure part, tested without Apps Script.
+function opsFollowList_(logGrid,monGrid,data,today){
+ const mon={};(monGrid||[]).slice(1).forEach(r=>{const k=pilotClean_(r[0]);if(k)mon[k]={note:pilotClean_(r[3]),status:pilotClean_(r[4])};});
+ const names={},teams={};
+ try{pilotRecords_(data.recipients,'recipients').forEach(r=>{names[pilotClean_(r[0])]={name:pilotClean_(r[1]),phone:pilotClean_(r[4])};});}catch(_){}
+ try{pilotRecords_(data.teams,'teams').forEach(t=>{teams[pilotClean_(t[0])]=pilotClean_(t[1]);});}catch(_){}
+ const now=opsDayNo_(today),items=[];
+ for(const r of (logGrid||[]).slice(1)){
+  const id=pilotClean_(r[0]);if(!id||!opsFollowNeeded_(r))continue;
+  const m=mon[id]||{},status=FOLLOW_STATUS.includes(m.status)?m.status:'미처리',date=pilotClean_(r[8]);
+  if(status==='처리 완료'&&!(now-opsDayNo_(date)<=FOLLOW_DONE_DAYS))continue;
+  const tid=pilotClean_(r[2]),who=names[pilotClean_(r[7])]||{};
+  items.push({id:id,date:date,teamId:tid,team:teams[tid]||(tid===PILOT_VISIT_ID?'내방 수령':tid),name:who.name||'',phone:who.phone||'',
+   result:OPS_RESULT_CODE[pilotClean_(r[4])]||'RECORDED',wellness:OPS_WELL_CODE[pilotClean_(r[5])]||'',urgent:pilotClean_(r[5])==='긴급상황',status:status,note:m.note||''});
+ }
+ const rank=x=>x.status==='처리 완료'?2:x.urgent?0:1;
+ items.sort((a,b)=>rank(a)-rank(b)||b.date.localeCompare(a.date)||a.teamId.localeCompare(b.teamId));
+ return {open:items.filter(x=>x.status!=='처리 완료').length,items:items.slice(0,200)};
+}
+function opsFollowPlan_(logGrid,monGrid,q){
+ if(!q||typeof q.report_id!=='string'||!/^[a-f0-9-]{36}$/.test(q.report_id)||!FOLLOW_STATUS.includes(q.status)||typeof q.note!=='string'||q.note.length>200)throw Error('INVALID_REQUEST');
+ const log=(logGrid||[]).slice(1).find(r=>pilotClean_(r[0])===q.report_id);
+ if(!log||!opsFollowNeeded_(log))throw Error('FORBIDDEN');
+ const note=q.note.replace(/[\r\n\t]+/g,' ').trim(),safe=/^[=+\-@]/.test(note)?"'"+note:note;
+ return {index:(monGrid||[]).findIndex((r,i)=>i>0&&pilotClean_(r[0])===q.report_id),values:[q.report_id,pilotClean_(log[1]),pilotClean_(log[5]),safe,q.status]};
+}
+function opsMonSheet_(ss){
+ let sh=ss.getSheetByName(SHEET_NAMES.MONITORING);
+ if(!sh){sh=ss.insertSheet(SHEET_NAMES.MONITORING);sh.getRange(1,1,1,5).setValues([SHEET_HEADERS.MONITORING]);return sh;}
+ const h=sh.getRange(1,1,1,5).getDisplayValues()[0];
+ if(SHEET_HEADERS.MONITORING.some((x,i)=>h[i]!==x)){if(sh.getLastRow()<=1&&h.every(x=>!pilotClean_(x)))sh.getRange(1,1,1,5).setValues([SHEET_HEADERS.MONITORING]);else throw Error('NOT_CONFIGURED');}
+ return sh;
+}
+function opsMonGrid_(ss){const sh=ss.getSheetByName(SHEET_NAMES.MONITORING);if(!sh)return [SHEET_HEADERS.MONITORING];const g=sh.getDataRange().getDisplayValues();return g.length&&SHEET_HEADERS.MONITORING.every((x,i)=>g[0][i]===x)?g:[SHEET_HEADERS.MONITORING];}
+function opsFollowup_(id,q){
+ if(id!==PILOT_MASTER_ID)throw Error('FORBIDDEN');
+ if(P().getProperty('PRODUCTION_ENABLED')!=='YES')throw Error('NOT_ENABLED');
+ const ss=db_(),sh=opsMonSheet_(ss),plan=opsFollowPlan_(opsLogGrid_(ss),sh.getDataRange().getDisplayValues(),q);
+ if(plan.index>0)sh.getRange(plan.index+1,1,1,5).setValues([plan.values]);else sh.appendRow(plan.values);
+ try{const stamp=Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX"),log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'후속 조치',plan.values[1],q.status,stamp]);}catch(_){}
+ return {saved:true,status:q.status};
 }

@@ -183,7 +183,7 @@ const OpsApp=(()=>{
   function render(d){
    $('loadingView').hidden=true;data=d;$('syncText').textContent=clock()+'에 불러온 명단이에요.';showService(d.service);$('loginView').hidden=true;
    const master=!!(d.master&&window.MasterView);document.querySelector('main').classList.toggle('admin',master);$('masterView').hidden=!master;$('teamView').hidden=master;
-   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onAnytime:toggleAnytime,onRefresh:refresh});}else {drawTeam();showPage(d.visit&&['map','order'].includes(page)?'records':page);}
+   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onAnytime:toggleAnytime,onRefresh:refresh,onFollowup:saveFollowup});}else {drawTeam();showPage(d.visit&&['map','order'].includes(page)?'records':page);}
    idle();
   }
   async function refresh(){if(busy||!token)return;busy=true;busyBtn('refresh',true);for(const b of document.querySelectorAll('[data-go=refresh]'))b.setAttribute('aria-busy','true');const g=epoch;try{const d=await api('pilot.list');if(g===epoch){render(d);say('명단을 새로 불러왔어요.');}}catch(e){if(g===epoch)fail(e);}finally{busyBtn('refresh',false);for(const b of document.querySelectorAll('[data-go=refresh]'))b.setAttribute('aria-busy','false');if(g===epoch)busy=false;}}
@@ -198,6 +198,14 @@ const OpsApp=(()=>{
    const ok=await ask(anytime?{title:'시간 제한 없이 열까요?',message:'운영 중이면 배달일·시간과 상관없이 봉사팀이 접속해 기록할 수 있어요.',confirmText:'시간 제한 없음'}:{title:'배달 시간에만 열까요?',message:'매월 둘째·넷째 월요일 9시~18시에만 봉사팀 화면이 열려요.',confirmText:'배달 시간에만'});
    if(!ok)return;busy=true;const g=epoch;
    try{await api('ops.setAnytime',{anytime});if(g!==epoch)return;busy=false;await refresh();toast(anytime?'시간 제한 없이 열었어요.':'배달 시간에만 열려요.');}catch(e){if(g===epoch)fail(e);}finally{if(g===epoch)busy=false;}
+  }
+  // V2.7 후속 조치: 마스터가 확인 중·처리 완료와 메모를 남긴다(시트 안부확인 탭).
+  async function saveFollowup(report_id,status,note){
+   if(busy||!token)return;
+   const done=status==='처리 완료';
+   const ok=await ask(done?{title:'처리 완료로 바꿀까요?',message:'후속 조치 목록에서 아래로 내려가고, 처리 상태와 메모가 시트 안부확인 탭에 남아요.',confirmText:'처리 완료'}:{title:'확인 중으로 남길까요?',message:'처리 상태와 메모가 시트 안부확인 탭에 남아요.',confirmText:'확인 중'});
+   if(!ok)return;busy=true;const g=epoch;
+   try{await api('ops.followup',{report_id,status,note:String(note||'').slice(0,200)});if(g!==epoch)return;busy=false;await refresh();toast(done?'처리 완료로 남겼어요.':'확인 중으로 남겼어요.');}catch(e){if(g===epoch)fail(e);}finally{if(g===epoch)busy=false;}
   }
   function choices(box,name,list,onChange){box.replaceChildren();for(const [code,title,hint] of list){const l=el('label','','ops-choice');l.dataset.code=code;const i=el('input');i.type='radio';i.name=name;i.value=code;i.required=true;i.addEventListener('change',onChange);const t=el('span','','ops-choice-text');t.append(el('strong',title),el('small',hint));l.append(i,t);box.append(l);}}
   async function preparePhoto(file){

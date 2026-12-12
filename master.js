@@ -1,6 +1,7 @@
 'use strict';
 // V0.9.7 배달 마스터(TEAM-00) 관리자 화면: 팀별 배달현황 구조도·현황표·행정동 분포·점검 알림·상세 명단.
 // V1.7(2026-12-11): 오늘 진행판(진행률·막대)·점검 알림 우선·알림 누르면 해당 팀으로 이동·보기 필터, 내방 팀 분리 집계.
+// V2.7(2026-12-12): 후속 조치 판(미처리 부재·거부·재방문·확인 필요·긴급, 확인 중/처리 완료 + 메모, opts.onFollowup).
 // V1.0: 운영·미운영 버튼(opts.onToggle), 오늘 기록 진행 현황, 긴급·확인 필요 알림(이름 없이)을 더했다.
 // 기록은 하지 않는다. 모든 값은 textContent로만 넣는다(HTML 문자열 삽입 금지). 개인정보(이름·주소·연락처)는 상세 명단을 펼칠 때만 보인다.
 const MasterView=(()=>{
@@ -69,6 +70,34 @@ const MasterView=(()=>{
  function section(title,...kids){const s=el('section','','m-section');s.append(el('h3',title),...kids);return s;}
  const RESULT={DELIVERED_DIRECT:'대면 전달',DELIVERED_CONTACTLESS:'비대면 전달',DELIVERED_PROXY:'대리 수령',VISITED:'내방 수령',ABSENT:'부재',REFUSED:'수령 거부',RESCHEDULED:'재방문 예정',CANCELLED:'배달 취소',RECORDED:'기록됨'};
  const WELL={NORMAL:'특이사항 없음',UNCHECKED:'확인하지 못함',FOLLOW_UP:'담당자 확인 필요',URGENT:'긴급상황'};
+ // V2.7 후속 조치: 날짜와 상관없이 남은 부재·수령 거부·재방문·안부 확인 필요·긴급 기록. 이름·연락처는 '목록 보기'를 눌러야 그린다.
+ const FOLLOW_STATUS=['확인 중','처리 완료'];
+ function followCard(x,opts){
+  const a=el('article','','stop m-follow');a.dataset.status=x.status;if(x.urgent)a.dataset.wellness='URGENT';
+  a.append(el('h4',dayText(x.date)+' · '+x.team+' · '+(x.name||'이름 미등록')),
+   el('p',(RESULT[x.result]||'기록됨')+(WELL[x.wellness]?' · 안부 '+WELL[x.wellness]:''),x.urgent||x.wellness==='FOLLOW_UP'?'m-flag':'access-note'),
+   el('p','연락처: '+(x.phone||'미등록')),el('p','처리 상태: '+x.status+(x.note?' · '+x.note:''),'m-follow-state'));
+  if(opts&&opts.onFollowup){
+   const note=el('input','','m-follow-note');note.type='text';note.maxLength=200;note.placeholder='처리 메모(선택, 200자까지)';note.value=x.note||'';note.setAttribute('aria-label',x.team+' '+(x.name||'')+' 처리 메모');
+   const row=el('div','','m-follow-actions'),btns=[];
+   const sync=()=>{for(const b of btns)b.disabled=b.dataset.status===x.status&&clean(note.value)===clean(x.note);};
+   for(const st of FOLLOW_STATUS){const b=el('button',st,st==='처리 완료'?'m-follow-done':'secondary');b.type='button';b.dataset.status=st;b.addEventListener('click',()=>opts.onFollowup(x.id,st,clean(note.value)));btns.push(b);row.append(b);}
+   note.addEventListener('input',sync);sync();a.append(note,row);
+  }
+  return a;
+ }
+ function followPanel(f,opts){
+  const items=Array.isArray(f&&f.items)?f.items:[],open=items.filter(x=>x.status!=='처리 완료'),urgent=open.filter(x=>x.urgent).length;
+  const box=el('section','','m-section m-follow-box');box.dataset.state=f&&f.error?'error':urgent?'urgent':open.length?'open':'clear';
+  box.append(el('h3','후속 조치'+(open.length?' '+open.length+'건':'')));
+  if(f&&f.error){box.append(el('p','후속 조치 목록을 읽지 못했어요. 새로고침해 주세요.','access-note'));return box;}
+  box.append(el('p',open.length?'부재·수령 거부·재방문·안부 확인 필요 기록 중 아직 끝나지 않은 건이에요'+(urgent?'(긴급 '+urgent+'건)':'')+'. 처리 상태와 메모는 시트 안부확인 탭에 남아요.':'남은 후속 조치가 없어요. 처리 완료한 건은 14일 동안 아래에 보여요.','access-note'));
+  if(!items.length)return box;
+  const list=el('div','','m-follow-list');let shown=false;
+  const b=el('button','목록 보기 ('+items.length+'건)','secondary m-follow-toggle');b.type='button';b.setAttribute('aria-expanded','false');
+  b.addEventListener('click',()=>{shown=!shown;b.setAttribute('aria-expanded',String(shown));b.textContent=shown?'목록 닫기':'목록 보기 ('+items.length+'건)';list.replaceChildren();if(shown)for(const x of items)list.append(followCard(x,opts));});
+  box.append(b,list);return box;
+ }
  function dayText(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||''));if(!m)return '';const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return (+m[2])+'월 '+(+m[3])+'일('+'일월화수목금토'[d.getUTCDay()]+')';}
  function opsPanel(data,s,opts){
   const sv=data.service||{},box=el('section','','m-section m-ops');box.dataset.state=!sv.enabled?'pilot':!sv.open?'closed':sv.available?'open':'waiting';
@@ -138,6 +167,7 @@ const MasterView=(()=>{
   root.append(
    ...(data&&data.service?[opsPanel(data,s,opts)]:[]),
    ...(s.today.live?[todayKpis(s)]:[]),
+   ...(data&&data.followups?[followPanel(data.followups,opts)]:[]),
    section('점검 알림'+(count?' '+count+'건':''),el('p','알림을 누르면 아래 상세 명단이 그 팀으로 바뀝니다.','access-note'),...alertKids),
    section('배정 현황',kpis(s)),
    section('배달현황 구조도',el('p','팀을 누르면 아래 상세 명단이 그 팀으로 바뀝니다.','access-note'),tree(s,n=>pick(n,''))),

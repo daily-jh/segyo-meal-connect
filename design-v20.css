@@ -378,3 +378,13 @@
 #recordDialog #photoPanel input:disabled{opacity:.7;cursor:not-allowed}
 #app #routeHere[aria-busy=true]{opacity:.75;cursor:wait}
 #app #routeGoNote{background:var(--fill);padding:12px;border-radius:12px;color:var(--ink)}
+/* V2.7 후속 조치 판 */
+.m-follow-box[data-state="urgent"]{border-left:4px solid var(--meal-urgent)}
+.m-follow-box[data-state="open"]{border-left:4px solid var(--meal-accent)}
+.m-follow-list{display:grid;gap:10px;margin-top:10px}
+.m-follow[data-status="처리 완료"]{opacity:.72}
+.m-follow-state{font-size:var(--fs-sub);color:var(--sub)}
+.m-follow-note{box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;padding:10px 12px;border:1px solid var(--sep);border-radius:12px;font:inherit;background:var(--card);color:var(--ink)}
+.m-follow-actions{display:flex;gap:8px;margin-top:8px}
+.m-follow-actions button{flex:1;min-height:44px}
+.m-follow-actions button:disabled{opacity:.45}
