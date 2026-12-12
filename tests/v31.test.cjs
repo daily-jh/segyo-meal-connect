@@ -24,7 +24,16 @@ test('V3.1 화면 이동 방향과 숫자 변화, 저장 완료 표시를 화면
 test('V3.1 그림 아이콘은 CSS로만 붙고 화면 읽기 프로그램에는 읽히지 않는다',()=>{
  const css=read('v31.css'),ops=read('ops.js');
  for(const code of ['DELIVERED_DIRECT','DELIVERED_CONTACTLESS','ABSENT','NORMAL','URGENT'])assert.match(css,new RegExp('data-code='+code+'\\] \\.ops-choice-text strong::before\\{content:"[^"]+";content:"[^"]+"/""\\}'),code);
- assert.match(css,/\.ops-finish::before\{[^}]*animation:v31-confetti/);
- assert.match(css,/prefers-reduced-motion:reduce\)\{\n #app \.ops-finish::before\{display:none\}/);
+ assert.match(css,/\.ops-finish h3::before\{content:"완료";content:"완료"\/""[^}]*animation:v31-stamp/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\n #app \.ops-finish h3::before\{animation:none/);
+ assert.equal(/\.ops-quick-[a-z]+ strong::before|\.ops-home-metric small::before|confetti/.test(css),false,'흩어진 장식은 뺀다');
  assert.equal(ops.includes('🤝'),false,'아이콘 글자는 기록 값과 섞지 않는다');
+});
+
+test('V3.1 AI 티 줄이기: 가운뎃점 나열을 쓰지 않고 정보는 칸으로 나눈다',()=>{
+ const ops=read('ops.js'),html=read('index.html');
+ assert.equal(ops.includes(".join(' · ')"),false);
+ assert.match(ops,/ops-meta ops-meta-row/);
+ for(const t of ['배달 시작 · 이어서 진행','지도 · 한 번에 경로','기록 현황 · 이름 찾기','지도·경로'])assert.equal(html.includes(t)||ops.includes(t),false,t);
+ assert.match(ops,/'오늘 마무리 보기':p\.done\?'이어서 배달하기':'배달 시작하기'/);
 });

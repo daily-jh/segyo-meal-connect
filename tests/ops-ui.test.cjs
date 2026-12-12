@@ -134,7 +134,7 @@ test('V1.3: route strip, save label, finish card and code toggle',async()=>{
  find(p.ids.nextCard,n=>n.tagName==='button'&&n.textContent==='결과 기록').fire('click');
  p.form.elements.result.value='ABSENT';p.form.elements.wellness.value='UNCHECKED';
  const radio=findAll(p.ids.resultChoices,n=>n.tagName==='input')[0];radio.fire('change');
- assert.equal(p.ids.recordSave.textContent,'부재·미전달 · 확인하지 못함 저장');
+ assert.equal(p.ids.recordSave.textContent,'부재·미전달, 확인하지 못함 저장');
  list={...list,rows:list.rows.map(r=>({...r,assignment:'확정',status:r.status==='PENDING'?'DELIVERED_DIRECT':r.status,wellness:r.wellness||'NORMAL'}))};
  p.form.fire('submit');for(let i=0;i<6;i++)await flush();
  assert.match(p.ids.nextCard.text,/오늘 배달을 모두 기록했어요/);
