@@ -42,5 +42,5 @@ test('V2.7 ops.js는 마스터 화면에 후속 조치 저장을 연결하고 op
  const src=fs.readFileSync('ops.js','utf8');
  assert.match(src,/onFollowup:saveFollowup/);assert.match(src,/api\('ops\.followup',\{report_id,status,note:/);
  assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(fs.readFileSync('master.js','utf8')));
- assert.match(fs.readFileSync('index.html','utf8'),/master\.js\?v=3\.1\.0/);
+ assert.match(fs.readFileSync('index.html','utf8'),/master\.js\?v=3\.2\.0/);
 });

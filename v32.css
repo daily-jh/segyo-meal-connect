@@ -1,0 +1,64 @@
+/* V3.2 관리자 화면: 배달 날에 쓰는 순서와 팀 구별
+   - 팀마다 고정 색 하나(왼쪽 띠). 진행판, 구조도, 상세 명단, 후속 조치 카드에 같은 색
+   - 빨강은 긴급에만 쓰므로 팀 색에서 뺌
+   - 긴급 띠는 맨 위, 이름 없이 팀과 건수만 */
+#app.admin{--t1:#2e6aa6;--t2:#23806a;--t3:#a8701f;--t4:#6d55a3;--t5:#9b5a86;--t6:#677a2c;--tv:#6b7a88}
+#app.admin [data-tone="1"]{--tone:var(--t1)}#app.admin [data-tone="2"]{--tone:var(--t2)}#app.admin [data-tone="3"]{--tone:var(--t3)}
+#app.admin [data-tone="4"]{--tone:var(--t4)}#app.admin [data-tone="5"]{--tone:var(--t5)}#app.admin [data-tone="6"]{--tone:var(--t6)}
+#app.admin [data-tone=visit]{--tone:var(--tv)}
+
+/* 1. 긴급 띠 */
+#app.admin .m-urgent-band{background:var(--meal-urgent);color:#fff;border:0;border-radius:var(--r-md,16px);padding:16px 18px}
+#app.admin .m-urgent-band h3{color:#fff;font-size:19px;letter-spacing:-.02em}
+#app.admin .m-urgent-band p{margin:4px 0 12px;color:#ffe3e6;font-size:15px}
+#app.admin .m-urgent-teams{display:flex;flex-wrap:wrap;gap:8px}
+#app.admin .m-urgent-go{background:#fff;color:var(--meal-urgent);min-height:44px;padding:8px 14px;border-radius:12px;font-weight:800;box-shadow:none;border-left:5px solid var(--tone,#fff)}
+
+/* 2. 팀별 진행판 */
+#app.admin .m-tb-list{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+#app.admin .m-tb{display:grid;gap:7px;justify-content:stretch;align-items:start;text-align:left;width:100%;min-height:0;padding:12px 14px 12px 16px;
+ background:var(--card);color:var(--ink);border:1px solid var(--sep);border-left:6px solid var(--tone,var(--blue));border-radius:14px;box-shadow:none;font-weight:500}
+#app.admin .m-tb:hover{border-color:var(--tone,var(--blue));border-left-width:6px}
+#app.admin .m-tb[data-alert=urgent]{box-shadow:inset 0 0 0 2px var(--meal-urgent)}
+#app.admin .m-tb[data-state=done]{background:var(--fill)}
+#app.admin .m-tb-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#app.admin .m-tb-head strong{font-size:17px;font-weight:800;color:var(--tone,var(--ink))}
+#app.admin .m-tb-state{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--fill);color:var(--sub);white-space:nowrap}
+#app.admin .m-tb[data-state=run] .m-tb-state{background:var(--blue-soft);color:var(--blue)}
+#app.admin .m-tb[data-state=done] .m-tb-state{background:var(--ok-soft);color:var(--ok)}
+#app.admin .m-tb-bar{height:10px;margin:0}
+#app.admin .m-tb-nums{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+#app.admin .m-tb-nums>span:first-child{font-weight:750}
+#app.admin .m-tb-last{color:var(--sub)}
+#app.admin .m-tb-chips{display:flex;flex-wrap:wrap;gap:6px}
+#app.admin .m-chip{font-size:13px;font-weight:750;padding:3px 9px;border-radius:8px;white-space:nowrap}
+#app.admin .m-chip-hot{background:var(--meal-urgent);color:#fff}
+#app.admin .m-chip-warm{background:var(--meal-accent-soft);color:var(--meal-accent-ink);box-shadow:inset 0 0 0 1px #e9c2a5}
+#app.admin .m-chip-mute{background:var(--fill);color:var(--sub)}
+#app.admin .m-loaded{margin:8px 0 0;font-size:13px;color:var(--sub)}
+
+/* 3. 같은 팀 색을 구조도, 상세 명단, 후속 조치 카드에도 */
+#app.admin .m-team[data-tone]{border-left:5px solid var(--tone)}
+#app.admin .m-team[data-tone] strong{color:var(--tone)}
+#app.admin .m-group[data-tone]{border-left:5px solid var(--tone)}
+#app.admin .m-group[data-tone]>summary{color:var(--tone);font-weight:800}
+#app.admin .m-follow[data-tone]{border-left:5px solid var(--tone)}
+
+/* 4. 접어 둔 배정·구조 */
+#app.admin .m-setup{margin:14px 0;border:1px dashed var(--sep);border-radius:14px;padding:0 12px;background:transparent}
+#app.admin .m-setup>summary{min-height:48px;display:flex;align-items:center;font-weight:750;color:var(--sub);cursor:pointer}
+#app.admin .m-setup[open]{padding-bottom:4px}
+#app.admin .m-setup>.m-section{margin:10px 0}
+
+@media(prefers-reduced-motion:reduce){#app.admin .m-tb{transition:none}}
+
+/* 5. 봉사팀 기록 현황: 카드 구석의 네모 도장 대신 상태 글자 자체를 도장처럼.
+   글 흐름 안에 있어서 긴 이름이 세 줄로 접혀도, 좁은 화면에서도 겹치지 않음. 큰 "완료" 도장은 그대로 */
+#app .ops-stop:is([data-status=DELIVERED_DIRECT],[data-status=DELIVERED_CONTACTLESS],[data-status=DELIVERED_PROXY],[data-status=VISITED])::after{content:none}
+#app .ops-stop:is([data-status=DELIVERED_DIRECT],[data-status=DELIVERED_CONTACTLESS],[data-status=DELIVERED_PROXY],[data-status=VISITED])>p{padding-right:0}
+#app .ops-stop:is([data-status=DELIVERED_DIRECT],[data-status=DELIVERED_CONTACTLESS],[data-status=DELIVERED_PROXY],[data-status=VISITED]) .ops-chip{
+ background:none;color:var(--seal);border:2px solid var(--seal);border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--card),inset 0 0 0 3px var(--seal);
+ padding:3px 9px;font-weight:800;letter-spacing:.02em;transform:rotate(-4deg);-webkit-mask:var(--seal-ink) 0 0/90px 90px;mask:var(--seal-ink) 0 0/90px 90px;opacity:.92}
+
+/* 6. 기록 현황 탭: 좁은 화면에서도 한 줄 */
+#app .ops-tabs button{white-space:nowrap;font-size:clamp(13px,4vw,15px);padding-inline:6px}
