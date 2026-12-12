@@ -85,7 +85,7 @@ function fakeRecipient_(r){return /^R-DEMO-\d{2,4}$/.test(r.recipient_id)&&/^가
 function assigned_(id){const schedules=records_('SCHEDULE').filter(s=>s.date===date_()&&active_(s.active)&&inWindow_(s)).map(s=>s.schedule_id);const all=records_('ASSIGNMENTS');const rows=all.filter(a=>a.volunteer_id===id&&schedules.includes(a.schedule_id)&&(!teamMode_()||a.confirmed==='확정'));if(teamMode_()){const pos=x=>Number.isInteger(Number(x))&&Number(x)>0;for(const a of rows){if(!pos(a.sequence)||!pos(a.quantity)||!pos(a.row_version)||all.filter(x=>x.confirmed==='확정'&&x.schedule_id===a.schedule_id&&x.recipient_id===a.recipient_id).length!==1||rows.filter(x=>x.schedule_id===a.schedule_id&&x.sequence===a.sequence).length!==1)throw Error('NOT_CONFIGURED');}}return rows;}
 function inWindow_(s){const now=Utilities.formatDate(new Date(),'Asia/Seoul','HH:mm');return /^\d\d:\d\d$/.test(s.start)&&/^\d\d:\d\d$/.test(s.end)&&now>=s.start&&now<=s.end;}
 function permittedRecipient_(r){return teamMode_()?(/^R-\d{4}-\d{3,}$/.test(r.recipient_id)&&!!r.name&&!!r.address&&r.receipt_type==='배달'):fakeRecipient_(r);}
-function dispatch_(q){if(q.action==='auth.login'){const r=login_(q.code);if(pilotMode_()&&P().getProperty('PILOT_ENABLED')==='YES'){try{const d=pilotList_(r.id);d.token=r.token;return d;}catch(_){}}return {token:r.token};}if(q.action==='ops.status')return opsPublicStatus_();const session=session_(q.token);if(q.action==='auth.logout'){P().deleteProperty(session.key);return {done:true};}if(q.action==='pilot.list'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return pilotList_(session.id);}if(q.action==='ops.recordPhoto'&&(!q.photo||!['ABSENT','DELIVERED_CONTACTLESS'].includes(q.result)))throw Error('INVALID_REQUEST');if(q.action==='ops.record'||q.action==='ops.recordPhoto'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsRecord_(session.id,q);}if(q.action==='ops.setOpen'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsSetOpen_(session.id,q.open);}if(q.action==='ops.reorder'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsReorder_(session.id,q.order);}if(q.action==='route.points'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsRoutePoints_(session.id);}if(q.action==='ops.setAnytime'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsSetAnytime_(session.id,q.anytime);}if(!['delivery.list','delivery.submit'].includes(q.action))throw Error('FORBIDDEN');if(teamMode_()&&(pilotMode_()||P().getProperty('PRODUCTION_ENABLED')!=='YES'))throw Error('FORBIDDEN');const assigned=assigned_(session.id);if(q.action==='delivery.list'){const recipients=records_('RECIPIENTS'),logs=records_('DELIVERY_LOG');return {team:teamMode_()?records_('VOLUNTEERS').find(v=>v.volunteer_id===session.id)?.name||'배달팀':'시연 배달팀',date:date_(),rows:assigned.sort((a,b)=>String(a.schedule_id).localeCompare(String(b.schedule_id))||Number(a.sequence)-Number(b.sequence)).flatMap(a=>{const r=recipients.find(r=>r.recipient_id===a.recipient_id&&active_(r.active));if(!r)return [];if(!permittedRecipient_(r))throw Error('FORBIDDEN');const last=logs.find(l=>l.assignment_id===a.assignment_id);if(last&&!RESULTS.includes(last.result))throw Error('NOT_CONFIGURED');return [{id:a.assignment_id,schedule_id:a.schedule_id,sequence:Number(a.sequence),name:r.name,address:r.address,detail:r.detail,phone:r.phone,note:teamMode_()?'배달 시 특이사항은 담당자에게 문의하세요.':'가상 배달 유의사항',map_allowed:false,map_building:/^\d{1,4}[A-Za-z]?\s*동$/.test(r.map_building)?r.map_building:'',qty:Number(a.quantity),version:Number(a.row_version),status:last?last.result:'PENDING'}];})};}if(q.action==='delivery.submit'){const a=assigned.find(a=>a.assignment_id===q.assignment_id);if(!a||!records_('RECIPIENTS').some(r=>r.recipient_id===a.recipient_id&&active_(r.active)&&permittedRecipient_(r)))throw Error('FORBIDDEN');if(typeof q.request_id!=='string'||!/^[-a-f0-9]{36}$/.test(q.request_id)||!RESULTS.includes(q.result)||!WELL.includes(q.wellness)||(q.result!=='DELIVERED_DIRECT'&&q.wellness==='NORMAL'))throw Error('INVALID_RESULT');const logs=records_('DELIVERY_LOG');const old=logs.find(l=>l.request_id===q.request_id);if(old){if(old.assignment_id!==a.assignment_id||old.volunteer_id!==session.id||Number(old.row_version)!==q.row_version||old.result!==q.result||old.wellness!==q.wellness)throw Error('REQUEST_CONFLICT');return {saved:true,duplicate:true};}if(Number(a.row_version)!==q.row_version||logs.some(l=>l.assignment_id===a.assignment_id))throw Error('CONFLICT');const round=records_('SCHEDULE').find(s=>s.schedule_id===a.schedule_id);const qty=Number(a.quantity);if(!round||!/^\d{4}-\d{2}-\d{2}$/.test(round.date)||!Number.isInteger(qty)||qty<1)throw Error('INVALID_REQUEST');sheet_(db_(),'DELIVERY_LOG').appendRow([q.request_id,a.assignment_id,session.id,q.row_version,RESULT_KO[q.result],WELL_KO[q.wellness],Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX"),a.recipient_id,round.date,qty,a.schedule_id]);SpreadsheetApp.flush();return {saved:true};}throw Error('FORBIDDEN');}
+function dispatch_(q){if(q.action==='auth.login'){const r=login_(q.code);if(pilotMode_()&&P().getProperty('PILOT_ENABLED')==='YES'){try{const d=pilotList_(r.id);d.token=r.token;return d;}catch(_){}}return {token:r.token};}if(q.action==='ops.status')return opsPublicStatus_();const session=session_(q.token);if(q.action==='auth.logout'){P().deleteProperty(session.key);return {done:true};}if(q.action==='pilot.list'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return pilotList_(session.id);}if(q.action==='ops.recordPhoto'&&(!q.photo||!['ABSENT','DELIVERED_CONTACTLESS'].includes(q.result)))throw Error('INVALID_REQUEST');if(q.action==='ops.record'||q.action==='ops.recordPhoto'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsRecord_(session.id,q);}if(q.action==='ops.setOpen'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsSetOpen_(session.id,q.open);}if(q.action==='ops.reorder'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsReorder_(session.id,q.order);}if(q.action==='route.points'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsRoutePoints_(session.id);}if(q.action==='ops.followup'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsFollowup_(session.id,q);}if(q.action==='ops.setAnytime'){if(!pilotMode_())throw Error('NOT_CONFIGURED');return opsSetAnytime_(session.id,q.anytime);}if(!['delivery.list','delivery.submit'].includes(q.action))throw Error('FORBIDDEN');if(teamMode_()&&(pilotMode_()||P().getProperty('PRODUCTION_ENABLED')!=='YES'))throw Error('FORBIDDEN');const assigned=assigned_(session.id);if(q.action==='delivery.list'){const recipients=records_('RECIPIENTS'),logs=records_('DELIVERY_LOG');return {team:teamMode_()?records_('VOLUNTEERS').find(v=>v.volunteer_id===session.id)?.name||'배달팀':'시연 배달팀',date:date_(),rows:assigned.sort((a,b)=>String(a.schedule_id).localeCompare(String(b.schedule_id))||Number(a.sequence)-Number(b.sequence)).flatMap(a=>{const r=recipients.find(r=>r.recipient_id===a.recipient_id&&active_(r.active));if(!r)return [];if(!permittedRecipient_(r))throw Error('FORBIDDEN');const last=logs.find(l=>l.assignment_id===a.assignment_id);if(last&&!RESULTS.includes(last.result))throw Error('NOT_CONFIGURED');return [{id:a.assignment_id,schedule_id:a.schedule_id,sequence:Number(a.sequence),name:r.name,address:r.address,detail:r.detail,phone:r.phone,note:teamMode_()?'배달 시 특이사항은 담당자에게 문의하세요.':'가상 배달 유의사항',map_allowed:false,map_building:/^\d{1,4}[A-Za-z]?\s*동$/.test(r.map_building)?r.map_building:'',qty:Number(a.quantity),version:Number(a.row_version),status:last?last.result:'PENDING'}];})};}if(q.action==='delivery.submit'){const a=assigned.find(a=>a.assignment_id===q.assignment_id);if(!a||!records_('RECIPIENTS').some(r=>r.recipient_id===a.recipient_id&&active_(r.active)&&permittedRecipient_(r)))throw Error('FORBIDDEN');if(typeof q.request_id!=='string'||!/^[-a-f0-9]{36}$/.test(q.request_id)||!RESULTS.includes(q.result)||!WELL.includes(q.wellness)||(q.result!=='DELIVERED_DIRECT'&&q.wellness==='NORMAL'))throw Error('INVALID_RESULT');const logs=records_('DELIVERY_LOG');const old=logs.find(l=>l.request_id===q.request_id);if(old){if(old.assignment_id!==a.assignment_id||old.volunteer_id!==session.id||Number(old.row_version)!==q.row_version||old.result!==q.result||old.wellness!==q.wellness)throw Error('REQUEST_CONFLICT');return {saved:true,duplicate:true};}if(Number(a.row_version)!==q.row_version||logs.some(l=>l.assignment_id===a.assignment_id))throw Error('CONFLICT');const round=records_('SCHEDULE').find(s=>s.schedule_id===a.schedule_id);const qty=Number(a.quantity);if(!round||!/^\d{4}-\d{2}-\d{2}$/.test(round.date)||!Number.isInteger(qty)||qty<1)throw Error('INVALID_REQUEST');sheet_(db_(),'DELIVERY_LOG').appendRow([q.request_id,a.assignment_id,session.id,q.row_version,RESULT_KO[q.result],WELL_KO[q.wellness],Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX"),a.recipient_id,round.date,qty,a.schedule_id]);SpreadsheetApp.flush();return {saved:true};}throw Error('FORBIDDEN');}
 
 /** Manual editor initialization only. Existing institution PoC workbook, no overwrites. */
 function connectExistingDemo(){
@@ -238,7 +238,8 @@ function pilotList_(id){
  const s=opsState_();if(s.enabled&&id!==PILOT_MASTER_ID)opsGate_(s);tick_('운영 상태');
  const ss=GRID_MEMO_?lazyDb_():db_(),data=pilotData_(ss);tick_('시트 읽기');
  const out=pilotRoute_(data,id);tick_('명단 만들기');
- if(s.enabled){const lg=opsLogGridR_(ss);tick_('배달기록 읽기');opsMerge_(out,lg,s.date);}
+ if(s.enabled){const lg=opsLogGridR_(ss);tick_('배달기록 읽기');opsMerge_(out,lg,s.date);
+  if(id===PILOT_MASTER_ID){try{out.followups=opsFollowList_(lg,opsMonGrid_(ss),data,s.date);}catch(_){out.followups={error:true,open:0,items:[]};}tick_('후속 조치');}}
  out.mode=s.enabled?'OPERATION':'READ_ONLY_PILOT';out.service=s;
  return out;
 }
@@ -442,6 +443,59 @@ function clearTrialRecords_(){
   try{const log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),'편집기','시범 기록 정리','배달기록',moved.length+'건',stamp]);}catch(_){}
   return opsTrialText_(plan,true);
  });
+}
+
+// ===== V2.7 후속 조치(지훈 팀장 "이어서 고도화", 2026-12-12) =====
+// 배달기록 중 부재·수령 거부·재방문 예정이거나 안부가 '담당자 확인 필요'·'긴급상황'인 기록은 후속 조치 대상이다.
+// 마스터(TEAM-00) 화면에서 날짜와 상관없이 미처리 건을 모아 보고, '확인 중'·'처리 완료'와 짧은 메모를 안부확인 탭에 남긴다.
+// 보고번호 = 배달기록의 요청번호. 배달기록은 그대로 두고(추가만), 처리 상태는 안부확인 탭에만 쓴다.
+const FOLLOW_RESULTS=['부재·미전달','수령 거부','재방문 예정'];
+const FOLLOW_WELL=['담당자 확인 필요','긴급상황'];
+const FOLLOW_STATUS=['확인 중','처리 완료'];
+const FOLLOW_DONE_DAYS=14;
+function opsFollowNeeded_(r){return FOLLOW_RESULTS.includes(pilotClean_(r[4]))||FOLLOW_WELL.includes(pilotClean_(r[5]));}
+function opsDayNo_(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(pilotClean_(iso));return m?Date.UTC(+m[1],+m[2]-1,+m[3])/86400000:NaN;}
+// Pure part, tested without Apps Script.
+function opsFollowList_(logGrid,monGrid,data,today){
+ const mon={};(monGrid||[]).slice(1).forEach(r=>{const k=pilotClean_(r[0]);if(k)mon[k]={note:pilotClean_(r[3]),status:pilotClean_(r[4])};});
+ const names={},teams={};
+ try{pilotRecords_(data.recipients,'recipients').forEach(r=>{names[pilotClean_(r[0])]={name:pilotClean_(r[1]),phone:pilotClean_(r[4])};});}catch(_){}
+ try{pilotRecords_(data.teams,'teams').forEach(t=>{teams[pilotClean_(t[0])]=pilotClean_(t[1]);});}catch(_){}
+ const now=opsDayNo_(today),items=[];
+ for(const r of (logGrid||[]).slice(1)){
+  const id=pilotClean_(r[0]);if(!id||!opsFollowNeeded_(r))continue;
+  const m=mon[id]||{},status=FOLLOW_STATUS.includes(m.status)?m.status:'미처리',date=pilotClean_(r[8]);
+  if(status==='처리 완료'&&!(now-opsDayNo_(date)<=FOLLOW_DONE_DAYS))continue;
+  const tid=pilotClean_(r[2]),who=names[pilotClean_(r[7])]||{};
+  items.push({id:id,date:date,teamId:tid,team:teams[tid]||(tid===PILOT_VISIT_ID?'내방 수령':tid),name:who.name||'',phone:who.phone||'',
+   result:OPS_RESULT_CODE[pilotClean_(r[4])]||'RECORDED',wellness:OPS_WELL_CODE[pilotClean_(r[5])]||'',urgent:pilotClean_(r[5])==='긴급상황',status:status,note:m.note||''});
+ }
+ const rank=x=>x.status==='처리 완료'?2:x.urgent?0:1;
+ items.sort((a,b)=>rank(a)-rank(b)||b.date.localeCompare(a.date)||a.teamId.localeCompare(b.teamId));
+ return {open:items.filter(x=>x.status!=='처리 완료').length,items:items.slice(0,200)};
+}
+function opsFollowPlan_(logGrid,monGrid,q){
+ if(!q||typeof q.report_id!=='string'||!/^[a-f0-9-]{36}$/.test(q.report_id)||!FOLLOW_STATUS.includes(q.status)||typeof q.note!=='string'||q.note.length>200)throw Error('INVALID_REQUEST');
+ const log=(logGrid||[]).slice(1).find(r=>pilotClean_(r[0])===q.report_id);
+ if(!log||!opsFollowNeeded_(log))throw Error('FORBIDDEN');
+ const note=q.note.replace(/[\r\n\t]+/g,' ').trim(),safe=/^[=+\-@]/.test(note)?"'"+note:note;
+ return {index:(monGrid||[]).findIndex((r,i)=>i>0&&pilotClean_(r[0])===q.report_id),values:[q.report_id,pilotClean_(log[1]),pilotClean_(log[5]),safe,q.status]};
+}
+function opsMonSheet_(ss){
+ let sh=ss.getSheetByName(SHEET_NAMES.MONITORING);
+ if(!sh){sh=ss.insertSheet(SHEET_NAMES.MONITORING);sh.getRange(1,1,1,5).setValues([SHEET_HEADERS.MONITORING]);return sh;}
+ const h=sh.getRange(1,1,1,5).getDisplayValues()[0];
+ if(SHEET_HEADERS.MONITORING.some((x,i)=>h[i]!==x)){if(sh.getLastRow()<=1&&h.every(x=>!pilotClean_(x)))sh.getRange(1,1,1,5).setValues([SHEET_HEADERS.MONITORING]);else throw Error('NOT_CONFIGURED');}
+ return sh;
+}
+function opsMonGrid_(ss){const sh=ss.getSheetByName(SHEET_NAMES.MONITORING);if(!sh)return [SHEET_HEADERS.MONITORING];const g=sh.getDataRange().getDisplayValues();return g.length&&SHEET_HEADERS.MONITORING.every((x,i)=>g[0][i]===x)?g:[SHEET_HEADERS.MONITORING];}
+function opsFollowup_(id,q){
+ if(id!==PILOT_MASTER_ID)throw Error('FORBIDDEN');
+ if(P().getProperty('PRODUCTION_ENABLED')!=='YES')throw Error('NOT_ENABLED');
+ const ss=db_(),sh=opsMonSheet_(ss),plan=opsFollowPlan_(opsLogGrid_(ss),sh.getDataRange().getDisplayValues(),q);
+ if(plan.index>0)sh.getRange(plan.index+1,1,1,5).setValues([plan.values]);else sh.appendRow(plan.values);
+ try{const stamp=Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX"),log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'후속 조치',plan.values[1],q.status,stamp]);}catch(_){}
+ return {saved:true,status:q.status};
 }
 
 // ===== gas/Setup.gs =====
