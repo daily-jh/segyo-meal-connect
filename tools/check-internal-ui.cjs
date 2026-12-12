@@ -79,7 +79,8 @@ async function run(){
    await urgent.click();assert.equal(await dialog.locator('#urgentNote').isVisible(),true);
    const save=await dialog.locator('#recordSave').boundingBox();assert.ok(save&&save.y+save.height<=size.height+2,label+' save clipped');
    await dialog.locator('#recordClose').click();await dialog.waitFor({state:'hidden'});
-   await page.locator('#tabOrder').click();await noOverflow(page,label+' order');
+   await page.locator('#tabMap').click();await page.locator('#tabOrder').click();await noOverflow(page,label+' order');
+   assert.equal(await page.locator('#tabMap').getAttribute('aria-current'),'page',label+' order keeps map tab');
    await page.locator('#tabMap').click();await noOverflow(page,label+' map');
    for(const provider of ['naver','kakao']){
     await page.locator('#routeProvider').selectOption(provider);

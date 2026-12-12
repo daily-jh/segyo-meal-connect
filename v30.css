@@ -1,0 +1,60 @@
+/* V3.0 정리 레이어: 기능을 찾기 쉽게(홈 바로가기, 아래 탭 4개), 화면을 앱처럼 가볍게. 앞선 CSS를 덮어쓴다. */
+/* 로그인한 뒤 홈이 아닌 화면에서는 큰 기관 머리글과 바닥글을 숨기고 내용부터 보여 준다. */
+#app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header,#app:has(#teamView:not([hidden]):not([data-page=home])) footer{display:none}
+#app:has(#teamView:not([hidden])) .brand-header{padding-block:8px}
+#app .ops-team:not([hidden]):not([data-page=home]) .ops-sticky-head{position:sticky;top:0;z-index:12;padding:max(6px,env(safe-area-inset-top)) 0 8px;background:var(--bg);box-shadow:0 1px 0 var(--sep)}
+#app .ops-team:not([data-page=home]) .ops-sticky-head .ops-bar{margin-bottom:4px}
+#app .ops-team:not([data-page=home]) .ops-sticky-head .ops-bar h2{font-size:18px}
+#app .ops-team:not([data-page=home]) .ops-sticky-head .ops-progress{padding:8px 12px}
+#app .ops-team:not([data-page=home]) .ops-sticky-head .ops-progress-top #leftText{font-size:17px}
+#app .ops-team{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+#app .ops-page-dock{grid-template-columns:repeat(4,minmax(0,1fr))}
+#app .ops-page-dock:has(#tabMap[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+#app .ops-page-dock button{font-size:12.5px}
+/* 홈 바로가기 */
+#app .ops-quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+#app .ops-quick-item{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:72px;margin:0;padding:12px 14px;border:1px solid var(--sep);border-radius:var(--meal-radius);background:var(--card);color:var(--ink);box-shadow:0 1px 2px #172b3d0f;text-align:left;text-decoration:none;font:inherit;cursor:pointer;transition:transform .2s,box-shadow .2s}
+#app .ops-quick-item[hidden]{display:none!important}
+#app .ops-quick-item strong{font-size:15px;line-height:1.3;font-weight:800;letter-spacing:-.02em;color:inherit}
+#app .ops-quick-item small{font-size:12.5px;line-height:1.35;color:var(--sub);font-weight:500}
+#app .ops-quick-item:active{transform:scale(.98)}
+#app .ops-quick-item:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#app .ops-quick-go{grid-column:1/-1;min-height:64px;background:var(--blue-soft);border-color:#ccd9e5;color:var(--blue-ink)}
+#app .ops-quick-call strong{color:var(--blue-ink)}
+#app .ops-quick:has(.ops-quick-map[hidden]) .ops-quick-records{grid-column:1/-1}
+/* 홈 요약: 위 진행 카드와 겹치므로 한 줄로 작게 */
+#app .ops-home-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#app .ops-home-metric{padding:10px 2px;gap:2px;box-shadow:none}
+#app .ops-home-metric small{font-size:11.5px}
+#app .ops-home-metric strong{font-size:22px}
+/* 지도 화면: 한 번에 경로를 먼저, 한 집씩 보기를 뒤에 */
+#app .ops-map-page #mapRouteAll{margin:0 0 16px}
+#app .ops-map-page #mapRouteAll h2,#app .ops-map-page .ops-map-section{margin:0 0 8px;font-size:17px;letter-spacing:-.02em}
+#app .ops-map-page .ops-map-section{margin-top:4px}
+#app .ops-map-order{width:100%;margin-top:12px}
+/* 기록 창: 자주 쓰는 두 결과를 크게, 나머지는 작게 */
+#recordDialog #resultChoices:has(.ops-choices-main){display:block}
+#recordDialog .ops-choices-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#recordDialog .ops-choices-main .ops-choice{min-height:96px;align-items:flex-start;padding-top:14px}
+#recordDialog .ops-choices-main .ops-choice-text strong{font-size:17px}
+#recordDialog .ops-choices-label{margin:12px 0 6px;font-size:12.5px;font-weight:700;color:var(--sub)}
+#recordDialog .ops-choices-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#recordDialog .ops-choices-more .ops-choice{min-height:52px;padding:8px 30px 8px 10px}
+#recordDialog .ops-choices-more .ops-choice-text strong{font-size:14px}
+#recordDialog .ops-choices-more .ops-choice-text small{display:none}
+#recordDialog .ops-choices-more .ops-choice::before{right:8px;width:18px;height:18px;top:calc(50% - 9px)}
+#recordDialog .ops-choices-more .ops-choice::after{right:12.5px;width:9px;height:9px;top:calc(50% - 4.5px)}
+#recordDialog #photoPanel:not([hidden]){display:grid;gap:6px;padding:12px;border:1.5px dashed var(--blue);border-radius:var(--meal-radius);background:var(--blue-soft)}
+#recordDialog #absencePhoto{min-height:52px;font-size:15px}
+#recordDialog #absencePhoto::file-selector-button{min-height:44px;margin-right:10px;padding:0 16px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:inherit;font-weight:700}
+/* 다음 집 카드의 길안내 */
+#app .ops-next .ops-ic-go{background:var(--blue-soft);color:var(--blue-ink);border-color:transparent}
+/* 마무리 화면 */
+#app .ops-finish-out{width:100%;margin-top:10px}
+/* 로그인 화면의 홈 화면 추가 안내 */
+#app .ops-install{margin-top:10px;font-size:13px;color:var(--sub)}
+#app .ops-install summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--blue-ink)}
+#app .ops-install p{margin:0 0 6px;line-height:1.55}
+@media (max-width:360px){#app .ops-home-metric small{font-size:10.5px}#app .ops-quick{grid-template-columns:1fr}#app .ops-quick-go{grid-column:auto}#recordDialog .ops-choices-main{grid-template-columns:1fr}#recordDialog .ops-choices-main .ops-choice{min-height:72px}}
+@media (prefers-reduced-motion:reduce){#app .ops-quick-item{transition:none}#app .ops-quick-item:active{transform:none}}
+#app .ops-ic-go{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11 21 3l-8 18-2-8z'/%3E%3C/svg%3E")}

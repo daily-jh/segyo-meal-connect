@@ -68,7 +68,7 @@ const MasterView=(()=>{
  }
  function table(head,body){const scroll=el('div','','table-scroll');const tb=el('table','','admin-table');const tr=el('tr');for(const h of head)tr.append(el('th',h));const th=el('thead');th.append(tr);const tbody=el('tbody');for(const r of body){const row=el('tr');for(const c of r)row.append(el('td',c));tbody.append(row);}tb.append(th,tbody);scroll.append(tb);return scroll;}
  function section(title,...kids){const s=el('section','','m-section');s.append(el('h3',title),...kids);return s;}
- const RESULT={DELIVERED_DIRECT:'대면 전달',DELIVERED_CONTACTLESS:'비대면 전달',DELIVERED_PROXY:'대리 수령',VISITED:'내방 수령',ABSENT:'부재',REFUSED:'수령 거부',RESCHEDULED:'재방문 예정',CANCELLED:'배달 취소',RECORDED:'기록됨'};
+ const RESULT={DELIVERED_DIRECT:'만나서 전달',DELIVERED_CONTACTLESS:'문앞에 두고 옴',DELIVERED_PROXY:'대리 수령',VISITED:'내방 수령',ABSENT:'부재·미전달',REFUSED:'수령 거부',RESCHEDULED:'재방문 예정',CANCELLED:'배달 취소',RECORDED:'기록됨'};
  const WELL={NORMAL:'특이사항 없음',UNCHECKED:'확인하지 못함',FOLLOW_UP:'담당자 확인 필요',URGENT:'긴급상황'};
  // V2.7 후속 조치: 날짜와 상관없이 남은 부재·수령 거부·재방문·안부 확인 필요·긴급 기록. 이름·연락처는 '목록 보기'를 눌러야 그린다.
  const FOLLOW_STATUS=['확인 중','처리 완료'];
