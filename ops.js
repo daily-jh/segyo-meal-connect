@@ -271,12 +271,12 @@ const OpsApp=(()=>{
   function drawMapRoutes(){
    const rows=pick(data&&data.rows,'pending'),box=$('routeSegments');box.replaceChildren();
    const provider=$('routeProvider').value||'naver',plan=navigationPlan(rows,points||{},here,provider),app=(APPS.find(a=>a[0]===provider)||APPS[0])[1];
-   drawApps(provider);
+   drawApps(provider);if($('mapRouteAll').dataset)$('mapRouteAll').dataset.app=provider;
    $('routeTitle').textContent=rows.length?'남은 '+rows.length+'가정 길안내':'남은 집이 없어요';
    const chain=$('routeSequence');chain.replaceChildren();
-   // 길 모양: 자동차(출발) → 집들이 선으로 이어지고, 첫 집은 '다음 집', 끝 집은 '마지막'.
-   if(rows.length){const st=el('li','','ops-chain-stop ops-chain-start');st.append(el('span','','ops-chain-no ops-car'),el('span','출발','ops-chain-name'),el('span',here?'지금 내 위치':'지금 있는 곳','ops-chain-tag'));chain.append(st);}
-   rows.forEach((r,i)=>{const li=el('li','','ops-chain-stop'+(i===0?' is-next':'')+(i===rows.length-1?' is-last':''));li.append(el('span',r.sequence,'ops-chain-no'),el('span',r.name||(r.sequence+'번'),'ops-chain-name'));if(i===0)li.append(el('span','다음 집','ops-chain-tag'));else if(i===rows.length-1&&rows.length>1)li.append(el('span','마지막','ops-chain-tag'));chain.append(li);});
+   // 가로 길: 왼쪽 자동차(출발) → 집들이 선으로 이어지고, 첫 집은 '다음 집', 끝 집은 '도착'.
+   if(rows.length){const st=el('li','','ops-chain-stop ops-chain-start');st.append(el('span','','ops-chain-no ops-car'),el('span','출발','ops-chain-name'),el('span',here?'내 위치':'지금 여기','ops-chain-tag'));chain.append(st);}
+   rows.forEach((r,i)=>{const li=el('li','','ops-chain-stop'+(i===0?' is-next':'')+(i===rows.length-1?' is-last':''));const no=el('span','','ops-chain-no ops-house');no.dataset.n=String(r.sequence);no.append(el('span',r.sequence+'번','sr-only'));li.append(no,el('span',r.name||(r.sequence+'번'),'ops-chain-name'));if(i===0)li.append(el('span','다음 집','ops-chain-tag'));else if(i===rows.length-1&&rows.length>1)li.append(el('span','도착','ops-chain-tag'));chain.append(li);});
    chain.hidden=!rows.length;
    // 네이버지도 길안내(nmap://)는 휴대폰 앱에서만 열린다. PC에서는 같은 구간을 네이버지도 웹 길찾기로 연다.
    const desk=provider==='naver'&&!isPhone(),many=plan.segments.length>1;

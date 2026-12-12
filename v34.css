@@ -41,18 +41,41 @@
 #app .ops-stepblock:last-child::before{display:none}
 #app .ops-step{position:relative;display:flex;align-items:center;min-height:26px;margin:0;font-size:15px;font-weight:800;color:var(--ink)}
 #app .ops-step-no{position:absolute;left:-38px;top:0;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--card);font-size:13px;font-variant-numeric:tabular-nums}
-#app .ops-chain{list-style:none;margin:0;padding:4px 0 0;display:grid;gap:0}
+/* V3.5.2 가로 길: 출발(자동차, 진한 남색) → 다음 집(파랑) → 남은 집(흰 원) → 도착(초록). 집이 많으면 옆으로 밀어 봄 */
+#app .ops-chain{list-style:none;margin:0;padding:8px 2px 12px;display:flex;align-items:flex-start;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;background:linear-gradient(var(--fill),var(--fill)) 0 0/100% 100%;border-radius:14px}
 #app .ops-chain[hidden]{display:none}
-#app .ops-chain-stop{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 0 0 2px;font-size:15px;font-weight:700;color:var(--ink)}
-#app .ops-chain-stop+.ops-chain-stop::before{content:'';position:absolute;left:17px;top:-12px;height:24px;border-left:4px solid #b9cbe0;z-index:0}
-#app .ops-chain-no{position:relative;z-index:1;display:inline-grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px var(--sep,#cfd8e3);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--sub,#5b6472)}
-#app .ops-chain-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#app .ops-chain-tag{flex:0 0 auto;padding:2px 8px;border-radius:999px;background:var(--fill);color:var(--sub,#5b6472);font-size:12px;font-weight:700}
-#app .ops-chain-start .ops-car{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M5.2 10.2 6.8 6.1A2 2 0 0 1 8.7 4.8h6.6a2 2 0 0 1 1.9 1.3l1.6 4.1A2.5 2.5 0 0 1 20.5 12.6V17a1 1 0 0 1-1 1h-.8a2.2 2.2 0 0 1-4.3 0H9.6a2.2 2.2 0 0 1-4.3 0h-.8a1 1 0 0 1-1-1v-4.4a2.5 2.5 0 0 1 1.7-2.4Zm2-.3h9.6l-1.2-3.1a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM7 14.6a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm10 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z'/%3E%3C/svg%3E") center/22px no-repeat;box-shadow:none}
+#app .ops-chain-stop{position:relative;flex:0 0 78px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;scroll-snap-align:start;font-size:13px;font-weight:700;color:var(--ink)}
+#app .ops-chain-stop+.ops-chain-stop::before{content:'';position:absolute;left:-50%;right:50%;top:16px;height:8px;border-radius:4px;background:#c4d2e3;z-index:0}
+#app .ops-chain-no{position:relative;z-index:1;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 3px #9fb4cc;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:#3c4d63}
+#app .ops-chain-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:74px;line-height:1.3;overflow-wrap:anywhere}
+#app .ops-chain-tag{padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+#app .ops-chain-start .ops-car{background:#1b2b40 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M5.2 10.2 6.8 6.1A2 2 0 0 1 8.7 4.8h6.6a2 2 0 0 1 1.9 1.3l1.6 4.1A2.5 2.5 0 0 1 20.5 12.6V17a1 1 0 0 1-1 1h-.8a2.2 2.2 0 0 1-4.3 0H9.6a2.2 2.2 0 0 1-4.3 0h-.8a1 1 0 0 1-1-1v-4.4a2.5 2.5 0 0 1 1.7-2.4Zm2-.3h9.6l-1.2-3.1a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM7 14.6a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm10 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z'/%3E%3C/svg%3E") center/24px no-repeat;box-shadow:0 2px 6px rgba(27,43,64,.3)}
 #app .ops-chain-start .ops-chain-name{font-weight:800}
-#app .ops-chain-stop.is-next .ops-chain-no{background:var(--blue);color:#fff;box-shadow:0 0 0 4px var(--blue-soft,#dbe7f5)}
-#app .ops-chain-stop.is-next .ops-chain-tag{background:var(--blue-soft,#dbe7f5);color:var(--blue-ink,#244d70)}
-#app .ops-chain-stop.is-next::before{border-left-color:var(--blue)}
-#app .ops-chain-stop.is-last .ops-chain-no{background:var(--ink);color:var(--card);box-shadow:none}
+#app .ops-chain-start .ops-chain-tag{background:#1b2b40;color:#fff}
+#app .ops-chain-stop.is-next .ops-chain-no{background:#1765bd;color:#fff;box-shadow:0 0 0 5px rgba(23,101,189,.22)}
+#app .ops-chain-stop.is-next::before{background:#1765bd}
+#app .ops-chain-stop.is-next .ops-chain-tag{background:#1765bd;color:#fff}
+#app .ops-chain-stop.is-last .ops-chain-no{background:#1f7a4d;color:#fff;box-shadow:0 0 0 5px rgba(31,122,77,.2)}
+#app .ops-chain-stop.is-last .ops-chain-tag{background:#1f7a4d;color:#fff}
+#app .ops-chain-stop.is-next.is-last .ops-chain-no{background:#1765bd}
+/* 고른 지도 앱 색: 토글과 길안내 버튼이 같은 색이라 지금 어느 앱인지 바로 보임 */
+#app #mapRouteAll{--app:#02994a;--app-ink:#fff}
+#app #mapRouteAll[data-app=kakao]{--app:#fee500;--app-ink:#191919}
+#app #mapRouteAll[data-app=google]{--app:#1a73e8;--app-ink:#fff}
+#app .ops-apps .ops-app[aria-pressed=true]{background:var(--app);color:var(--app-ink);box-shadow:0 2px 6px rgba(20,40,70,.18)}
+#app #mapRouteAll .ops-route-cta,#app #mapRouteAll a.button.ops-route-cta{background:var(--app);color:var(--app-ink)}
+#app #mapRouteAll[data-app=kakao] .ops-route-cta::before{filter:invert(1)}
 #app .ops-route-cta::before{content:'';flex:0 0 22px;width:22px;height:22px;margin-right:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M5.2 10.2 6.8 6.1A2 2 0 0 1 8.7 4.8h6.6a2 2 0 0 1 1.9 1.3l1.6 4.1A2.5 2.5 0 0 1 20.5 12.6V17a1 1 0 0 1-1 1h-.8a2.2 2.2 0 0 1-4.3 0H9.6a2.2 2.2 0 0 1-4.3 0h-.8a1 1 0 0 1-1-1v-4.4a2.5 2.5 0 0 1 1.7-2.4Zm2-.3h9.6l-1.2-3.1a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM7 14.6a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm10 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z'/%3E%3C/svg%3E") center/22px no-repeat}
 #app .ops-route-segment a.button.ops-route-cta-sm::before{flex-basis:18px;width:18px;height:18px;background-size:18px}
+
+/* V3.5.3 그림처럼: 회색 도로(가운데 흰 점선) 위에 자동차 → 집 → 집 → 깃발. 집 번호는 오른쪽 위 작은 표 */
+#app .ops-chain{background:#eef4ec;padding:12px 4px 12px}
+#app .ops-chain-stop+.ops-chain-stop::before{top:16px;height:12px;border-radius:2px;background:linear-gradient(90deg,#fff 55%,transparent 0) 0 50%/14px 2px repeat-x,#5d6878}
+#app .ops-chain-stop.is-next::before{background:linear-gradient(90deg,#fff 55%,transparent 0) 0 50%/14px 2px repeat-x,#1765bd}
+#app .ops-chain-no.ops-house{font-size:0;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233c4d63' d='M12 3.2 2.6 11a.9.9 0 0 0 1.1 1.4l.9-.7V20a1 1 0 0 0 1 1h4.2v-5.2h4.4V21h4.2a1 1 0 0 0 1-1v-8.3l.9.7a.9.9 0 0 0 1.1-1.4Z'/%3E%3C/svg%3E") center/22px no-repeat;box-shadow:inset 0 0 0 3px #9fb4cc,0 2px 4px rgba(27,43,64,.15)}
+#app .ops-chain-no.ops-house::after{content:attr(data-n);position:absolute;top:-6px;right:-8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#3c4d63;color:#fff;font-size:11px;font-weight:800;line-height:20px;text-align:center;box-shadow:0 0 0 2px #eef4ec}
+#app .ops-chain-stop.is-next .ops-chain-no.ops-house{background:#1765bd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 3.2 2.6 11a.9.9 0 0 0 1.1 1.4l.9-.7V20a1 1 0 0 0 1 1h4.2v-5.2h4.4V21h4.2a1 1 0 0 0 1-1v-8.3l.9.7a.9.9 0 0 0 1.1-1.4Z'/%3E%3C/svg%3E") center/22px no-repeat;box-shadow:0 0 0 5px rgba(23,101,189,.22)}
+#app .ops-chain-stop.is-next .ops-chain-no.ops-house::after{background:#0f4a8c}
+#app .ops-chain-stop.is-last:not(.is-next) .ops-chain-no.ops-house{background:#1f7a4d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M5 2.5a1 1 0 0 1 1 1V4h11.2a.8.8 0 0 1 .6 1.3L15.6 8.5l2.2 3.2a.8.8 0 0 1-.6 1.3H6v8a1 1 0 0 1-2 0v-18a1 1 0 0 1 1-1Z'/%3E%3C/svg%3E") center/20px no-repeat;box-shadow:0 0 0 5px rgba(31,122,77,.2)}
+#app .ops-chain-stop.is-last:not(.is-next) .ops-chain-no.ops-house::after{background:#155c39}
+#app .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
