@@ -68,6 +68,8 @@ function closeService_(){adminIdentity_();const p=P();p.setProperties({SERVICE_O
 function setupPilot(){clearGridCache_();return setupPilot_();}
 function issueAllPilotCodes(){clearGridCache_();try{return issueAllPilotCodes_();}finally{clearGridCache_();}}
 function auditPilot(){return auditPilotReadiness_();}
+// V3.4: 드라이브 부재·문앞 사진 이름을 '날짜 대상자명(부재)'로 바꾼다. 편집기에서 한 번 실행.
+function renamePhotos(){return renameAbsencePhotos_();}
 function addDeliveryTeams(){return addDeliveryTeams_();}
 function issueMasterCode(){return issueMasterCode_();}
 function addVisitAccount(){const m=addVisitAccount_();Logger.log(m);return m;}
