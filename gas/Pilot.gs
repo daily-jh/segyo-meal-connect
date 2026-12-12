@@ -133,7 +133,31 @@ function opsPlanRecord_(data,grid,id,q,today,stamp){
  const old=grid.slice(1).find(r=>pilotClean_(r[0])===q.request_id);
  if(old){if(pilotClean_(old[1])!==q.assignment_id||pilotClean_(old[2])!==id||pilotClean_(old[4])!==RESULT_KO[q.result]||pilotClean_(old[5])!==WELL_KO[q.wellness])throw Error('REQUEST_CONFLICT');return {duplicate:true};}
  if(grid.slice(1).some(r=>pilotClean_(r[1])===q.assignment_id&&pilotClean_(r[8])===today))throw Error('CONFLICT');
- return {row:[q.request_id,q.assignment_id,id,pilotClean_(a[6])||'1',RESULT_KO[q.result],WELL_KO[q.wellness],stamp,route.visit?row.recipient:pilotClean_(a[2]),today,row.quantity||'',route.visit?'':pilotClean_(a[1])]};
+ return {row:[q.request_id,q.assignment_id,id,pilotClean_(a[6])||'1',RESULT_KO[q.result],WELL_KO[q.wellness],stamp,route.visit?row.recipient:pilotClean_(a[2]),today,row.quantity||'',route.visit?'':pilotClean_(a[1])],name:row.name};
+}
+// V3.4: 드라이브 사진 이름 = '날짜 대상자명(부재)' 또는 '(문앞)'. 누구 사진인지 폴더에서 바로 보이게. 파일 이름에 못 쓰는 글자는 뺀다.
+const OPS_PHOTO_TAG={ABSENT:'부재',DELIVERED_CONTACTLESS:'문앞'};
+function opsPhotoName_(date,name,result,n){const who=pilotClean_(name).replace(/[\\/:*?"<>|#%\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().slice(0,30)||'이름 미기재';return pilotClean_(date)+' '+who+'('+(OPS_PHOTO_TAG[result]||'사진')+')'+(n>1?' '+n:'')+'.jpg';}
+// V3.4: 이미 올라간 사진도 같은 규칙으로 이름을 바꾼다(편집기에서 renamePhotos 실행). 배달기록 L열 사진 주소와 대상자번호(H열)를 쓴다. 사진 내용·위치는 그대로.
+function renameAbsencePhotos_(){
+ adminIdentity_();const ss=db_(),log=sheet_(ss,'DELIVERY_LOG').getDataRange().getDisplayValues(),names={},back={};
+ pilotRecords_(pilotGrid_(ss,'RECIPIENTS',13),'recipients').forEach(r=>{names[pilotClean_(r[0])]=pilotClean_(r[1]);});
+ Object.keys(RESULT_KO).forEach(k=>{back[RESULT_KO[k]]=k;});
+ let renamed=0,same=0,failed=0;
+ log.slice(1).forEach(r=>{
+  const url=pilotClean_(r[11]),m=/\/d\/([\w-]{20,})/.exec(url)||/[?&]id=([\w-]{20,})/.exec(url);if(!m)return;
+  try{
+   const f=DriveApp.getFileById(m[1]),parents=f.getParents(),folder=parents.hasNext()?parents.next():null;
+   for(let n=1;n<10;n++){
+    const name=opsPhotoName_(r[8],names[pilotClean_(r[7])],back[pilotClean_(r[4])],n);
+    if(f.getName()===name){same++;return;}
+    const clash=folder?folder.getFilesByName(name):null;if(clash&&clash.hasNext())continue;
+    f.setName(name);try{f.setDescription(pilotClean_(r[0]));}catch(_){}renamed++;return;
+   }
+   failed++;
+  }catch(_){failed++;}
+ });
+ const out={renamed:renamed,unchanged:same,failed:failed};Logger.log(JSON.stringify(out));return out;
 }
 function opsRecord_(id,q){
  const s=opsState_();if(!s.enabled)throw Error('NOT_ENABLED');opsGate_(s);
@@ -155,9 +179,13 @@ function opsRecord_(id,q){
   let file;try{
   const month=child(root,s.date.slice(0,7));
   const week=child(month,Math.ceil(Number(s.date.slice(8,10))/7)+'주차');
-  const name=s.date+'_'+q.assignment_id+'_'+q.request_id+'.jpg';
-  const files=week.getFilesByName(name);
-  file=files.hasNext()?files.next():week.createFile(Utilities.newBlob(Utilities.base64Decode(q.photo),'image/jpeg',name));
+  // V3.4: 같은 이름이 있으면 설명(요청번호)으로 같은 기록인지 보고, 다른 기록이면 ' 2', ' 3'을 붙인다.
+  for(let n=1;n<10&&!file;n++){
+   const name=opsPhotoName_(s.date,plan.name,q.result,n),files=week.getFilesByName(name);
+   if(!files.hasNext()){file=week.createFile(Utilities.newBlob(Utilities.base64Decode(q.photo),'image/jpeg',name));try{file.setDescription(q.request_id);}catch(_){}break;}
+   const f=files.next();if(f.getDescription()===q.request_id)file=f;
+  }
+  if(!file)throw Error('PHOTO_FAILED');
   }catch(_){throw Error('PHOTO_FAILED');}
   log.appendRow([...plan.row,file.getUrl()]);
  }else log.appendRow(plan.row);
