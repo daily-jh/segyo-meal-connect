@@ -1283,3 +1283,87 @@ body:has(#sendBar:not([hidden])) .meal-toast{bottom:max(176px,calc(env(safe-area
 .ops-text-size small{font-size:.75em;font-weight:700;margin-left:2px}
 html[data-text=l] main{zoom:1.15}
 html[data-text=xl] main{zoom:1.3}
+/* v37.css */
+#app.admin .m-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+#app.admin .m-tool{min-height:36px;padding:4px 12px;border-radius:10px;background:transparent;border:1px solid var(--sep);color:var(--blue-ink,var(--blue));font-size:14px;font-weight:700;box-shadow:none}
+#app.admin .m-tool[aria-expanded=true]{background:var(--blue-soft);border-color:var(--blue)}
+#app.admin .m-tool:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#app.admin [data-editing="1"]{border-color:var(--blue)}
+#app.admin .m-tag-fix{background:var(--blue-soft);color:var(--blue-ink,var(--blue));font-weight:700}
+#app.admin .m-fix{display:grid;gap:8px;margin-top:4px;padding:12px;border-radius:12px;background:var(--fill);border:1px solid var(--sep)}
+#app.admin .m-fix-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+#app.admin .m-fix-field{display:grid;gap:4px;min-width:0}
+#app.admin .m-fix-field label{font-size:13px;font-weight:700;color:var(--sub)}
+#app.admin .m-fix-field :is(select,input){width:100%;min-height:44px;font-size:16px}
+#app.admin .m-fix-note{margin:0;font-size:14px;color:var(--sub)}
+#app.admin .m-fix-note[data-state=warn]{color:var(--s-flag);font-weight:700}
+#app.admin .m-fix-actions{display:flex;gap:8px}
+#app.admin .m-fix-actions button{flex:1;min-height:44px}
+#app.admin .m-fix-save{background:var(--blue);border-color:var(--blue);color:#fff}
+#app.admin .m-fix-save:disabled{background:var(--fill);border-color:var(--sep);color:var(--sub);opacity:1}
+#app.admin .m-gtools{display:flex;justify-content:flex-end;margin:0 0 10px}
+.m-preview{width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 32px);padding:16px;border:0;border-radius:22px;background:var(--bg,#f4f6f8);color:var(--ink);box-shadow:0 24px 60px rgba(15,30,45,.28);overflow:auto}
+.m-preview::backdrop{background:rgba(20,30,40,.45)}
+.m-pv-phone{border:8px solid #1d2733;border-radius:26px;background:var(--card,#fff);padding:14px 12px 12px;display:grid;gap:10px}
+.m-pv-top{display:grid;gap:2px}
+.m-pv-top small{font-size:12px;color:var(--sub)}
+.m-pv-top strong{font-size:20px;font-weight:850}
+.m-pv-count{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.m-pv-bar{width:100%;height:8px;accent-color:var(--blue)}
+.m-pv-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.m-pv-stop{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--sep);border-left:5px solid var(--s,var(--sep))}
+.m-pv-stop[data-state=done]{opacity:.62}
+.m-pv-stop[data-next="1"]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
+.m-pv-no{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font-weight:800;font-variant-numeric:tabular-nums}
+.m-pv-stop[data-next="1"] .m-pv-no{background:var(--blue);color:#fff}
+.m-pv-body{display:grid;min-width:0}
+.m-pv-body strong{font-size:16px}
+.m-pv-addr{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-pv-state{font-size:12px;font-weight:800;color:var(--s,var(--sub));white-space:nowrap}
+.m-pv-stop[data-next="1"] .m-pv-state{color:var(--blue)}
+.m-pv-empty{padding:12px;color:var(--sub)}
+.m-pv-note{margin:10px 2px;font-size:13px;color:var(--sub)}
+.m-pv-close{width:100%;min-height:48px}
+.m-preview [data-state=urgent]{--s:var(--meal-urgent)}
+.m-preview [data-state=flag]{--s:#a8541a}
+.m-preview [data-state=miss]{--s:#7b5a3c}
+.m-preview [data-state=done]{--s:var(--ok)}
+.m-preview [data-state=wait]{--s:var(--blue)}
+#app.admin .m-streak[data-state=open]{border-left:6px solid var(--s-miss)}
+#app.admin .m-streak-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+#app.admin .m-streak-item{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--s-miss-soft)}
+#app.admin .m-streak-item[data-level=hot]{background:var(--s-flag-soft)}
+#app.admin .m-streak-n{display:flex;align-items:baseline;gap:2px;color:var(--s-miss)}
+#app.admin .m-streak-item[data-level=hot] .m-streak-n{color:var(--s-flag)}
+#app.admin .m-streak-n strong{font-size:28px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+#app.admin .m-streak-n small{font-size:12px;font-weight:700}
+#app.admin .m-streak-body{display:grid;min-width:0}
+#app.admin .m-streak-meta{font-size:13px;color:var(--sub)}
+#app.admin .m-month-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+#app.admin .m-month-ctl .m-fix-field{flex:1 1 180px}
+#app.admin .m-month-ctl button{min-height:44px}
+#app.admin .m-month-out h4{margin:14px 0 6px;font-size:15px}
+#app.admin .m-month-title{margin:12px 0 4px;font-weight:800}
+#app.admin .m-month-kpis{margin-top:8px}
+.m-print-sheet{display:none}
+@media print{
+html.m-printing body>*:not(.m-print-sheet){display:none!important}
+html.m-printing,html.m-printing body{background:#fff!important}
+html.m-printing .m-print-sheet{display:block;color:#000;font-size:11pt}
+.m-print-sheet h1{font-size:17pt;margin:0 0 4pt}
+.m-print-sheet h4{margin:12pt 0 4pt;font-size:12pt}
+.m-print-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16pt;margin-bottom:10pt}
+.m-print-head p{margin:0;font-size:10pt}
+.m-sign{border-collapse:collapse}
+.m-sign :is(th,td){border:1px solid #000;width:58pt;text-align:center;font-size:10pt}
+.m-sign th{padding:3pt}
+.m-sign td{height:46pt}
+.m-print-sheet .m-kpis{display:flex;gap:8pt;flex-wrap:wrap}
+.m-print-sheet .m-kpi{border:1px solid #888;padding:4pt 8pt;display:grid}
+.m-print-sheet table.admin-table{width:100%;border-collapse:collapse}
+.m-print-sheet .admin-table :is(th,td){border:1px solid #666;padding:3pt 4pt;text-align:right;font-size:9.5pt}
+.m-print-sheet .admin-table :is(th,td):first-child{text-align:left}
+.m-print-foot{margin-top:10pt;text-align:right;font-size:9pt}
+@page{size:A4;margin:14mm}
+}
+@media (prefers-reduced-motion:no-preference){#app.admin .m-fix{animation:mFixIn .18s ease-out}@keyframes mFixIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}

@@ -73,8 +73,9 @@ function pilotList_(id){
  const s=opsState_();if(s.enabled&&id!==PILOT_MASTER_ID)opsGate_(s);tick_('운영 상태');
  const ss=GRID_MEMO_?lazyDb_():db_(),data=pilotData_(ss);tick_('시트 읽기');
  const out=pilotRoute_(data,id);tick_('명단 만들기');
- if(s.enabled){const lg=opsLogGridR_(ss);tick_('배달기록 읽기');opsMerge_(out,lg,s.date);
-  if(id===PILOT_MASTER_ID){try{out.followups=opsFollowList_(lg,opsMonGrid_(ss),data,s.date);}catch(_){out.followups={error:true,open:0,items:[]};}tick_('후속 조치');}}
+ if(s.enabled){const lg=opsLogGridR_(ss);tick_('배달기록 읽기');opsMerge_(out,lg,s.date,id===PILOT_MASTER_ID);
+  if(id===PILOT_MASTER_ID){try{out.followups=opsFollowList_(lg,opsMonGrid_(ss),data,s.date);}catch(_){out.followups={error:true,open:0,items:[]};}tick_('후속 조치');
+   try{out.streaks=opsStreaks_(lg,data,2);}catch(_){out.streaks=[];}tick_('연속 부재');}}
  out.mode=s.enabled?'OPERATION':'READ_ONLY_PILOT';out.service=s;
  return out;
 }
@@ -109,12 +110,12 @@ function opsLogGridR_(ss){if(!GRID_MEMO_)return opsLogGrid_(ss);const c=gridCach
 function opsLogGrid_(ss){const s=sheet_(ss,'DELIVERY_LOG'),n=Math.max(s.getLastRow(),1),g=s.getRange(1,1,n,11).getDisplayValues();if(SHEET_HEADERS.DELIVERY_LOG.some((h,i)=>g[0][i]!==h))throw Error('NOT_CONFIGURED');return g;}
 function opsToday_(grid,today){
  const m={};
- for(const r of grid.slice(1)){const a=pilotClean_(r[1]);if(!a||pilotClean_(r[8])!==today)continue;m[a]={status:OPS_RESULT_CODE[pilotClean_(r[4])]||'RECORDED',wellness:OPS_WELL_CODE[pilotClean_(r[5])]||'',at:pilotClean_(r[6]).slice(11,16)};}
+ for(const r of grid.slice(1)){const a=pilotClean_(r[1]);if(!a||pilotClean_(r[8])!==today)continue;m[a]={id:pilotClean_(r[0]),corrected:pilotClean_(r[3])==='정정',status:OPS_RESULT_CODE[pilotClean_(r[4])]||'RECORDED',wellness:OPS_WELL_CODE[pilotClean_(r[5])]||'',at:pilotClean_(r[6]).slice(11,16)};}
  return m;
 }
-function opsMerge_(out,grid,today){
+function opsMerge_(out,grid,today,master){
  const m=opsToday_(grid,today);
- for(const r of out.rows){const x=m[r.id];r.status=x?x.status:'PENDING';r.wellness=x?x.wellness:'';r.recordedAt=x?x.at:'';}
+ for(const r of out.rows){const x=m[r.id];r.status=x?x.status:'PENDING';r.wellness=x?x.wellness:'';r.recordedAt=x?x.at:'';if(master){r.reportId=x?x.id:'';r.corrected=!!(x&&x.corrected);}}
  return out;
 }
 function opsCheckRecord_(q){
@@ -324,12 +325,14 @@ function opsFollowList_(logGrid,monGrid,data,today){
  const names={},teams={};
  try{pilotRecords_(data.recipients,'recipients').forEach(r=>{names[pilotClean_(r[0])]={name:pilotClean_(r[1]),phone:pilotClean_(r[4])};});}catch(_){}
  try{pilotRecords_(data.teams,'teams').forEach(t=>{teams[pilotClean_(t[0])]=pilotClean_(t[1]);});}catch(_){}
- const now=opsDayNo_(today),items=[];
+ const now=opsDayNo_(today),items=[],fin={},gone={};
+ // V3.7 정정: 같은 배정·같은 날짜에서 뒤에 정정한 기록이 있으면 앞 기록은 빼고, 정정 기록은 원래 팀으로 보인다.
+ opsLatest_(logGrid).forEach(x=>{fin[pilotClean_(x.row[0])]=x.team;x.superseded.forEach(k=>{gone[k]=true;});});
  for(const r of (logGrid||[]).slice(1)){
-  const id=pilotClean_(r[0]);if(!id||!opsFollowNeeded_(r))continue;
+  const id=pilotClean_(r[0]);if(!id||gone[id]||!opsFollowNeeded_(r))continue;
   const m=mon[id]||{},status=FOLLOW_STATUS.includes(m.status)?m.status:'미처리',date=pilotClean_(r[8]);
   if(status==='처리 완료'&&!(now-opsDayNo_(date)<=FOLLOW_DONE_DAYS))continue;
-  const tid=pilotClean_(r[2]),who=names[pilotClean_(r[7])]||{};
+  const tid=fin[id]||pilotClean_(r[2]),who=names[pilotClean_(r[7])]||{};
   items.push({id:id,date:date,teamId:tid,team:teams[tid]||(tid===PILOT_VISIT_ID?'내방 수령':tid),name:who.name||'',phone:who.phone||'',
    result:OPS_RESULT_CODE[pilotClean_(r[4])]||'RECORDED',wellness:OPS_WELL_CODE[pilotClean_(r[5])]||'',urgent:pilotClean_(r[5])==='긴급상황',status:status,note:m.note||''});
  }
