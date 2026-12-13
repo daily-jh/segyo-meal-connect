@@ -71,7 +71,7 @@ function routeInner_(q){
  if(q.action==='auth.login'||q.action==='pilot.list')dbCheck_();else db_();tick_('시트 열기');
  if(q.action==='auth.login'){const r=locked_(()=>login_(q.code));tick_('그 밖');if(pilotMode_()&&P().getProperty('PILOT_ENABLED')==='YES'){try{const d=readFree_(()=>pilotList_(r.id));d.token=r.token;return d;}catch(_){}}return {token:r.token};}
  if(q.action==='pilot.list')return readFree_(()=>dispatch_(q));
- try{return locked_(()=>dispatch_(q));}finally{if(['ops.recordPhoto','ops.record','ops.reorder','delivery.submit'].includes(q.action))clearGridCache_();}
+ try{return locked_(()=>dispatch_(q));}finally{if(['ops.recordPhoto','ops.record','ops.reorder','ops.correct','ops.reassign','delivery.submit'].includes(q.action))clearGridCache_();}
 }
 function pilotMode_(){return teamMode_()&&P().getProperty('PILOT_ENABLED')==='YES';}
 function eligibleTeam_(v){return (active_(v.active)||(pilotMode_()&&v.active==='활동 확인 필요'))&&(!teamMode_()||(/^TEAM-[0-9]{2,}$/.test(v.volunteer_id)&&v.issued==='발급 완료'&&/^[a-f0-9]{64}$/.test(v.code_hash)));}

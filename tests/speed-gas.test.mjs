@@ -41,6 +41,6 @@ test('V1.9.3 읽기 전용 요청은 시트를 20초 캐시로 건너뛰고, 쓰
  c.clearGridCache_();read();assert.equal(opened,2,'비운 뒤에는 다시 읽음');
  // 읽기 전용이 아닌 요청(메모 없음)은 캐시를 쓰지 않는다
  const w=c.gridOf_('VOLUNTEERS',sheet);assert.equal(w.length,2);assert.equal(opened,3);
- assert.match(fs.readFileSync('gas/Code.gs','utf8'),/ops\.record','ops\.reorder','delivery\.submit'\]\.includes\(q\.action\)\)clearGridCache_/);
+ assert.match(fs.readFileSync('gas/Code.gs','utf8'),/ops\.record','ops\.reorder','ops\.correct','ops\.reassign','delivery\.submit'\]\.includes\(q\.action\)\)clearGridCache_/);
  assert.match(fs.readFileSync('gas/Link.gs','utf8'),/function onRecipientEdit\(e\)\{\n clearGridCache_\(\)/);
 });
