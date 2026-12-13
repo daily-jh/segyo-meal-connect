@@ -1,0 +1,57 @@
+/* V3.5.4 가로 길 그림 다듬기
+   - 지도처럼 옅은 길 블록 무늬 위에 하나로 이어진 도로, 가운데 흰 점선
+   - 집 표시는 두 색 지붕 그림, 번호는 동그라미 밖 작은 글자로(도로를 가리지 않음)
+   - 다음 집은 파란 원과 천천히 퍼지는 테두리, 도착은 초록 깃발 */
+#app .ops-chain{
+ --road:#4a5567;--road-next:#1765bd;--stop:44px;
+ gap:0;padding:14px 6px 12px;border-radius:16px;
+ background:
+  linear-gradient(90deg,rgba(27,43,64,.045) 1px,transparent 1px) 0 0/28px 28px,
+  linear-gradient(rgba(27,43,64,.045) 1px,transparent 1px) 0 0/28px 28px,
+  #f2f5f0;
+ box-shadow:inset 0 0 0 1px rgba(27,43,64,.06)}
+#app .ops-chain-stop{flex:0 0 82px;gap:3px;font-size:13px}
+/* 도로: 앞 집 가운데에서 이 집 가운데까지. 위아래 얇은 밝은 선으로 길 가장자리 */
+#app .ops-chain-stop+.ops-chain-stop::before{
+ top:calc(var(--stop)/2 - 7px);left:-50%;right:50%;height:14px;border-radius:0;
+ background:linear-gradient(90deg,rgba(255,255,255,.9) 50%,transparent 0) 0 50%/16px 2px repeat-x,var(--road);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.18)}
+#app .ops-chain-stop.is-next::before{background:linear-gradient(90deg,rgba(255,255,255,.95) 50%,transparent 0) 0 50%/16px 2px repeat-x,var(--road-next)}
+/* 표시 공통 */
+#app .ops-chain-no,#app .ops-chain-no.ops-house{
+ width:var(--stop);height:var(--stop);margin-bottom:3px;
+ box-shadow:0 0 0 3px #fff,0 6px 12px -4px rgba(20,35,60,.35)}
+#app .ops-chain-no.ops-house::after{content:none}
+#app .ops-chain-no.ops-house{
+ background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c3ccd8' d='M5.5 11.2h13V20a1 1 0 0 1-1 1H6.5a1 1 0 0 1-1-1Z'/%3E%3Cpath fill='%23fff' d='M10.4 21v-4.6a1.6 1.6 0 0 1 3.2 0V21Z'/%3E%3Cpath fill='%233c4d63' d='M12 3.4a1.2 1.2 0 0 1 .78.29l8.1 7a1 1 0 0 1-1.3 1.52L12 5.65l-7.58 6.56a1 1 0 0 1-1.3-1.52l8.1-7A1.2 1.2 0 0 1 12 3.4Z'/%3E%3C/svg%3E") center/24px no-repeat}
+#app .ops-chain-stop.is-next .ops-chain-no.ops-house{
+ background:#1765bd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23cfe0f5' d='M5.5 11.2h13V20a1 1 0 0 1-1 1H6.5a1 1 0 0 1-1-1Z'/%3E%3Cpath fill='%231765bd' d='M10.4 21v-4.6a1.6 1.6 0 0 1 3.2 0V21Z'/%3E%3Cpath fill='%23fff' d='M12 3.4a1.2 1.2 0 0 1 .78.29l8.1 7a1 1 0 0 1-1.3 1.52L12 5.65l-7.58 6.56a1 1 0 0 1-1.3-1.52l8.1-7A1.2 1.2 0 0 1 12 3.4Z'/%3E%3C/svg%3E") center/24px no-repeat;
+ box-shadow:0 0 0 3px #fff,0 0 0 7px rgba(23,101,189,.22),0 8px 14px -4px rgba(23,101,189,.5)}
+#app .ops-chain-stop.is-last:not(.is-next) .ops-chain-no.ops-house{
+ background:#1f7a4d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M6 3a1 1 0 0 1 1 1v.4h10.6a.7.7 0 0 1 .55 1.13L16.1 8.2l2.05 2.67a.7.7 0 0 1-.55 1.13H7V21a1 1 0 0 1-2 0V4a1 1 0 0 1 1-1Z'/%3E%3C/svg%3E") center/20px no-repeat;
+ box-shadow:0 0 0 3px #fff,0 0 0 7px rgba(31,122,77,.18),0 8px 14px -4px rgba(31,122,77,.45)}
+#app .ops-chain-start .ops-car{
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M5.2 10.2 6.8 6.1A2 2 0 0 1 8.7 4.8h6.6a2 2 0 0 1 1.9 1.3l1.6 4.1A2.5 2.5 0 0 1 20.5 12.6V17a1 1 0 0 1-1 1h-.8a2.2 2.2 0 0 1-4.3 0H9.6a2.2 2.2 0 0 1-4.3 0h-.8a1 1 0 0 1-1-1v-4.4a2.5 2.5 0 0 1 1.7-2.4Zm2-.3h9.6l-1.2-3.1a.6.6 0 0 0-.6-.4H9a.6.6 0 0 0-.6.4ZM7 14.6a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Zm10 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z'/%3E%3C/svg%3E") center/24px no-repeat,linear-gradient(160deg,#2c4160,#152338)}
+/* 글자: 위 작은 번호, 아래 이름. 다음 집·도착은 색 있는 알약 */
+#app .ops-chain-seq{font-size:11px;font-weight:700;color:#6b7787;font-variant-numeric:tabular-nums;line-height:1.2}
+#app .ops-chain-start .ops-chain-seq{color:#1b2b40;font-weight:800}
+#app .ops-chain-name{font-size:13px;font-weight:700;color:#1c2633;line-height:1.3}
+#app .ops-chain-start .ops-chain-name{font-weight:700;color:#4a5567}
+#app .ops-chain-stop.is-next .ops-chain-seq{color:#1458a6;font-weight:800}
+#app .ops-chain-stop.is-last:not(.is-next) .ops-chain-seq{color:#186a42;font-weight:800}
+#app .ops-chain-tag{margin-top:2px;padding:2px 8px;font-size:11px;letter-spacing:-.01em}
+#app .ops-chain-stop.is-next .ops-chain-tag{background:#e3eefb;color:#1458a6}
+#app .ops-chain-stop.is-last .ops-chain-tag{background:#e2f3ea;color:#186a42}
+/* 다음 집만 테두리가 천천히 한 번씩 퍼짐(움직임 줄이기 설정이면 멈춤) */
+@media(prefers-reduced-motion:no-preference){
+ #app .ops-chain-stop.is-next .ops-chain-no::before{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(23,101,189,.55);animation:ops-next-ring 2.4s ease-out infinite}
+}
+@keyframes ops-next-ring{0%{transform:scale(1);opacity:.9}70%,100%{transform:scale(1.45);opacity:0}}
+/* 길안내 버튼: 고른 앱 색 그림자로 살짝 띄움 */
+#app #mapRouteAll .ops-route-cta,#app #mapRouteAll a.button.ops-route-cta{box-shadow:0 10px 20px -12px var(--app),inset 0 -2px 0 rgba(0,0,0,.08)}
+#app #mapRouteAll[data-app=kakao] .ops-route-cta{box-shadow:0 10px 20px -12px #a08a00,inset 0 -2px 0 rgba(0,0,0,.06)}
+/* 티맵: 다른 세 앱과 겹치지 않는 짙은 회남색 */
+#app #mapRouteAll[data-app=tmap]{--app:#2b3446;--app-ink:#fff}
+/* 앱이 넷이라 휴대폰은 두 줄 두 칸, 넓으면 한 줄 */
+#app .ops-apps{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:600px){#app .ops-apps{grid-template-columns:repeat(4,minmax(0,1fr))}}

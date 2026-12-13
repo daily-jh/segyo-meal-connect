@@ -38,7 +38,7 @@ test('V3.0 CSS는 app.css 하나로 합쳐져 있고 원본과 같다',async()=>
  assert.equal(read('app.css'),build());
  const html=read('index.html');assert.equal((html.match(/rel="stylesheet"/g)||[]).length,1);
  for(const f of ORDER)assert.ok(read('app.css').includes('/* '+f+' */'),f);
- assert.ok(ORDER.indexOf('v30.css')===ORDER.length-5&&ORDER.at(-4)==='v31.css'&&ORDER.at(-3)==='v32.css'&&ORDER.at(-2)==='v33.css'&&ORDER.at(-1)==='v34.css');
+ assert.ok(ORDER.indexOf('v30.css')===ORDER.length-6&&ORDER.at(-5)==='v31.css'&&ORDER.at(-4)==='v32.css'&&ORDER.at(-3)==='v33.css'&&ORDER.at(-2)==='v34.css'&&ORDER.at(-1)==='v35.css');
 });
 
 test('V3.0 서비스 워커는 같은 출처 화면 파일만 저장하고 API·설정·저장소는 건드리지 않는다',()=>{

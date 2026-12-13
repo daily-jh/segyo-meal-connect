@@ -44,7 +44,7 @@ const OpsApp=(()=>{
  // 지도: 도로명주소와 지도용 동 번호만 지도 앱에 넘긴다(이름·호수·연락처는 넘기지 않는다).
  // 지도: 도로명주소와 지도용 동 번호만 지도 앱에 넘긴다. 호수·층은 지우고, 이름·연락처는 넘기지 않는다.
  function mapQuery(r){let addr=String(r&&r.address||'').trim().replace(/\s+/g,' ');if(!addr||addr.length>160||/[\r\n;@]|01[016789][ -]?\d{3,4}[ -]?\d{4}/.test(addr))return '';addr=addr.replace(/[\s,]*(?:지하\s*)?\d+\s*층(?=\s|,|$).*$/,'').replace(/[\s,]*\d+\s*호(?=\s|,|\)|$).*$/,'').replace(/[\s,]+$/,'').trim();if(!addr)return '';const b=String(r&&r.building||'').trim();return /^\d{1,4}[A-Za-z]?동$/.test(b)&&!addr.includes(b)?addr+' '+b:addr;}
- function navHref(r,provider){const q=mapQuery(r);if(!q)return '';if(provider==='kakao'||provider==='naver')return mapLinks(r)[provider];return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q);}
+ function navHref(r,provider,p){const q=mapQuery(r);if(!q)return '';if(provider==='tmap')return tmapUrl(r,p)||mapLinks(r).naver;if(provider==='kakao'||provider==='naver')return mapLinks(r)[provider];return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q);}
  function mapLinks(r){const q=mapQuery(r);if(!q)return null;const e=encodeURIComponent(q);return {query:q,kakao:'https://map.kakao.com/link/search/'+e,naver:'https://map.naver.com/p/search/'+e};}
  // 다음 배달 시작(한국 시각)까지 남은 일·시간·분. 지난 시각이거나 값이 없으면 null.
  function until(next,hours,now){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(next||''));if(!m)return null;const h=/^(\d{1,2}):(\d{2})/.exec(String(hours||'09:00'))||[0,9,0];const t=Date.UTC(+m[1],+m[2]-1,+m[3],+h[1]-9,+h[2]);const left=Math.floor((t-now)/60000);if(!(left>0))return null;return {d:Math.floor(left/1440),h:Math.floor(left%1440/60),m:left%60};}
@@ -55,10 +55,13 @@ const OpsApp=(()=>{
  // 네이버지도 웹 길찾기(PC): 좌표를 웹 메르카토르(m)로 바꿔 '/p/directions/출발/도착/경유지/car' 주소를 만든다. 이름은 '대상자명(n번)'·'내 위치'.
  function naverWeb(start,via,dest){const enc=encodeURIComponent,R=20037508.34,pt=p=>{const x=p.lng*R/180,y=Math.log(Math.tan((90+p.lat)*Math.PI/360))/(Math.PI/180)*R/180;return x.toFixed(6)+','+y.toFixed(6)+','+enc(p.n)+',,ADDRESS_POI';};return 'https://map.naver.com/p/directions/'+pt(start)+'/'+pt(dest)+'/'+(via.length?via.map(pt).join(':'):'-')+'/car';}
  // Complete route segments, with no silently omitted stops. Google mobile: 3 intermediates.
+ // 티맵 앱 길안내(tmap://route). 목적지 한 곳만 넘긴다(이름(번호)과 좌표, 주소는 넘기지 않음). 출발은 티맵이 현재 위치로 잡는다.
+ function tmapUrl(r,p){if(!r||!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lng)||p.lat<33||p.lat>39||p.lng<124||p.lng>132)return '';return 'tmap://route?rGoName='+encodeURIComponent(stopName(r))+'&rGoX='+p.lng+'&rGoY='+p.lat;}
  function navigationPlan(rows,points,here,provider){
   const list=pick(rows,'pending'),limit=provider==='google'?4:provider==='naver'?6:6;
   const valid=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&p.lat>=33&&p.lat<=39&&p.lng>=124&&p.lng<=132;
   if(!list.length)return {segments:[],missing:[],needsOrigin:false};
+  if(provider==='tmap'){const r=list[0],url=tmapUrl(r,points&&points[r.id]);return url?{segments:[{url,web:'',sequences:[r.sequence],ids:[r.id]}],missing:[],needsOrigin:false}:{segments:[],missing:[r.sequence],needsOrigin:false};}
   const missing=list.filter(r=>!mapQuery(r)||(provider!=='google'&&!valid(points&&points[r.id]))).map(r=>r.sequence);
   const origin=valid(here)?here:null;
   if(missing.length||(!origin&&provider!=='google'))return {segments:[],missing,needsOrigin:!origin&&provider!=='google'};
@@ -137,7 +140,7 @@ const OpsApp=(()=>{
    if(r.status&&r.status!=='PENDING'){const w=label(WELLNESS,r.wellness);a.append(el('p','기록 '+(r.recordedAt||'')+(w?', 안부 '+w:''),r.wellness==='URGENT'||r.wellness==='FOLLOW_UP'?'ops-flag':'ops-meta'));}
    const actions=el('div','','ops-actions');
    if(r.phone){const call=el('a','전화하기','button secondary ops-ic ops-ic-call');call.href='tel:'+String(r.phone).replace(/[^0-9+]/g,'');actions.append(call);}
-   if(primary&&!(data&&data.visit)&&mapQuery(r)){const go=el('a','길안내','button secondary ops-ic ops-ic-go');go.href=navHref(r,($('routeProvider')&&$('routeProvider').value)||'naver');go.target='_blank';go.rel='noopener noreferrer';go.referrerPolicy='no-referrer';go.setAttribute('aria-label',r.sequence+'번 배달지까지 길안내 열기');actions.append(go);}
+   if(primary&&!(data&&data.visit)&&mapQuery(r)){const go=el('a','길안내','button secondary ops-ic ops-ic-go');go.href=navHref(r,($('routeProvider')&&$('routeProvider').value)||'naver',points&&points[r.id]);if(!/^tmap:/.test(go.href))go.target='_blank';go.rel='noopener noreferrer';go.referrerPolicy='no-referrer';go.setAttribute('aria-label',r.sequence+'번 배달지까지 길안내 열기');actions.append(go);}
    if(mapQuery(r)){const v=el('button','지도 보기','secondary ops-ic ops-ic-map ops-ic-view');v.type='button';v.setAttribute('aria-label',r.sequence+'번 배달지 위치 지도로 보기');v.addEventListener('click',()=>openMap(r.id));actions.append(v);}
    if(r.address){const copy=el('button','주소 복사','secondary ops-ic ops-ic-copy');copy.type='button';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText([r.address,r.detail].filter(Boolean).join(' '));toast('주소를 복사했어요.');pulse(copy,'is-done');}catch{say('주소를 복사하지 못했어요.');}});actions.append(copy);}
    if(canAdvance(data,r)){const rec=el('button','결과 기록',primary?'ops-record-main ops-ic ops-ic-rec':'ops-ic ops-ic-rec');rec.type='button';rec.addEventListener('click',()=>openRecord(r));actions.append(rec);}
@@ -264,10 +267,10 @@ const OpsApp=(()=>{
    $('routeSave').textContent=changed?'이 순서로 확인':'바뀐 순서가 없어요';
   }
   // V3.5 경로 카드: 지도 앱 고르기 → 방문 순서(이름) → 길안내 버튼 하나. 설명 문구는 문제가 있을 때만.
-  const APPS=[['naver','네이버지도'],['kakao','카카오맵'],['google','구글 지도']];
+  const APPS=[['naver','네이버지도'],['kakao','카카오맵'],['google','구글 지도'],['tmap','티맵']];
   function setProvider(v){const s=$('routeProvider');if(!s||s.value===v)return;s.value=v;if(data&&!data.master)drawTeam();drawMapRoutes();}
   function drawApps(provider){const box=$('routeApps');if(!box)return;if(!box.children.length)for(const [v,t] of APPS){const b=el('button',t,'ops-app');b.type='button';b.dataset.provider=v;b.addEventListener('click',()=>setProvider(v));box.append(b);}for(const b of box.children)if(b.dataset)b.setAttribute('aria-pressed',String(b.dataset.provider===provider));}
-  function goLink(text,href,cls){const a=el('a',text,'button '+(cls||'ops-route-cta'));a.href=href;if(!String(href).startsWith('nmap:'))a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';return a;}
+  function goLink(text,href,cls){const a=el('a',text,'button '+(cls||'ops-route-cta'));a.href=href;if(!/^(nmap|tmap):/.test(String(href)))a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';return a;}
   function drawMapRoutes(){
    const rows=pick(data&&data.rows,'pending'),box=$('routeSegments');box.replaceChildren();
    const provider=$('routeProvider').value||'naver',plan=navigationPlan(rows,points||{},here,provider),app=(APPS.find(a=>a[0]===provider)||APPS[0])[1];
@@ -275,13 +278,13 @@ const OpsApp=(()=>{
    $('routeTitle').textContent=rows.length?'남은 '+rows.length+'가정 길안내':'남은 집이 없어요';
    const chain=$('routeSequence');chain.replaceChildren();
    // 가로 길: 왼쪽 자동차(출발) → 집들이 선으로 이어지고, 첫 집은 '다음 집', 끝 집은 '도착'.
-   if(rows.length){const st=el('li','','ops-chain-stop ops-chain-start');st.append(el('span','','ops-chain-no ops-car'),el('span','출발','ops-chain-name'),el('span',here?'내 위치':'지금 여기','ops-chain-tag'));chain.append(st);}
-   rows.forEach((r,i)=>{const li=el('li','','ops-chain-stop'+(i===0?' is-next':'')+(i===rows.length-1?' is-last':''));const no=el('span','','ops-chain-no ops-house');no.dataset.n=String(r.sequence);no.append(el('span',r.sequence+'번','sr-only'));li.append(no,el('span',r.name||(r.sequence+'번'),'ops-chain-name'));if(i===0)li.append(el('span','다음 집','ops-chain-tag'));else if(i===rows.length-1&&rows.length>1)li.append(el('span','도착','ops-chain-tag'));chain.append(li);});
+   if(rows.length){const st=el('li','','ops-chain-stop ops-chain-start');st.append(el('span','','ops-chain-no ops-car'),el('span','출발','ops-chain-seq'),el('span',here?'내 위치':'지금 여기','ops-chain-name'));chain.append(st);}
+   rows.forEach((r,i)=>{const li=el('li','','ops-chain-stop'+(i===0?' is-next':'')+(i===rows.length-1?' is-last':''));const no=el('span','','ops-chain-no ops-house');no.dataset.n=String(r.sequence);li.append(no,el('span',r.sequence+'번','ops-chain-seq'),el('span',r.name||(r.sequence+'번'),'ops-chain-name'));if(i===0)li.append(el('span','다음 집','ops-chain-tag'));else if(i===rows.length-1&&rows.length>1)li.append(el('span','도착','ops-chain-tag'));chain.append(li);});
    chain.hidden=!rows.length;
    // 네이버지도 길안내(nmap://)는 휴대폰 앱에서만 열린다. PC에서는 같은 구간을 네이버지도 웹 길찾기로 연다.
    const desk=provider==='naver'&&!isPhone(),many=plan.segments.length>1;
    for(const [i,g] of plan.segments.entries()){
-    const href=desk&&g.web?g.web:g.url,text=desk?'네이버지도 경로 보기':app+(provider==='naver'?' 앱':'')+'으로 길안내';
+    const href=desk&&g.web?g.web:g.url,text=desk?'네이버지도 경로 보기':provider==='tmap'?'티맵으로 다음 집 길안내':app+(provider==='naver'?' 앱':'')+'으로 길안내';
     if(!many){box.append(goLink(text,href));continue;}
     const item=el('div','','ops-route-segment');item.append(el('strong',(i?'이어서 ':'')+g.sequences[0]+'~'+g.sequences.at(-1)+'번'));item.append(goLink(i?'길안내':text,href,'ops-route-cta ops-route-cta-sm'));box.append(item);
    }
@@ -291,8 +294,8 @@ const OpsApp=(()=>{
     const more=el('details','','ops-route-more');more.open=!!(locationHint&&!here&&!locating)||plan.missing.length>0;more.append(el('summary','위치 확인 없이 길안내'));
     const valid=p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&p.lat>=33&&p.lat<=39&&p.lng>=124&&p.lng<=132;
     const one=el('div','','ops-route-segment ops-route-fallback');one.append(el('strong','다음 집 · '+(first.name||first.sequence+'번')));
-    const a=goLink(provider==='naver'&&valid&&isPhone()?'네이버지도 앱':provider==='kakao'&&valid?'카카오맵':provider==='google'?'구글 지도':app+'에서 찾기',
-     provider==='naver'?(valid&&isPhone()?'nmap://route/car?dlat='+p.lat+'&dlng='+p.lng+'&dname='+encodeURIComponent(stopName(first))+'&appname='+encodeURIComponent('https://daily-jh.github.io/segyo-meal-connect/'):fallback.naver):provider==='kakao'?(valid?'https://map.kakao.com/link/to/'+encodeURIComponent(stopName(first))+','+p.lat+','+p.lng:fallback.kakao):'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(fallback.query),'button secondary');
+    const a=goLink(provider==='naver'&&valid&&isPhone()?'네이버지도 앱':provider==='kakao'&&valid?'카카오맵':provider==='google'?'구글 지도':provider==='tmap'?'네이버지도에서 찾기':app+'에서 찾기',
+     provider==='tmap'?fallback.naver:provider==='naver'?(valid&&isPhone()?'nmap://route/car?dlat='+p.lat+'&dlng='+p.lng+'&dname='+encodeURIComponent(stopName(first))+'&appname='+encodeURIComponent('https://daily-jh.github.io/segyo-meal-connect/'):fallback.naver):provider==='kakao'?(valid?'https://map.kakao.com/link/to/'+encodeURIComponent(stopName(first))+','+p.lat+','+p.lng:fallback.kakao):'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(fallback.query),'button secondary');
     one.append(a);
     if(provider==='naver'&&valid&&isPhone())one.append(goLink('웹에서 찾기',fallback.naver,'button secondary'));
     more.append(one);
@@ -304,9 +307,9 @@ const OpsApp=(()=>{
    }
    // 위치가 필요하면 위치 버튼이 큰 버튼이 되고, 위치를 잡은 뒤에는 작은 '다시 잡기'로 바뀐다.
    const need=!L&&plan.needsOrigin&&rows.length>0;
-   $('routeHere').hidden=!(need||locating);$('routeRelocate').hidden=!(L&&here&&provider!=='google');
+   $('routeHere').hidden=!(need||locating);$('routeRelocate').hidden=!(L&&here&&provider!=='google'&&provider!=='tmap');
    $('routeStep3').textContent=need?'내 위치를 확인하면 길안내 버튼이 나와요':'버튼을 누르면 길안내가 시작돼요';
-   $('routeGoNote').textContent=locationHint||(plan.missing.length?plan.missing.join(', ')+'번 집은 지도 위치를 못 찾아 한 번에 길안내를 만들 수 없어요. 아래 다른 방법을 써 주세요.':'');
+   $('routeGoNote').textContent=locationHint||(provider==='tmap'&&L&&!isPhone()?'티맵 길안내는 휴대폰에서 열려요. 컴퓨터에서는 네이버지도를 골라 주세요.':'')||(plan.missing.length?plan.missing.join(', ')+'번 집은 지도 위치를 못 찾아 한 번에 길안내를 만들 수 없어요. 아래 다른 방법을 써 주세요.':'');
    $('routeGoNote').hidden=!$('routeGoNote').textContent;
   }
   async function loadPoints(){if(points||pointsLoading||!token||!canPoints())return;pointsLoading=true;const g=epoch;try{const d=await api('route.points');if(g!==epoch)return;points=d&&d.points||{};}catch{if(g===epoch)points=null;}finally{if(g===epoch)pointsLoading=false;}if(g===epoch&&page==='map')drawMap();}
