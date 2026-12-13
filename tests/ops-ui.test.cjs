@@ -47,7 +47,7 @@ function page(responses){
  const calls=[];
  const fetch=async(url,o)=>{const body=JSON.parse(o.body);calls.push(body);const r=responses[body.action];const v=typeof r==='function'?r(body):r;return {json:async()=>v||{ok:true,data:{}}};};
  const win={MEAL_CONFIG:{pilotApi:'https://script.google.com/macros/s/AAA_bbb-1/exec'},MealUI:{confirm:async()=>true,toast(){}},addEventListener(){}};
- const c=vm.createContext({window:win,document:doc,fetch,AbortSignal:{timeout:()=>undefined},crypto:{randomUUID:()=>'0f8fad5b-d9cb-469f-a165-70867728950e'},navigator:{},setTimeout:(f,ms)=>ms>1000?0:setTimeout(f,ms),clearTimeout:t=>t&&clearTimeout(t),Option:function(t,v){const n=new N('option');n.textContent=t;n.value=v;return n;}});
+ const c=vm.createContext({window:win,document:doc,fetch,AbortSignal:{timeout:()=>undefined},crypto:{randomUUID:()=>'0f8fad5b-d9cb-469f-a165-70867728950e'},navigator:{},setTimeout:(f,ms)=>ms===5000?setTimeout(f,1):ms>1000?0:setTimeout(f,ms),clearTimeout:t=>t&&clearTimeout(t),Option:function(t,v){const n=new N('option');n.textContent=t;n.value=v;return n;}});
  vm.runInContext(fs.readFileSync('master.js','utf8'),c);vm.runInContext(fs.readFileSync('ops.js','utf8'),c);
  return {ids,doc,calls,form,filters,start:()=>c.window.OpsApp.start()};
 }
@@ -149,7 +149,7 @@ test('V1.3: countdown to the next delivery start (KST) and the bottom dock',asyn
  p.start();await flush();await flush();
  assert.equal(p.ids.countdown.hidden,false);assert.equal(findAll(p.ids.countTiles,n=>n.tagName==='li').length,3);
  const html=fs.readFileSync('index.html','utf8');for(const g of ['home','delivery','map','order','records'])assert.match(html,new RegExp('data-page-target="'+g+'"'));
- assert.match(fs.readFileSync('app.css','utf8'),/\/\* ops-v2\.css \*\//);assert.match(html,/ops\.js\?v=3\.5\.0/);assert.match(html,/assets\/institution-ci\.webp/);assert.ok(fs.existsSync('assets/institution-ci.webp'));assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
+ assert.match(fs.readFileSync('app.css','utf8'),/\/\* ops-v2\.css \*\//);assert.match(html,/ops\.js\?v=3\.6\.0/);assert.match(html,/assets\/institution-ci\.webp/);assert.ok(fs.existsSync('assets/institution-ci.webp'));assert.ok(fs.existsSync('assets/fonts/SUIT-Variable.woff2')&&fs.existsSync('assets/fonts/OFL.txt'));
 });
 
 test('V1.4: map query keeps the street address when 동·호 is typed into it, route links carry only numbers',()=>{
