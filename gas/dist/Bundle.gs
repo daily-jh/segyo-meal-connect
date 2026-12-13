@@ -73,7 +73,7 @@ function routeInner_(q){
  if(q.action==='auth.login'||q.action==='pilot.list')dbCheck_();else db_();tick_('시트 열기');
  if(q.action==='auth.login'){const r=locked_(()=>login_(q.code));tick_('그 밖');if(pilotMode_()&&P().getProperty('PILOT_ENABLED')==='YES'){try{const d=readFree_(()=>pilotList_(r.id));d.token=r.token;return d;}catch(_){}}return {token:r.token};}
  if(q.action==='pilot.list')return readFree_(()=>dispatch_(q));
- try{return locked_(()=>dispatch_(q));}finally{if(['ops.recordPhoto','ops.record','ops.reorder','delivery.submit'].includes(q.action))clearGridCache_();}
+ try{return locked_(()=>dispatch_(q));}finally{if(['ops.recordPhoto','ops.record','ops.reorder','ops.correct','ops.reassign','delivery.submit'].includes(q.action))clearGridCache_();}
 }
 function pilotMode_(){return teamMode_()&&P().getProperty('PILOT_ENABLED')==='YES';}
 function eligibleTeam_(v){return (active_(v.active)||(pilotMode_()&&v.active==='활동 확인 필요'))&&(!teamMode_()||(/^TEAM-[0-9]{2,}$/.test(v.volunteer_id)&&v.issued==='발급 완료'&&/^[a-f0-9]{64}$/.test(v.code_hash)));}
@@ -477,6 +477,46 @@ function clearTrialRecords_(){
  });
 }
 
+// ===== V3.8 기록 전체 초기화(지훈 팀장 "기록 0으로 전체 초기화", 2026-12-14) =====
+// 첫 배달 전에 시험 기록을 모두 비운다. 지우기 전에 탭을 통째로 복사해 '배달기록 보관 날짜 시각'처럼 남기고,
+// 원래 탭은 머리줄만 두고 내용만 비운다(서식·검증·열은 그대로). 명단·배정·순서·접속코드·접근기록은 건드리지 않는다.
+const RESET_KEYS=['DELIVERY_LOG','MONITORING'];
+function opsResetPlan_(ss){
+ return RESET_KEYS.map(k=>{
+  const name=SHEET_NAMES[k],sh=ss.getSheetByName(name);
+  if(!sh)return {key:k,name,sheet:null,rows:0,cols:0};
+  const want=SHEET_HEADERS[k],h=sh.getRange(1,1,1,want.length).getDisplayValues()[0];
+  if(want.some((x,i)=>h[i]!==x))throw Error('NOT_CONFIGURED');
+  return {key:k,name,sheet:sh,rows:Math.max(sh.getLastRow()-1,0),cols:Math.max(sh.getLastColumn(),want.length)};
+ });
+}
+function opsResetText_(plan,done,tag){
+ const parts=plan.map(p=>p.name+' '+p.rows+'건').join(', ');
+ const total=plan.reduce((a,p)=>a+p.rows,0);
+ if(!total)return '비울 기록이 없습니다('+parts+'). 이미 0건이에요.';
+ return done?'기록 '+total+'건을 비웠습니다('+parts+'). 지우기 전 내용은 '+plan.filter(p=>p.rows).map(p=>"'"+p.name+' 보관 '+tag+"'").join(', ')+' 탭에 남겼어요.'
+  :'비울 기록 '+total+'건('+parts+'). 비우려면 마스터 화면에서 미운영으로 바꾼(또는 closeService) 뒤 resetAllRecords를 실행하세요.';
+}
+function previewResetRecords_(){adminIdentity_();return opsResetText_(opsResetPlan_(db_()),false);}
+function resetAllRecords_(){
+ adminIdentity_();
+ if(P().getProperty('SERVICE_OPEN')==='YES')throw Error('봉사팀 화면이 열려 있어요. 마스터 화면에서 미운영으로 바꾸거나 closeService를 실행한 뒤 다시 해 주세요.');
+ return locked_(()=>{
+  const ss=db_(),plan=opsResetPlan_(ss);
+  if(!plan.some(p=>p.rows))return opsResetText_(plan,true,'');
+  const tag=Utilities.formatDate(new Date(),'Asia/Seoul','yyMMdd HHmmss');
+  for(const p of plan){
+   if(!p.rows)continue;
+   const box=p.sheet.copyTo(ss);box.setName(p.name+' 보관 '+tag);
+   if(box.getLastRow()!==p.rows+1)throw Error('RESET_COPY_FAILED');// 복사가 덜 됐으면 아무것도 비우지 않는다.
+  }
+  for(const p of plan)if(p.rows)p.sheet.getRange(2,1,p.rows,p.cols).clearContent();
+  SpreadsheetApp.flush();
+  opsAudit_(ss,'편집기','기록 전체 초기화','배달기록·안부확인',plan.map(p=>p.name+' '+p.rows+'건').join(', '));
+  return opsResetText_(plan,true,tag);
+ });
+}
+
 // ===== V2.7 후속 조치(지훈 팀장 "이어서 고도화", 2026-12-12) =====
 // 배달기록 중 부재·수령 거부·재방문 예정이거나 안부가 '담당자 확인 필요'·'긴급상황'인 기록은 후속 조치 대상이다.
 // 마스터(TEAM-00) 화면에서 날짜와 상관없이 미처리 건을 모아 보고, '확인 중'·'처리 완료'와 짧은 메모를 안부확인 탭에 남긴다.
@@ -725,6 +765,8 @@ function followSchedule(){const m=followSchedule_();Logger.log(m);return m;}
 function closeService(){const m=closeService_();Logger.log(m);return m;}
 function previewTrialRecords(){const m=previewTrialRecords_();Logger.log(m);return m;}
 function clearTrialRecords(){clearGridCache_();const m=clearTrialRecords_();clearGridCache_();Logger.log(m);return m;}
+function previewResetRecords(){const m=previewResetRecords_();Logger.log(m);return m;}
+function resetAllRecords(){clearGridCache_();const m=resetAllRecords_();clearGridCache_();Logger.log(m);return m;}
 
 // ===== gas/Link.gs =====
 // V1.2: 대상자관리 '수령 방식'(H열)을 고르면 시트 안의 연관 칸이 함께 바뀐다.

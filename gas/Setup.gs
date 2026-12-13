@@ -81,3 +81,5 @@ function followSchedule(){const m=followSchedule_();Logger.log(m);return m;}
 function closeService(){const m=closeService_();Logger.log(m);return m;}
 function previewTrialRecords(){const m=previewTrialRecords_();Logger.log(m);return m;}
 function clearTrialRecords(){clearGridCache_();const m=clearTrialRecords_();clearGridCache_();Logger.log(m);return m;}
+function previewResetRecords(){const m=previewResetRecords_();Logger.log(m);return m;}
+function resetAllRecords(){clearGridCache_();const m=resetAllRecords_();clearGridCache_();Logger.log(m);return m;}

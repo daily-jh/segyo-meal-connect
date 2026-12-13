@@ -1364,3 +1364,15 @@ html.m-printing .m-print-sheet{display:block;color:#000;font-size:11pt}
 @page{size:A4 portrait;margin:14mm}
 }
 @media (prefers-reduced-motion:no-preference){#app.admin .m-fix{animation:mFixIn .18s ease-out}@keyframes mFixIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
+/* v38.css */
+#app .ops-home-metric[data-kind=delivered] strong{color:var(--ok)}
+#app .ops-dot-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;padding:0;font-size:13px;color:var(--sub)}
+#app .ops-dot-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#app .ops-dot-legend span::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--sep);background:var(--card);box-sizing:border-box}
+#app .ops-dot-legend [data-state=done]::before{background:var(--ok);border-color:var(--ok)}
+#app .ops-dot-legend [data-state=other]::before{background:#f5f1e9;border-color:#e5d9c1}
+#app .ops-dot-legend [data-state=next]::before{background:var(--meal-accent);border-color:var(--meal-accent)}
+#app .ops-team[data-visit="1"] .ops-dot-legend{display:none}
+#app .ops-route-fallback strong{flex:1 1 100%}
+#app .ops-route-fallback a.button{flex:1 1 100%}
+.weather-head button{white-space:nowrap;flex:0 0 auto}

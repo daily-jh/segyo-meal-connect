@@ -1,0 +1,16 @@
+/* V3.8 디자인 검수(지훈 팀장 "디자인 검수도 한번더", 2026-12-14)
+   - 홈 '전달 완료' 숫자는 경고색(빨강) 대신 완료색(초록). 도장 그림은 그대로.
+   - 배달 진행 점 아래 색 안내(전달·부재 등·지금 집·남은 집).
+   - 지도 '위치 확인 없이 길안내' 줄: 이름이 좁은 칸에 세로로 깨지지 않게 이름 한 줄, 버튼 한 줄.
+   - 날씨 '새로고침' 버튼이 두 줄로 깨지지 않게. */
+#app .ops-home-metric[data-kind=delivered] strong{color:var(--ok)}
+#app .ops-dot-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;padding:0;font-size:13px;color:var(--sub)}
+#app .ops-dot-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#app .ops-dot-legend span::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--sep);background:var(--card);box-sizing:border-box}
+#app .ops-dot-legend [data-state=done]::before{background:var(--ok);border-color:var(--ok)}
+#app .ops-dot-legend [data-state=other]::before{background:#f5f1e9;border-color:#e5d9c1}
+#app .ops-dot-legend [data-state=next]::before{background:var(--meal-accent);border-color:var(--meal-accent)}
+#app .ops-team[data-visit="1"] .ops-dot-legend{display:none}
+#app .ops-route-fallback strong{flex:1 1 100%}
+#app .ops-route-fallback a.button{flex:1 1 100%}
+.weather-head button{white-space:nowrap;flex:0 0 auto}
