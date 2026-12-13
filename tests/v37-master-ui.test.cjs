@@ -55,7 +55,7 @@ test('V3.7 봉사자 화면 미리 보기: 확정 배정만 순서대로, 다음
  const stops=all(dlg,cls(/m-pv-stop/));assert.deepEqual(stops.map(s=>s.dataset.next||''),['','1']);assert.ok(dlg.text.includes('1 / 2가정 기록'));
  btn(dlg,'미리 보기 닫기').fire('click');assert.equal(body.children.length,0);
 });
-test('V3.7 연속 부재 판과 월별 실적: 이름 없는 숫자 보고서, 인쇄에는 결재란',async()=>{
+test('V3.7 연속 부재 판과 월별 실적: 이름 없는 숫자 보고서, 결재란 없이 세로 인쇄',async()=>{
  const {M,win}=load();const root=new N('div');const asked=[];
  const m={month:'2026-12',total:{records:3,delivered:2,quantity:5,absent:1,people:2,followUp:0,urgent:0,corrected:1},teams:[{id:'TEAM-01',team:'합성1팀',records:2,delivered:1}],dates:[{date:'2026-12-14',records:3,delivered:2}]};
  M.render(root,data(),{onMonthly:async x=>{asked.push(x);return m;}});
@@ -63,7 +63,7 @@ test('V3.7 연속 부재 판과 월별 실적: 이름 없는 숫자 보고서, �
  const mp=find(root,cls(/m-month\b/));const inp=find(mp,n=>n.tagName==='input');inp.value='2026-12';
  await btn(mp,'불러오기').listeners.click[0]();assert.deepEqual(asked,['2026-12']);assert.ok(mp.text.includes('2026년 12월 실적'));
  const pr=btn(mp,'인쇄하기');assert.equal(pr.hidden,false);body.replaceChildren();pr.fire('click');
- assert.equal(win.printed,1);const sheet=find(body,cls(/m-print-sheet/));assert.ok(sheet.text.includes('담당')&&sheet.text.includes('팀장')&&sheet.text.includes('관장'));
+ assert.equal(win.printed,1);const sheet=find(body,cls(/m-print-sheet/));assert.ok(sheet.text.includes('2026년 12월'));assert.ok(!sheet.text.includes('관장')&&!sheet.text.includes('결재'),'결재란이 없다');assert.equal(find(sheet,cls(/m-sign/)),undefined);
  assert.ok(!sheet.text.includes('합성A'),'보고서에 이름이 없다');
  const r2=new N('div');M.render(r2,data(),{onMonthly:async()=>m});assert.ok(find(r2,cls(/m-month\b/)).text.includes('2026년 12월 실적'),'다시 그려도 불러온 실적이 남는다');
 });
@@ -72,4 +72,9 @@ test('V3.7 화면 코드는 HTML 문자열을 쓰지 않고 저장소를 쓰지 
  const css=fs.readFileSync('v37.css','utf8');assert.match(css,/html\.m-printing body>\*:not\(\.m-print-sheet\)\{display:none!important\}/);
  const ops=fs.readFileSync('ops.js','utf8');assert.match(ops,/onCorrect:saveCorrect,onReassign:moveAssignment,onMonthly:loadMonthly/);
  assert.match(ops,/api\('ops\.correct',\{report_id:q\.report_id,request_id:fixPending\.id/);
+});
+test('V3.7.1 월별 실적 인쇄는 세로 A4, 결재란 없음',()=>{
+ const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','v37.css'),'utf8');
+ assert.match(css,/@page\{size:A4 portrait;margin:14mm\}/);assert.doesNotMatch(css,/m-sign/);
+ assert.doesNotMatch(require('node:fs').readFileSync(require('node:path').join(__dirname,'..','master.js'),'utf8'),/결재란이 붙/);
 });
