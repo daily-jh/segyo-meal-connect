@@ -26,7 +26,7 @@ test('V2.6 internal native states, accessible dialog and safe mobile navigation'
 test('V2.6 preserves key internal IDs, hourly forecast and external link security',()=>{
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size);
  for(const id of ['teamView','masterView','pageHome','pageDelivery','mapDialog','routeDialog','pageRecords','recordDialog','resultChoices','wellChoices','recordSave','photoPanel','absencePhoto','weather','homeWeather','opsTabs','tabMap','tabOrder'])assert.ok(ids.includes(id),id);
- assert.match(html,/app\.css\?v=3\.3\.0/);
+ assert.match(html,/app\.css\?v=3\.5\.0/);
  assert.match(html,/오늘 24시간 날씨 예보/);
  const footer=html.match(/<nav class="meal-reference"[\s\S]*?<\/nav>/)?.[0]||'';
  assert.equal((footer.match(/rel="noopener noreferrer"/g)||[]).length,2);
