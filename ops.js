@@ -27,7 +27,7 @@ const OpsApp=(()=>{
  ];
  const label=(list,code)=>(list.find(x=>x[0]===code)||[])[1]||'';
  const DELIVERED=['DELIVERED_DIRECT','DELIVERED_CONTACTLESS','DELIVERED_PROXY','VISITED'];
- const ERRORS={PHOTO_REQUIRED:'문앞에 두고 왔다면 사진을 꼭 첨부해 주세요.',PHOTO_FAILED:'사진을 처리하거나 저장하지 못했어요. 사진을 다시 선택하거나 담당자에게 문의해 주세요.',PHOTO_NOT_CONFIGURED:'기관 사진 저장 폴더 설정 또는 권한 확인이 필요해요. 담당자에게 문의해 주세요.',AUTH_REQUIRED:'다시 접속해 주세요.',AUTH_FAILED:'접속코드가 맞지 않아요. 다시 확인해 주세요.',LOCKED:'접속 시도가 너무 많아 잠시 막혔어요. 조금 뒤에 다시 해 주세요.',NOT_CONFIGURED:'기관 서버 준비가 끝나지 않았어요. 복지관에 알려 주세요.',SCHEMA_ERROR:'배정 명단 점검이 필요해요. 복지관에 알려 주세요.',SOURCE_UNAVAILABLE:'기관 자료에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.',FORBIDDEN:'이 배달지는 우리 팀 배정이 아니에요.',BUSY_RETRY:'다른 기록을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.',CLOSED:'지금은 미운영이라 배달 화면이 닫혀 있어요.',OFF_HOURS:'배달 화면은 배달일(매월 둘째·넷째 월요일) 9시~18시에만 열려요.',NOT_CONFIRMED:'아직 확정되지 않은 배정이라 기록할 수 없어요. 복지관에 확인해 주세요.',NOT_ENABLED:'운영 기능이 아직 켜지지 않았어요.',CONFLICT:'이 배달지는 오늘 이미 기록되어 있어요.',REQUEST_CONFLICT:'같은 요청이 다른 내용으로 저장되어 있어요. 복지관에 알려 주세요.',INVALID_RESULT:'직접 만나서 전달한 경우에만 \'특이사항 없음\'을 고를 수 있어요.',INVALID_REQUEST:'요청을 다시 보내 주세요.',ORDER_CHANGED:'그사이 명단이 바뀌었어요. 새로고침한 뒤 다시 순서를 정해 주세요.',SEQUENCE_FORMULA:'방문 순서 칸에 수식이 있어 바꿀 수 없어요. 복지관에 알려 주세요.'};
+ const ERRORS={PHOTO_REQUIRED:'문앞에 두고 왔다면 사진을 꼭 첨부해 주세요.',PHOTO_FAILED:'사진을 처리하거나 저장하지 못했어요. 사진을 다시 선택하거나 담당자에게 문의해 주세요.',PHOTO_NOT_CONFIGURED:'기관 사진 저장 폴더 설정 또는 권한 확인이 필요해요. 담당자에게 문의해 주세요.',AUTH_REQUIRED:'다시 접속해 주세요.',AUTH_FAILED:'접속코드가 맞지 않아요. 다시 확인해 주세요.',LOCKED:'접속 시도가 너무 많아 잠시 막혔어요. 조금 뒤에 다시 해 주세요.',NOT_CONFIGURED:'기관 서버 준비가 끝나지 않았어요. 복지관에 알려 주세요.',SCHEMA_ERROR:'배정 명단 점검이 필요해요. 복지관에 알려 주세요.',SOURCE_UNAVAILABLE:'기관 자료에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.',FORBIDDEN:'이 배달지는 우리 팀 배정이 아니에요.',BUSY_RETRY:'다른 기록을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.',CLOSED:'지금은 미운영이라 배달 화면이 닫혀 있어요.',OFF_HOURS:'배달 화면은 배달일(매월 둘째·넷째 월요일) 9시~18시에만 열려요.',NOT_CONFIRMED:'아직 확정되지 않은 배정이라 기록할 수 없어요. 복지관에 확인해 주세요.',NOT_ENABLED:'운영 기능이 아직 켜지지 않았어요.',CONFLICT:'이 배달지는 오늘 이미 기록되어 있어요.',REQUEST_CONFLICT:'같은 요청이 다른 내용으로 저장되어 있어요. 복지관에 알려 주세요.',INVALID_RESULT:'직접 만나서 전달한 경우에만 \'특이사항 없음\'을 고를 수 있어요.',INVALID_REQUEST:'요청을 다시 보내 주세요.',ORDER_CHANGED:'그사이 명단이 바뀌었어요. 새로고침한 뒤 다시 순서를 정해 주세요.',SEQUENCE_FORMULA:'방문 순서 칸에 수식이 있어 바꿀 수 없어요. 복지관에 알려 주세요.',NO_CHANGE:'바뀐 내용이 없어요. 결과나 안부를 다르게 골라 주세요.',ASSIGN_FORMULA:'배정 칸에 수식이 있어 바꿀 수 없어요. 시트에서 직접 고쳐 주세요.'};
  const isEndpoint=v=>/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(v)||/^https:\/\/[A-Za-z0-9.-]+\/meal-pilot\/api$/.test(v);
  // 순수 함수: 테스트에서 바로 부른다.
  // V3.6: 연결 문제로 못 보낸 것인지(다시 보내면 되는지) 가른다. 서버가 거절한 것은 다시 보내지 않는다.
@@ -199,7 +199,7 @@ const OpsApp=(()=>{
   function render(d){
    $('loadingView').hidden=true;data=d;if(d&&Array.isArray(d.rows))d.rows=overlay(d.rows);$('syncText').textContent=clock()+'에 불러온 명단이에요.';showService(d.service);$('loginView').hidden=true;
    const master=!!(d.master&&window.MasterView);document.querySelector('main').classList.toggle('admin',master);$('masterView').hidden=!master;$('teamView').hidden=master;
-   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onAnytime:toggleAnytime,onRefresh:refresh,onFollowup:saveFollowup,loadedAt:clock()});autoMaster();}else {drawTeam();showPage(d.visit&&['map','order'].includes(page)?'records':page,true);}
+   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onAnytime:toggleAnytime,onRefresh:refresh,onFollowup:saveFollowup,onCorrect:saveCorrect,onReassign:moveAssignment,onMonthly:loadMonthly,loadedAt:clock()});autoMaster();}else {drawTeam();showPage(d.visit&&['map','order'].includes(page)?'records':page,true);}
    idle();
   }
   // V3.0: 저장 뒤 명단은 뒤에서 다시 받는다. 봉사자는 기다리지 않고, 그사이 다른 조작이 있으면 이번 새로고침은 건너뛴다.
@@ -208,6 +208,28 @@ const OpsApp=(()=>{
   function autoMaster(){if(masterTimer)return;masterTimer=setInterval(()=>{const f=document.activeElement,typing=!!f&&/^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName||'');if(!token||!data||!data.master||busy||typing||document.visibilityState==='hidden'||document.querySelector('dialog[open]'))return;quietRefresh();},60000);}
   async function quietRefresh(){if(!token)return;const g=epoch;try{const d=await api('pilot.list');if(g!==epoch||busy||$('recordDialog').open||page==='order')return;render(d);}catch(_){}}
   async function refresh(){if(busy||!token)return;busy=true;busyBtn('refresh',true);for(const b of document.querySelectorAll('[data-go=refresh]'))b.setAttribute('aria-busy','true');const g=epoch;try{const d=await api('pilot.list');if(g===epoch){render(d);say('명단을 새로 불러왔어요.');}}catch(e){if(g===epoch)fail(e);}finally{busyBtn('refresh',false);for(const b of document.querySelectorAll('[data-go=refresh]'))b.setAttribute('aria-busy','false');if(g===epoch)busy=false;}}
+  // V3.7 마스터 도구: 기록 정정(원래 줄은 두고 정정 줄을 더함), 배정 변경, 월별 실적. 같은 정정은 같은 요청번호로 다시 보내 두 번 쓰이지 않게 한다.
+  let fixPending=null;
+  async function saveCorrect(q){
+   if(busy||!token)return false;
+   const ok=await ask({title:'이 기록을 고칠까요?',message:'원래 기록은 지우지 않고, 고친 결과를 새 줄로 남겨요. 고친 사유는 시트 접근기록 탭에 남아요.',confirmText:'기록 고치기'});
+   if(!ok)return false;
+   const key=[q.report_id,q.result,q.wellness,q.reason].join('|');if(!fixPending||fixPending.key!==key)fixPending={key,id:(crypto.randomUUID?crypto.randomUUID():fallbackId())};
+   busy=true;const g=epoch;
+   try{await api('ops.correct',{report_id:q.report_id,request_id:fixPending.id,result:q.result,wellness:q.wellness,reason:String(q.reason||'').slice(0,100)});if(g!==epoch)return false;fixPending=null;busy=false;await refresh();toast('기록을 고쳤어요. 고친 기록에는 정정 표시가 붙어요.');return true;}
+   catch(e){if(g===epoch){if(e&&e.message==='CONFLICT'){busy=false;await refresh();say('이 기록은 그사이 이미 고쳐졌어요. 새로 불러온 기록에서 다시 확인해 주세요.');}else fail(e);}return false;}finally{if(g===epoch)busy=false;}
+  }
+  async function moveAssignment(q){
+   if(busy||!token)return false;
+   const ok=await ask({title:'배달팀을 옮길까요?',message:(q.who||'이 가정')+' → '+(q.toName||'다른 팀')+'. 지금 바로 그 팀 명단 맨 끝에 들어가요. 오늘 배달 중이면 두 팀에 알려 주세요. 시트 배달배정·대상자관리 탭의 팀 칸이 바뀌어요.',confirmText:'팀 옮기기'});
+   if(!ok)return false;busy=true;const g=epoch;
+   try{const r=await api('ops.reassign',{assignment_id:q.assignment_id,team:q.team});if(g!==epoch)return false;busy=false;await refresh();toast((r&&r.team?r.team+' ':'')+(r&&r.sequence?r.sequence+'번으로 ':'')+'옮겼어요.');return true;}
+   catch(e){if(g===epoch)fail(e);return false;}finally{if(g===epoch)busy=false;}
+  }
+  async function loadMonthly(month){
+   if(busy||!token)return null;busy=true;const g=epoch;
+   try{const r=await api('ops.monthly',{month});return g===epoch?r:null;}catch(e){if(g===epoch)fail(e);return null;}finally{if(g===epoch)busy=false;}
+  }
   async function toggleService(open){
    if(busy||!token)return;
    const ok=await ask(open?{title:'운영을 시작할까요?',message:'봉사팀이 접속해 오늘 명단을 보고 결과를 기록할 수 있게 돼요.',confirmText:'운영 시작'}:{title:'운영을 종료할까요?',message:'봉사팀 화면이 바로 닫혀요. 접속해 있던 봉사자도 다음 조작부터 명단을 볼 수 없어요.',confirmText:'운영 종료',danger:true});
