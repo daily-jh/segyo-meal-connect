@@ -266,7 +266,7 @@ const MasterView=(()=>{
    li.append(n,body);ul.append(li);}
   box.append(ul);return box;
  }
- // 월별 실적: 팀·날짜별 숫자만. 인쇄하면 결재란(담당·팀장·관장)이 붙은 한 장짜리 보고서가 된다.
+ // 월별 실적: 팀·날짜별 숫자만. 인쇄하면 세로 A4 한 장짜리 보고서가 된다(결재란 없음).
  const MONTH_COLS=[['records','기록'],['delivered','전달'],['quantity','수량'],['absent','부재'],['refused','거부'],['rescheduled','재방문'],['cancelled','취소'],['followUp','확인 필요'],['urgent','긴급'],['corrected','정정']];
  function monthText(m){const x=/^(\d{4})-(\d{2})$/.exec(String(m||''));return x?x[1]+'년 '+(+x[2])+'월':'';}
  function thisMonth(){const d=new Date(Date.now()+9*3600000);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');}
@@ -280,8 +280,7 @@ const MasterView=(()=>{
   const old=document.querySelector('.m-print-sheet');if(old)old.remove();
   const sheet=el('div','','m-print-sheet');const head=el('div','','m-print-head');
   const title=el('div');title.append(el('h1','맛-잇다 반찬 배달 월별 실적'),el('p',monthText(m.month)+' · 고친 기록은 고친 결과로 셌어요. 이름·주소는 넣지 않았어요.'));
-  const sign=el('table','','m-sign');const r1=el('tr'),r2=el('tr');for(const h of ['담당','팀장','관장']){r1.append(el('th',h));r2.append(el('td',''));}const sb=el('tbody');sb.append(r1,r2);sign.append(sb);sign.setAttribute('aria-label','결재란');
-  head.append(title,sign);const d=new Date(Date.now()+9*3600000);
+head.append(title);const d=new Date(Date.now()+9*3600000);
   sheet.append(head,...monthTables(m),el('p','출력 '+d.getUTCFullYear()+'. '+(d.getUTCMonth()+1)+'. '+d.getUTCDate()+'.','m-print-foot'));
   document.body.append(sheet);document.documentElement.classList.add('m-printing');
   const done=()=>{document.documentElement.classList.remove('m-printing');sheet.remove();window.removeEventListener('afterprint',done);};
@@ -290,7 +289,7 @@ const MasterView=(()=>{
   return sheet;
  }
  function monthPanel(opts){
-  const box=el('section','','m-section m-month');box.append(el('h3','월별 실적 보고'),el('p','한 달 배달 기록을 팀·배달일별 숫자로 모아요. 이름·주소는 들어가지 않고, 인쇄하면 결재란이 붙어요.','access-note'));
+  const box=el('section','','m-section m-month');box.append(el('h3','월별 실적 보고'),el('p','한 달 배달 기록을 팀·배달일별 숫자로 모아요. 이름·주소는 들어가지 않고, 인쇄하면 세로 A4로 나와요.','access-note'));
   const inp=el('input');inp.type='month';inp.value=memo.month||thisMonth();inp.max=thisMonth();
   const go=el('button','불러오기','m-month-go');go.type='button';const pr=el('button','인쇄하기','secondary m-month-print');pr.type='button';
   const out=el('div','','m-month-out');out.setAttribute('aria-live','polite');
