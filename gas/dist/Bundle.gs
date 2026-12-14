@@ -201,11 +201,12 @@ function pilotVisitRoute_(data){
  }).sort((a,b)=>a.recipient.localeCompare(b.recipient)).map((r,i)=>Object.assign(r,{sequence:i+1}));
  return pilotLabelled_({team:pilotClean_(t[1])||'내방 수령',mode:'READ_ONLY_PILOT',visit:true,rows:rows},data.teams,t);
 }
+// V3.8.5: 한 팀의 팀 이름·배정이 어긋나도 마스터 화면 전체를 막지 않는다. 그 팀만 비우고 problem:'SCHEMA'로 알린다(2026-12-14 실제 운영 중 발견).
 function pilotMasterRoute_(data){
  const teams=pilotRecords_(data.teams,'teams'),m=teams.find(r=>pilotClean_(r[0])===PILOT_MASTER_ID);
  if(!m||!['활동 중','활동 확인 필요'].includes(pilotClean_(m[3])))throw Error('FORBIDDEN');
  const rows=[],summary=[];
- teams.filter(t=>pilotClean_(t[0])!==PILOT_MASTER_ID&&/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).sort((a,b)=>pilotClean_(a[0]).localeCompare(pilotClean_(b[0]))).forEach(t=>{const out=pilotRoute_(data,pilotClean_(t[0]));const one={id:pilotClean_(t[0]),team:out.team,kind:pilotClean_(t[7]),count:out.rows.length};if(out.label)one.label=out.label;summary.push(one);out.rows.forEach(r=>{r.team=out.team;rows.push(r);});});
+ teams.filter(t=>pilotClean_(t[0])!==PILOT_MASTER_ID&&/^TEAM-\d{2,}$/.test(pilotClean_(t[0]))&&['활동 중','활동 확인 필요'].includes(pilotClean_(t[3]))).sort((a,b)=>pilotClean_(a[0]).localeCompare(pilotClean_(b[0]))).forEach(t=>{let out;try{out=pilotRoute_(data,pilotClean_(t[0]));}catch(e){if(!e||e.message!=='SCHEMA_ERROR')throw e;if(typeof Logger!=='undefined')Logger.log('SCHEMA_ERROR team '+pilotClean_(t[0]));summary.push({id:pilotClean_(t[0]),team:pilotClean_(t[1])||pilotClean_(t[0]),kind:pilotClean_(t[7]),count:0,problem:'SCHEMA'});return;}const one={id:pilotClean_(t[0]),team:out.team,kind:pilotClean_(t[7]),count:out.rows.length};if(out.label)one.label=out.label;summary.push(one);out.rows.forEach(r=>{r.team=out.team;rows.push(r);});});
  return {team:pilotClean_(m[1])||'배달 마스터',mode:'READ_ONLY_PILOT',master:true,teams:summary,rows:rows};
 }
 function pilotRoute_(data,id){

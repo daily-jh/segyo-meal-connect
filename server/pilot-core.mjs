@@ -27,7 +27,7 @@ const live=t=>['활동 중','활동 확인 필요'].includes(clean(t[3]));
 function masterRoute(data){
  const teams=records(data.teams,'teams'),m=teams.find(r=>clean(r[0])===MASTER_ID);if(!m||!live(m))throw Error('FORBIDDEN');
  const rows=[],teamsOut=[];
- for(const t of teams.filter(t=>clean(t[0])!==MASTER_ID&&teamId(clean(t[0]))&&live(t)).sort((a,b)=>clean(a[0]).localeCompare(clean(b[0])))){const out=pilotRoute(data,clean(t[0]));const one={id:clean(t[0]),team:out.team,kind:clean(t[7]),count:out.rows.length};if(out.label)one.label=out.label;teamsOut.push(one);for(const r of out.rows){r.team=out.team;rows.push(r);}}
+ for(const t of teams.filter(t=>clean(t[0])!==MASTER_ID&&teamId(clean(t[0]))&&live(t)).sort((a,b)=>clean(a[0]).localeCompare(clean(b[0])))){let out;try{out=pilotRoute(data,clean(t[0]));}catch(e){if(!e||e.message!=='SCHEMA_ERROR')throw e;teamsOut.push({id:clean(t[0]),team:clean(t[1])||clean(t[0]),kind:clean(t[7]),count:0,problem:'SCHEMA'});continue;}const one={id:clean(t[0]),team:out.team,kind:clean(t[7]),count:out.rows.length};if(out.label)one.label=out.label;teamsOut.push(one);for(const r of out.rows){r.team=out.team;rows.push(r);}}
  return {team:clean(m[1])||'배달 마스터',mode:'READ_ONLY_PILOT',master:true,teams:teamsOut,rows};
 }
 export function pilotRoute(data,id){

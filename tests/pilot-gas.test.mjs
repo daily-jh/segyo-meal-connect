@@ -30,7 +30,7 @@ test('TEAM-00 delivery master sees every active team read-only, labelled by team
  d.teams[2][3]='활동 중지';assert.deepEqual(plain(c.pilotRoute_(d,'TEAM-00')).rows.map(r=>r.team),['A팀']);
  d.teams[3][3]='활동 중지';assert.throws(()=>c.pilotRoute_(d,'TEAM-00'),/FORBIDDEN/);assert.throws(()=>pilotRoute(d,'TEAM-00'),/FORBIDDEN/);
  assert.throws(()=>c.pilotRoute_(data(),'TEAM-00'),/FORBIDDEN/);
- const bad=data();bad.teams.push(['TEAM-00','배달 마스터','','활동 중','','','','마스터','발급 완료']);bad.assignments.push(['A-9','S','R-2026-001','TEAM-02','5','','1','확정','B팀']);assert.throws(()=>c.pilotRoute_(bad,'TEAM-00'),/SCHEMA_ERROR/);
+ const bad=data();bad.teams.push(['TEAM-00','배달 마스터','','활동 중','','','','마스터','발급 완료']);bad.assignments.push(['A-9','S','R-2026-001','TEAM-02','5','','1','확정','B팀']);{const b=plain(c.pilotRoute_(bad,'TEAM-00'));assert.deepEqual(b,plain(pilotRoute(bad,'TEAM-00')));assert.deepEqual(b.teams.map(t=>[t.id,t.count,t.problem||'']),[['TEAM-01',0,'SCHEMA'],['TEAM-02',0,'SCHEMA']],'같은 대상자가 두 팀에 걸리면 두 팀 모두 점검으로 알린다');assert.deepEqual(b.rows,[]);assert.throws(()=>c.pilotRoute_(bad,'TEAM-02'),/SCHEMA_ERROR/);}
  assert.equal(plain(c.pilotRoute_(d,'TEAM-01')).master,undefined);
 });
 test('master code is issued separately without touching TEAM-01~05, and no staff TEAM-06/07 exists',()=>{
