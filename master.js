@@ -261,7 +261,7 @@ const MasterView=(()=>{
    if(!editing){
     small.textContent='봉사자 화면 미리 보기';count.textContent=(rows.length-left.length)+' / '+rows.length+(t.visit?'명':'가정')+' 기록';bar.hidden=false;
     for(const r of rows){const done=r.status&&r.status!=='PENDING',li=el('li','','m-pv-stop');li.dataset.state=rowState(r);if(r===next)li.dataset.next='1';
-     li.append(el('span',String(r.sequence),'m-pv-no'));const body=el('span','','m-pv-body');body.append(el('strong',clean(r.name)||'이름 미기재'),el('span',(clean(r.address)+' '+clean(r.detail)).trim()||'주소 미기재','m-pv-addr'));li.append(body,el('span',r===next?'다음 배달지':done?(RESULT[r.status]||'기록됨'):'배달 전','m-pv-state'));list.append(li);}
+     li.append(el('span',String(r.sequence),'m-pv-no'));const body=el('span','','m-pv-body');body.append(el('strong',clean(r.name)||'이름 미기재'),el('span',(clean(r.address)+' '+clean(r.detail)).trim()||'주소 미기재','m-pv-addr'));if(clean(r.caution))body.append(el('span','출입·유의 '+clean(r.caution),'m-pv-caution'));li.append(body,el('span',r===next?'다음 배달지':done?(RESULT[r.status]||'기록됨'):'배달 전','m-pv-state'));list.append(li);}
     if(!rows.length)list.append(el('li','확정된 배달지가 없어요. 봉사자 화면에도 빈 명단으로 보여요.','m-pv-empty'));
     note.textContent='기록은 할 수 없어요. 미확정 배정은 봉사자 화면에 보이지 않아요.';
    }else{
@@ -329,6 +329,54 @@ head.append(title);const d=new Date(Date.now()+9*3600000);
   pr.addEventListener('click',()=>{if(memo.monthly)printMonthly(memo.monthly);});
   const ctl=el('div','','m-month-ctl');ctl.append(field('보고할 달',inp),go,pr);box.append(ctl,out);
   show(memo.monthly&&memo.monthly.month===inp.value?memo.monthly:null);return box;
+ }
+
+ // V3.9.0: 배달 완료 문자(지훈 팀장 요청 2026-12-14). 배달팀(내방 제외) 확정 배정이 모두 기록되면 열린다.
+ // 이 화면은 문자를 보내지 않는다. 문구를 확인했다고 체크해야 명단이 열리고, 한 분씩 휴대폰 문자 앱을 연 뒤 보내기는 사람이 누른다.
+ // 단체 문자(번호 여러 개)는 받는 분끼리 번호가 보일 수 있어 만들지 않는다. 컴퓨터에서는 번호 목록을 복사해 기관 문자 프로그램에 붙여 넣는다.
+ const SMS_TEXT='[오산세교종합사회복지관] 안녕하세요. 오늘 밑반찬 배달을 마쳤습니다. 문 앞에 두고 온 반찬이 있으면 꼭 들여놓아 주세요. 감사합니다.';
+ const smsPhone=v=>{const m=/01[016-9][-\s.]?\d{3,4}[-\s.]?\d{4}/.exec(clean(v));return m?m[0].replace(/\D/g,''):'';};
+ function smsTargets(data){
+  const rows=Array.isArray(data&&data.rows)?data.rows:[],listed=Array.isArray(data&&data.teams)?data.teams:[];
+  const visitTeam=name=>isVisit(listed.find(t=>clean(t.team)===clean(name))||{})||/내방/.test(clean(name));
+  const due=rows.filter(r=>!visitTeam(r.team)&&r.assignment==='확정');
+  const left=due.filter(r=>!r.status||r.status==='PENDING').length;
+  const seen=new Set(),targets=[];
+  for(const r of due.filter(r=>['DELIVERED_DIRECT','DELIVERED_CONTACTLESS','DELIVERED_PROXY'].includes(r.status)).sort((a,b)=>clean(a.team).localeCompare(clean(b.team))||a.sequence-b.sequence)){
+   const phone=smsPhone(r.phone);if(phone&&seen.has(phone))continue;if(phone)seen.add(phone);
+   targets.push({id:clean(r.id),name:clean(r.name)||'이름 미기재',team:clean(r.team),phone});
+  }
+  return {total:due.length,left,targets};
+ }
+ const smsHref=(phone,text)=>{const ios=typeof navigator!=='undefined'&&/iPhone|iPad|iPod/.test(navigator.userAgent||'');return 'sms:'+phone+(ios?'&':'?')+'body='+encodeURIComponent(text);};
+ const smsSent=new Set();
+ function smsPanel(data){
+  const t=smsTargets(data),box=section('배달 완료 문자');box.className='m-section m-sms';
+  if(!t.total){box.append(el('p','오늘 확정된 배달이 없어요.','access-note'));return box;}
+  if(t.left){box.append(el('p','아직 '+t.left+'가정이 기록 전이에요. 모두 기록되면 문자 보내기가 열려요.','access-note'));return box;}
+  box.append(el('p','전달 완료 '+t.targets.length+'가정에 보낼 수 있어요. 부재·거부 등 전달하지 못한 집과 내방은 빠져요. 이 화면은 문자를 보내지 않고, 휴대폰 문자 앱에서 한 분씩 보내기를 눌러야 나가요.','access-note'));
+  const lab=el('label','보낼 문구','m-sms-label'),text=el('textarea','','m-sms-text');text.id='masterSmsText';text.rows=4;text.maxLength=500;text.value=SMS_TEXT;lab.htmlFor='masterSmsText';
+  const ok=el('label','','m-sms-ok'),check=el('input');check.type='checkbox';check.id='masterSmsOk';ok.append(check,el('span',' 문구를 확인했어요'));
+  const tools=el('div','','m-sms-tools'),copyNums=el('button','번호 목록 복사','secondary m-sms-copy'),copyText=el('button','문구 복사','secondary m-sms-copy');copyNums.type=copyText.type='button';
+  const note=el('p','컴퓨터에서는 번호 목록과 문구를 복사해 기관 문자 프로그램(KT 스마트메시지 플러스)에 붙여 넣어 주세요.','access-note m-sms-note');
+  const say=el('p','','m-sms-status');say.setAttribute('role','status');
+  const list=el('ol','','m-sms-list');
+  const copy=async(v,done)=>{try{await navigator.clipboard.writeText(v);say.textContent=done;}catch(_){say.textContent='복사하지 못했어요. 길게 눌러 직접 복사해 주세요.';}};
+  copyNums.addEventListener('click',()=>copy(t.targets.filter(x=>x.phone).map(x=>x.phone).join('\n'),'번호 '+t.targets.filter(x=>x.phone).length+'개를 복사했어요.'));
+  copyText.addEventListener('click',()=>copy(text.value,'문구를 복사했어요.'));
+  function draw(){
+   list.replaceChildren();const on=check.checked&&clean(text.value);
+   for(const b of [copyNums,copyText])b.disabled=!on;
+   if(!on){list.hidden=true;return;}list.hidden=false;
+   for(const x of t.targets){const li=el('li','','m-sms-item');if(smsSent.has(x.id))li.dataset.sent='1';
+    const who=el('span','','m-sms-who');who.append(el('strong',x.name),el('small',x.team));li.append(who);
+    if(!x.phone){li.append(el('span','번호 없음','m-sms-none'));list.append(li);continue;}
+    const a=el('a',smsSent.has(x.id)?'다시 열기':'문자 열기','m-sms-open');a.href=smsHref(x.phone,clean(text.value));
+    a.addEventListener('click',()=>{smsSent.add(x.id);li.dataset.sent='1';a.textContent='다시 열기';});
+    li.append(a);list.append(li);}
+  }
+  check.addEventListener('change',draw);text.addEventListener('input',()=>{if(check.checked){check.checked=false;}draw();});
+  tools.append(copyNums,copyText);box.append(lab,text,ok,tools,say,list,note);draw();return box;
  }
  function render(root,data,opts){
   const s=summarize(data);root.replaceChildren();
@@ -407,11 +455,11 @@ head.append(title);const d=new Date(Date.now()+9*3600000);
    const sv=data.service||{},opsFirst=!!ops.length&&!sv.open;
    const more=el('details','','m-setup');more.open=memo.setup;more.addEventListener('toggle',()=>{memo.setup=more.open;});
    more.append(el('summary','배정 현황과 구조도 보기'),...setup);
-   fillPages([...urgentBand(s,pick),...(opsFirst?ops:[]),todayKpis(s,opts&&opts.loadedAt),teamBoard(s,pick),...(opsFirst?[]:ops)],[...follow,...streak,alerts],[list],[...month,more]);
+   fillPages([...urgentBand(s,pick),...(opsFirst?ops:[]),todayKpis(s,opts&&opts.loadedAt),teamBoard(s,pick),...(opsFirst?[]:ops),smsPanel(data)],[...follow,...streak,alerts],[list],[...month,more]);
   }else fillPages([...ops,...setup.slice(0,2)],[...follow,...streak,alerts],[list],[...setup.slice(2),...month]);
   draw();go(MPAGES.some(([k])=>k===memo.page)?memo.page:'home','keep');
   return s;
  }
- return {summarize,render,printMonthly};
+ return {summarize,render,printMonthly,smsTargets,smsPhone};
 })();
 if(typeof window!=='undefined')window.MasterView=MasterView;

@@ -16,7 +16,7 @@ export const VISIT_ID='TEAM-90';
 function visitRoute(data){
  const recipients=records(data.recipients,'recipients'),teams=records(data.teams,'teams'),t=teams.find(r=>clean(r[0])===VISIT_ID);
  if(!t||!['활동 중','활동 확인 필요'].includes(clean(t[3])))throw Error('FORBIDDEN');
- const rows=recipients.filter(r=>clean(r[6])==='이용 중'&&clean(r[7])==='내방').map(r=>{const rid=clean(r[0]);if(!recipientId(rid)||!clean(r[1]))throw Error('SCHEMA_ERROR');return {id:'V-'+rid,recipient:rid,name:clean(r[1]),phone:clean(r[4]),area:clean(r[11]),receipt:'내방',assignment:'확정',quantity:1};})
+ const rows=recipients.filter(r=>clean(r[6])==='이용 중'&&clean(r[7])==='내방').map(r=>{const rid=clean(r[0]);if(!recipientId(rid)||!clean(r[1]))throw Error('SCHEMA_ERROR');return {id:'V-'+rid,recipient:rid,name:clean(r[1]),phone:clean(r[4]),caution:clean(r[5]).slice(0,300),area:clean(r[11]),receipt:'내방',assignment:'확정',quantity:1};})
   .sort((a,b)=>a.recipient.localeCompare(b.recipient)).map((r,i)=>Object.assign(r,{sequence:i+1}));
  return labelled({team:clean(t[1])||'내방 수령',mode:'READ_ONLY_PILOT',visit:true,rows},data.teams,t);
 }
@@ -42,7 +42,7 @@ export function pilotRoute(data,id){
  if(!r||!recipientId(rid)||!positive(seq)||seen.has(rid)||positions.has(seq)||assignments.filter(x=>clean(x[2])===rid&&['미확정','확정'].includes(clean(x[7]))).length!==1||clean(r[12])!==clean(t[1])||clean(a[8])!==clean(t[1]))throw Error('SCHEMA_ERROR');
  seen.add(rid);positions.add(seq);if(clean(r[6])!=='이용 중'||clean(r[7])==='내방')return null;
  if(!clean(r[1])||!clean(r[2]))throw Error('SCHEMA_ERROR');
- return {id:clean(a[0]),sequence:seq,name:clean(r[1]),address:clean(r[2]),detail:clean(r[3]),phone:clean(r[4]),area:clean(r[11]),receipt:clean(r[7])||'확인 필요',assignment:clean(a[7]),quantity:positive(a[5])?Number(a[5]):null,building:/^\d{1,4}[A-Za-z]?\s*동$/.test(clean(r[10]))?clean(r[10]).replace(/\s/g,''):''};
+ return {id:clean(a[0]),sequence:seq,name:clean(r[1]),address:clean(r[2]),detail:clean(r[3]),phone:clean(r[4]),caution:clean(r[5]).slice(0,300),area:clean(r[11]),receipt:clean(r[7])||'확인 필요',assignment:clean(a[7]),quantity:positive(a[5])?Number(a[5]):null,building:/^\d{1,4}[A-Za-z]?\s*동$/.test(clean(r[10]))?clean(r[10]).replace(/\s/g,''):''};
  }).filter(Boolean).sort((a,b)=>a.sequence-b.sequence);
  return labelled({team:clean(t[1]),mode:'READ_ONLY_PILOT',rows},data.teams,t);
 }

@@ -6,7 +6,7 @@ const data=()=>({recipients:[[...H.recipients],['R-2026-001','합성1','합성 �
 const ctx=()=>{const c=vm.createContext({PropertiesService:{getScriptProperties:()=>({getProperty:()=>null})},Utilities:{}});vm.runInContext(src,c);return c;};
 const plain=v=>JSON.parse(JSON.stringify(v));
 test('Apps Script pilotRoute_ matches Node pilotRoute for every team',()=>{const c=ctx(),d=data();for(const id of ['TEAM-01','TEAM-02'])assert.deepEqual(plain(c.pilotRoute_(d,id)),plain(pilotRoute(d,id)));});
-test('Apps Script pilotRoute_ isolates teams and hides notes',()=>{const c=ctx(),d=data(),a=plain(c.pilotRoute_(d,'TEAM-01'));assert.equal(a.rows.length,1);assert.equal(a.rows[0].name,'합성1');assert.equal(a.rows[0].quantity,null);assert.ok(!JSON.stringify(a).includes('private note'));assert.ok(!JSON.stringify(a).includes('합성2'));assert.throws(()=>c.pilotRoute_(d,'TEAM-09'),/FORBIDDEN/);});
+test('Apps Script pilotRoute_ isolates teams; delivery caution only reaches the team that owns the house',()=>{const c=ctx(),d=data(),a=plain(c.pilotRoute_(d,'TEAM-01'));assert.equal(a.rows.length,1);assert.equal(a.rows[0].name,'합성1');assert.equal(a.rows[0].quantity,null);assert.equal(a.rows[0].caution,'private note');assert.ok(!JSON.stringify(plain(c.pilotRoute_(d,'TEAM-02'))).includes('private note'));assert.ok(!JSON.stringify(a).includes('합성2'));assert.throws(()=>c.pilotRoute_(d,'TEAM-09'),/FORBIDDEN/);});
 test('Apps Script pilotRoute_ rejects schema drift, duplicates and demo rows',()=>{const c=ctx();let d=data();d.recipients[0][2]='주소';assert.throws(()=>c.pilotRoute_(d,'TEAM-01'),/SCHEMA_ERROR/);d=data();d.assignments.push(['A-9','S','R-2026-001','TEAM-02','5','','1','확정','B팀']);assert.throws(()=>c.pilotRoute_(d,'TEAM-01'),/SCHEMA_ERROR/);d=data();d.recipients[1][0]='R-DEMO-001';assert.throws(()=>c.pilotRoute_(d,'TEAM-01'),/SCHEMA_ERROR/);d=data();d.teams[1][3]='활동 중지';assert.throws(()=>c.pilotRoute_(d,'TEAM-01'),/FORBIDDEN/);});
 test('pilotList_ stays off until the institution enables it',()=>{const c=ctx();assert.throws(()=>c.pilotList_('TEAM-01'),/NOT_CONFIGURED/);});
 import {execFileSync} from 'node:child_process';
@@ -26,7 +26,7 @@ test('editor-runnable public wrappers exist (names ending in _ are hidden in the
 test('TEAM-00 delivery master sees every active team read-only, labelled by team, same in Node and Apps Script',()=>{
  const c=ctx(),d=data();d.teams.push(['TEAM-00','배달 마스터','','활동 중','','','','마스터','발급 완료']);
  const g=plain(c.pilotRoute_(d,'TEAM-00')),n=plain(pilotRoute(d,'TEAM-00'));assert.deepEqual(g,n);
- assert.equal(g.master,true);assert.deepEqual(g.teams,[{id:'TEAM-01',team:'A팀',kind:'',count:1},{id:'TEAM-02',team:'B팀',kind:'',count:1}]);assert.equal(g.mode,'READ_ONLY_PILOT');assert.deepEqual(g.rows.map(r=>[r.team,r.name]),[['A팀','합성1'],['B팀','합성2']]);assert.ok(!JSON.stringify(g).includes('private note'));
+ assert.equal(g.master,true);assert.deepEqual(g.teams,[{id:'TEAM-01',team:'A팀',kind:'',count:1},{id:'TEAM-02',team:'B팀',kind:'',count:1}]);assert.equal(g.mode,'READ_ONLY_PILOT');assert.deepEqual(g.rows.map(r=>[r.team,r.name]),[['A팀','합성1'],['B팀','합성2']]);assert.deepEqual(g.rows.map(r=>r.caution),['private note','']);
  d.teams[2][3]='활동 중지';assert.deepEqual(plain(c.pilotRoute_(d,'TEAM-00')).rows.map(r=>r.team),['A팀']);
  d.teams[3][3]='활동 중지';assert.throws(()=>c.pilotRoute_(d,'TEAM-00'),/FORBIDDEN/);assert.throws(()=>pilotRoute(d,'TEAM-00'),/FORBIDDEN/);
  assert.throws(()=>c.pilotRoute_(data(),'TEAM-00'),/FORBIDDEN/);

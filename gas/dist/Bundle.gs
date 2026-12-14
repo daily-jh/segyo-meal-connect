@@ -200,7 +200,7 @@ function pilotVisitRoute_(data){
  if(!t||!['활동 중','활동 확인 필요'].includes(pilotClean_(t[3])))throw Error('FORBIDDEN');
  const rows=recipients.filter(r=>pilotClean_(r[6])==='이용 중'&&pilotClean_(r[7])==='내방').map(r=>{
   const rid=pilotClean_(r[0]);if(!/^R-\d{4}-\d{3,}$/.test(rid)||!pilotClean_(r[1]))throw Error('SCHEMA_ERROR');
-  return {id:'V-'+rid,recipient:rid,name:pilotClean_(r[1]),phone:pilotClean_(r[4]),area:pilotClean_(r[11]),receipt:'내방',assignment:'확정',quantity:1};
+  return {id:'V-'+rid,recipient:rid,name:pilotClean_(r[1]),phone:pilotClean_(r[4]),caution:pilotClean_(r[5]).slice(0,300),area:pilotClean_(r[11]),receipt:'내방',assignment:'확정',quantity:1};
  }).sort((a,b)=>a.recipient.localeCompare(b.recipient)).map((r,i)=>Object.assign(r,{sequence:i+1}));
  return pilotLabelled_({team:pilotClean_(t[1])||'내방 수령',mode:'READ_ONLY_PILOT',visit:true,rows:rows},data.teams,t);
 }
@@ -228,7 +228,7 @@ function pilotRoute_(data,id){
   seen[rid]=true;positions[seq]=true;
   if(pilotClean_(r[6])!=='이용 중'||pilotClean_(r[7])==='내방')return null;
   if(!pilotClean_(r[1])||!pilotClean_(r[2]))throw Error('SCHEMA_ERROR');
-  return {id:pilotClean_(a[0]),sequence:seq,name:pilotClean_(r[1]),address:pilotClean_(r[2]),detail:pilotClean_(r[3]),phone:pilotClean_(r[4]),area:pilotClean_(r[11]),receipt:pilotClean_(r[7])||'확인 필요',assignment:pilotClean_(a[7]),quantity:pilotPositive_(a[5])?Number(a[5]):null,building:/^\d{1,4}[A-Za-z]?\s*동$/.test(pilotClean_(r[10]))?pilotClean_(r[10]).replace(/\s/g,''):''};
+  return {id:pilotClean_(a[0]),sequence:seq,name:pilotClean_(r[1]),address:pilotClean_(r[2]),detail:pilotClean_(r[3]),phone:pilotClean_(r[4]),caution:pilotClean_(r[5]).slice(0,300),area:pilotClean_(r[11]),receipt:pilotClean_(r[7])||'확인 필요',assignment:pilotClean_(a[7]),quantity:pilotPositive_(a[5])?Number(a[5]):null,building:/^\d{1,4}[A-Za-z]?\s*동$/.test(pilotClean_(r[10]))?pilotClean_(r[10]).replace(/\s/g,''):''};
  }).filter(Boolean).sort((a,b)=>a.sequence-b.sequence);
  return pilotLabelled_({team:pilotClean_(t[1]),mode:'READ_ONLY_PILOT',rows:rows},data.teams,t);
 }
