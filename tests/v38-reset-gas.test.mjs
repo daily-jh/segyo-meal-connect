@@ -77,3 +77,12 @@ test('V3.8.5 마스터 명단: 한 팀 이름이 어긋나도 전체를 막지 �
   assert.deepEqual(out.teams.map(t => [t.id, t.team, t.count, t.problem || '']), [['TEAM-01','A팀',1,''], ['TEAM-02','B팀 님',0,'SCHEMA']]);
   assert.throws(() => c.pilotRoute_(data, 'TEAM-02'), /SCHEMA_ERROR/, '그 팀 봉사자 화면은 여전히 막는다');
 });
+
+test('V3.8.6 마스터 순서 바꾸기: 마스터만 팀번호를 지정하고, 마스터·내방·잘못된 번호는 거절한다', () => {
+ const src=fs.readFileSync('gas/dist/Bundle.gs','utf8');const c=vm.createContext({Logger:{log(){}}});vm.runInContext(src,c);
+ assert.equal(c.opsReorderTarget_('TEAM-01','TEAM-02'),'TEAM-01','봉사팀은 자기 팀만');
+ assert.equal(c.opsReorderTarget_('TEAM-00','TEAM-03'),'TEAM-03');
+ for(const bad of [undefined,'','TEAM-00','TEAM-90','TEAM-1','x'])assert.throws(()=>c.opsReorderTarget_('TEAM-00',bad),/INVALID_REQUEST/,String(bad));
+ assert.match(fs.readFileSync('gas/Code.gs','utf8'),/opsReorder_\(session\.id,q\.order,q\.team\)/);
+ assert.match(src,/if\(s\.enabled&&id!==PILOT_MASTER_ID\)opsGate_\(s\)/,'마스터는 운영 시간과 관계없이');
+});

@@ -236,16 +236,23 @@ function opsPlanReorder_(data,id,order){
  order.forEach((aid,i)=>{const k=grid.findIndex((r,j)=>j>0&&pilotClean_(r[0])===aid);if(k<1)throw Error('ORDER_CHANGED');if(Number(grid[k][4])!==seqs[i])changes.push({row:k+1,sequence:seqs[i]});});
  return changes;
 }
-function opsReorder_(id,order){
+// V3.8.6: 마스터(TEAM-00)는 팀번호(team)를 함께 보내 그 팀의 방문 순서를 바꾼다. 운영 시간·열림 여부와 관계없이 쓸 수 있다(팀 옮기기와 같음).
+function opsReorderTarget_(id,team){
+ if(id!==PILOT_MASTER_ID)return id;
+ if(typeof team!=='string'||!/^TEAM-\d{2,}$/.test(team)||team===PILOT_MASTER_ID||team===PILOT_VISIT_ID)throw Error('INVALID_REQUEST');
+ return team;
+}
+function opsReorder_(id,order,team){
  if(P().getProperty('PILOT_ENABLED')!=='YES')throw Error('NOT_CONFIGURED');
- const s=opsState_();if(s.enabled)opsGate_(s);
- const ss=db_(),changes=opsPlanReorder_(pilotData_(ss),id,order);
+ const target=opsReorderTarget_(id,team);
+ const s=opsState_();if(s.enabled&&id!==PILOT_MASTER_ID)opsGate_(s);
+ const ss=db_(),changes=opsPlanReorder_(pilotData_(ss),target,order);
  if(!changes.length)return {saved:true,changed:0};
  const sh=sheet_(ss,'ASSIGNMENTS'),rows=changes.map(c=>c.row),top=Math.min.apply(null,rows),n=Math.max.apply(null,rows)-top+1;
  if(sh.getRange(1,5).getDisplayValue()!=='방문 순서')throw Error('SCHEMA_ERROR');
  const rng=sh.getRange(top,5,n,1);if(rng.getFormulas().some(r=>r[0]))throw Error('SEQUENCE_FORMULA');
  const vals=rng.getValues();for(const c of changes)vals[c.row-top][0]=c.sequence;rng.setValues(vals);SpreadsheetApp.flush();
- try{const log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'방문 순서 변경','배정',changes.length+'건',Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX")]);}catch(_){}
+ try{const log=sheet_(ss,'AUDIT_LOG'),h=log.getRange(1,1,1,6).getDisplayValues()[0];if(SHEET_HEADERS.AUDIT_LOG.every((x,i)=>h[i]===x))log.appendRow([Utilities.getUuid(),id,'방문 순서 변경',target===id?'배정':'배정 '+target,changes.length+'건',Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX")]);}catch(_){}
  return {saved:true,changed:changes.length};
 }
 // 지도에 넘기는 주소: 도로명주소(+지도용 동 번호)만. 호수·층·전화번호는 지우고, 이름은 넘기지 않는다(ops.js mapQuery와 같은 규칙).

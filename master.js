@@ -242,19 +242,46 @@ const MasterView=(()=>{
   return [row,slot];
  }
  // 봉사자 화면 미리 보기: 그 팀이 휴대폰에서 보는 순서와 상태를 그대로 보여 준다(기록은 할 수 없다).
- function preview(t){
+ // V3.8.6: '방문 순서 바꾸기'를 누르면 같은 창에서 ▲▼로 순서를 바꾸고 저장한다(opts.onReorder). 미확정 배정도 순서에 들어간다.
+ function preview(t,o){
   const dlg=el('dialog','','m-preview');dlg.setAttribute('aria-label',t.name+' 화면 미리 보기');
-  const rows=t.rows.filter(r=>r.assignment==='확정').sort((a,b)=>a.sequence-b.sequence),left=rows.filter(r=>!r.status||r.status==='PENDING'),next=left[0];
-  const phone=el('div','','m-pv-phone');const top=el('div','','m-pv-top');top.append(el('small','봉사자 화면 미리 보기'),el('strong',t.name),el('span',(rows.length-left.length)+' / '+rows.length+(t.visit?'명':'가정')+' 기록','m-pv-count'));
+  const all=t.rows.slice().sort((a,b)=>a.sequence-b.sequence),byId=id=>all.find(r=>r.id===id),start=all.map(r=>r.id);
+  const canEdit=!!(o&&o.onReorder&&!t.visit&&t.id&&!t.problem&&all.length>1);
+  let editing=false,saving=false,draft=start.slice(),moved='';
+  const rows=all.filter(r=>r.assignment==='확정'),left=rows.filter(r=>!r.status||r.status==='PENDING'),next=left[0];
+  const phone=el('div','','m-pv-phone');const top=el('div','','m-pv-top');const small=el('small','봉사자 화면 미리 보기'),count=el('span','','m-pv-count');top.append(small,el('strong',t.name),count);
   const bar=el('progress','','m-pv-bar');bar.max=Math.max(1,rows.length);bar.value=rows.length-left.length;bar.setAttribute('aria-hidden','true');
-  const list=el('ol','','m-pv-list');
-  for(const r of rows){const done=r.status&&r.status!=='PENDING',li=el('li','','m-pv-stop');li.dataset.state=rowState(r);if(r===next)li.dataset.next='1';
-   li.append(el('span',String(r.sequence),'m-pv-no'));const body=el('span','','m-pv-body');body.append(el('strong',clean(r.name)||'이름 미기재'),el('span',(clean(r.address)+' '+clean(r.detail)).trim()||'주소 미기재','m-pv-addr'));li.append(body,el('span',r===next?'다음 배달지':done?(RESULT[r.status]||'기록됨'):'배달 전','m-pv-state'));list.append(li);}
-  if(!rows.length)list.append(el('li','확정된 배달지가 없어요. 봉사자 화면에도 빈 명단으로 보여요.','m-pv-empty'));
+  const list=el('ol','','m-pv-list');const note=el('p','','m-pv-note');
+  const acts=el('div','','m-pv-acts');const edit=el('button','방문 순서 바꾸기','secondary m-pv-edit');edit.type='button';
+  const save=el('button','','m-pv-save');save.type='button';const undo=el('button','취소','secondary m-pv-undo');undo.type='button';
   const shut=el('button','미리 보기 닫기','m-pv-close');shut.type='button';
-  phone.append(top,bar,list);dlg.append(phone,el('p','기록은 할 수 없어요. 미확정 배정은 봉사자 화면에 보이지 않아요.','m-pv-note'),shut);
-  const done=()=>{dlg.remove();};shut.addEventListener('click',()=>{if(dlg.close)dlg.close();done();});dlg.addEventListener('close',done);dlg.addEventListener('cancel',done);
-  dlg.addEventListener('click',e=>{if(e.target===dlg&&dlg.close){dlg.close();}});
+  const changed=()=>draft.join()!==start.join();
+  function draw(){
+   list.replaceChildren();dlg.dataset.mode=editing?'edit':'view';
+   if(!editing){
+    small.textContent='봉사자 화면 미리 보기';count.textContent=(rows.length-left.length)+' / '+rows.length+(t.visit?'명':'가정')+' 기록';bar.hidden=false;
+    for(const r of rows){const done=r.status&&r.status!=='PENDING',li=el('li','','m-pv-stop');li.dataset.state=rowState(r);if(r===next)li.dataset.next='1';
+     li.append(el('span',String(r.sequence),'m-pv-no'));const body=el('span','','m-pv-body');body.append(el('strong',clean(r.name)||'이름 미기재'),el('span',(clean(r.address)+' '+clean(r.detail)).trim()||'주소 미기재','m-pv-addr'));li.append(body,el('span',r===next?'다음 배달지':done?(RESULT[r.status]||'기록됨'):'배달 전','m-pv-state'));list.append(li);}
+    if(!rows.length)list.append(el('li','확정된 배달지가 없어요. 봉사자 화면에도 빈 명단으로 보여요.','m-pv-empty'));
+    note.textContent='기록은 할 수 없어요. 미확정 배정은 봉사자 화면에 보이지 않아요.';
+   }else{
+    small.textContent='방문 순서 바꾸기';count.textContent=draft.length+'곳, ▲▼로 옮겨요';bar.hidden=true;
+    draft.forEach((id,i)=>{const r=byId(id);if(!r)return;const li=el('li','','m-pv-stop m-pv-ord');li.dataset.state=rowState(r);if(id===moved)li.dataset.moved='1';
+     li.append(el('span',String(i+1),'m-pv-no'));const body=el('span','','m-pv-body');body.append(el('strong',clean(r.name)||'이름 미기재'),el('span',r.assignment==='확정'?((clean(r.address)+' '+clean(r.detail)).trim()||'주소 미기재'):'미확정, 봉사자 화면엔 아직 안 보여요','m-pv-addr'));li.append(body);
+     const mv=el('span','','m-pv-mv');for(const [tx,d] of [['▲',-1],['▼',1]]){const b=el('button',tx,'secondary m-pv-move');b.type='button';b.disabled=saving||i+d<0||i+d>=draft.length;b.setAttribute('aria-label',(i+1)+'번째 '+(clean(r.name)||'')+' '+(d<0?'위로':'아래로'));
+      b.addEventListener('click',()=>{if(b.disabled||saving)return;const k=draft.indexOf(id),x=draft[k+d];draft[k+d]=id;draft[k]=x;moved=id;draw();const f=list.querySelectorAll&&list.querySelectorAll('.m-pv-move');const want=(k+d)*2+(d<0?0:1);const tgt=f&&f[want];if(tgt&&!tgt.disabled&&tgt.focus)tgt.focus();});mv.append(b);}
+     li.append(mv);list.append(li);});
+    note.textContent='저장하면 시트 배달배정 탭의 방문 순서 칸과 봉사자 화면에 바로 반영되고, 다음 배달일에도 이 순서로 나가요.';
+   }
+   edit.hidden=editing||!canEdit;save.hidden=!editing;undo.hidden=!editing;shut.hidden=editing;
+   save.disabled=saving||!changed();save.textContent=saving?'저장하는 중…':changed()?'이 순서로 저장':'바뀐 순서가 없어요';undo.disabled=saving;
+  }
+  edit.addEventListener('click',()=>{editing=true;draft=start.slice();moved='';draw();});
+  undo.addEventListener('click',()=>{if(saving)return;editing=false;draft=start.slice();moved='';draw();edit.focus&&edit.focus();});
+  save.addEventListener('click',async()=>{if(saving||!changed())return;saving=true;draw();let ok=false;try{ok=await o.onReorder({team:t.id,teamName:t.name,order:draft.slice()});}catch(_){ok=false;}saving=false;if(ok){if(dlg.close)dlg.close();dlg.remove();return;}draw();});
+  acts.append(edit,save,undo);phone.append(top,bar,list);dlg.append(phone,note,acts,shut);draw();
+  const done=()=>{dlg.remove();};shut.addEventListener('click',()=>{if(dlg.close)dlg.close();done();});dlg.addEventListener('close',done);dlg.addEventListener('cancel',e=>{if(saving){e.preventDefault&&e.preventDefault();return;}done();});
+  dlg.addEventListener('click',e=>{if(e.target===dlg&&dlg.close&&!saving&&!editing){dlg.close();}});
   document.body.append(dlg);if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');shut.focus&&shut.focus();return dlg;
  }
  // 연속 부재: 최근 배달일마다 만나지 못한 분(부재·문앞). 서버가 최종 기록으로 센다.
@@ -328,7 +355,7 @@ head.append(title);const d=new Date(Date.now()+9*3600000);
   const legend=el('div','','m-legend');legend.setAttribute('role','group');legend.setAttribute('aria-label','진행 상태로 거르기');
   // 상태 버튼은 그 상태(카드 띠 색과 같은 값)만 보여 준다. 보기 목록과 따로 움직이고, 보기를 바꾸면 풀린다.
   const moveTo=t=>s.teams.filter(x=>!x.visit&&x.id&&x.team!==t.team);
-  const fill=(d,list,t)=>{const bar=el('div','','m-gtools');const pv=el('button','봉사자 화면 미리 보기','m-tool m-pv-open');pv.type='button';pv.addEventListener('click',()=>preview(t));bar.append(pv);d.append(bar);
+  const fill=(d,list,t)=>{const bar=el('div','','m-gtools');const pv=el('button','봉사자 화면 미리 보기','m-tool m-pv-open');pv.type='button';pv.addEventListener('click',()=>preview(t,opts));bar.append(pv);d.append(bar);
    const ctx={opts,visit:t.visit,teams:moveTo(t)};const box=el('div','','m-cards');for(const r of list)box.append(stopCard(r,ctx));d.append(list.length?box:el('p','배정된 배달지가 없습니다.','access-note'));};
   function drawLegend(){
    legend.replaceChildren();const q=state.q.toLowerCase();

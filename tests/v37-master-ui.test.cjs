@@ -70,11 +70,43 @@ test('V3.7 연속 부재 판과 월별 실적: 이름 없는 숫자 보고서, �
 test('V3.7 화면 코드는 HTML 문자열을 쓰지 않고 저장소를 쓰지 않으며, 인쇄 CSS는 보고서만 남긴다',()=>{
  for(const f of ['master.js','ops.js']){const s=fs.readFileSync(f,'utf8');for(const bad of ['innerHTML','insertAdjacentHTML','outerHTML','eval(','localStorage','sessionStorage','indexedDB'])assert.ok(!s.includes(bad),f+' '+bad);}
  const css=fs.readFileSync('v37.css','utf8');assert.match(css,/html\.m-printing body>\*:not\(\.m-print-sheet\)\{display:none!important\}/);
- const ops=fs.readFileSync('ops.js','utf8');assert.match(ops,/onCorrect:saveCorrect,onReassign:moveAssignment,onMonthly:loadMonthly/);
+ const ops=fs.readFileSync('ops.js','utf8');assert.match(ops,/onCorrect:saveCorrect,onReassign:moveAssignment,onReorder:masterReorder,onMonthly:loadMonthly/);
  assert.match(ops,/api\('ops\.correct',\{report_id:q\.report_id,request_id:fixPending\.id/);
 });
 test('V3.7.1 월별 실적 인쇄는 세로 A4, 결재란 없음',()=>{
  const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','v37.css'),'utf8');
  assert.match(css,/@page\{size:A4 portrait;margin:14mm\}/);assert.doesNotMatch(css,/m-sign/);
  assert.doesNotMatch(require('node:fs').readFileSync(require('node:path').join(__dirname,'..','master.js'),'utf8'),/결재란이 붙/);
+});
+
+test('V3.8.6 마스터 미리 보기에서 방문 순서 바꾸기: ▲▼로 옮기고 저장하면 팀번호와 새 순서를 한 번 보낸다',async()=>{
+ const {M}=load();const root=new N('div');const sent=[];body.children=[];
+ const d=data();d.rows.push(row('합성1팀',3,'PENDING',null,{assignment:'미확정'}));
+ M.render(root,d,{onReassign:async()=>true,onReorder:async q=>{sent.push(q);return true;}});
+ const g=open(root,'합성1팀');btn(g,'봉사자 화면 미리 보기').fire('click');
+ const dlg=body.children[body.children.length-1];const edit=btn(dlg,'방문 순서 바꾸기');assert.ok(edit&&!edit.hidden);
+ edit.fire('click');assert.equal(dlg.dataset.mode,'edit');
+ const stops=()=>all(dlg,cls(/m-pv-ord/));assert.equal(stops().length,3,'미확정 배정도 순서에 들어간다');assert.match(stops()[2].text,/미확정/);
+ const save=btn(dlg,'바뀐 순서가 없어요');assert.ok(save.disabled,'처음엔 저장 꺼짐');
+ const ups=()=>all(dlg,n=>n.tagName==='button'&&n.textContent==='▲');assert.ok(ups()[0].disabled,'맨 위는 위로 못 간다');
+ ups()[2].fire('click');assert.match(stops()[1].text,/합성합성1팀3/);
+ const go=btn(dlg,'이 순서로 저장');assert.ok(go&&!go.disabled);go.fire('click');await new Promise(r=>setImmediate(r));
+ assert.equal(sent.length,1);assert.deepEqual(JSON.parse(JSON.stringify(sent[0])),{team:'TEAM-01',teamName:'합성1팀',order:['D-합성1팀1','D-합성1팀3','D-합성1팀2']});
+ assert.ok(!body.children.includes(dlg),'저장되면 창이 닫힌다');
+});
+test('V3.8.6 순서 바꾸기는 내방 팀·onReorder 없음에는 보이지 않고, 취소하면 원래 순서로 돌아간다',()=>{
+ const {M}=load();const root=new N('div');body.children=[];
+ M.render(root,data(),{onReassign:async()=>true});
+ btn(open(root,'합성1팀'),'봉사자 화면 미리 보기').fire('click');let dlg=body.children[0];assert.ok(btn(dlg,'방문 순서 바꾸기').hidden,'onReorder가 없으면 숨김');
+ body.children=[];const r2=new N('div');M.render(r2,data(),{onReorder:async()=>true});
+ btn(open(r2,'합성 내방'),'봉사자 화면 미리 보기').fire('click');dlg=body.children[0];assert.ok(btn(dlg,'방문 순서 바꾸기').hidden,'내방 팀은 숨김');
+ body.children=[];const r3=new N('div');M.render(r3,data(),{onReorder:async()=>true});
+ btn(open(r3,'합성1팀'),'봉사자 화면 미리 보기').fire('click');dlg=body.children[0];btn(dlg,'방문 순서 바꾸기').fire('click');
+ all(dlg,n=>n.tagName==='button'&&n.textContent==='▼')[0].fire('click');btn(dlg,'취소').fire('click');assert.equal(dlg.dataset.mode,'view');
+ btn(dlg,'방문 순서 바꾸기').fire('click');assert.match(all(dlg,cls(/m-pv-ord/))[0].text,/합성합성1팀1/,'취소 뒤 다시 열면 원래 순서');
+});
+test('V3.8.6 ops.js는 마스터 순서 저장을 ops.reorder에 팀번호와 함께 보내고, 옛 서버면 새 버전 안내를 띄운다',()=>{
+ const s=fs.readFileSync('ops.js','utf8');
+ assert.match(s,/api\('ops\.reorder',\{team:q\.team,order:q\.order\}\)/);
+ assert.match(s,/V3\.8\.6 새 버전으로 올린 뒤에/);
 });
