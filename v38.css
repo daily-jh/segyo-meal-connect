@@ -51,3 +51,18 @@
 /* V3.8.5: 접속이 실패하면 그 이유를 접속 버튼 바로 아래에 보여 준다. 예전에는 화면 맨 아래에만 떠서 보이지 않았다. */
 #loginForm .ops-login-error{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#fdecec;color:#9b1c1c;font-weight:600;line-height:1.45;font-size:.95rem}
 #loginForm .ops-login-error[hidden]{display:none}
+/* V3.8.6: 마스터 미리 보기 창에서 방문 순서 바꾸기 */
+.m-pv-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
+.m-pv-acts>[hidden]{display:none}
+.m-pv-edit{grid-column:1/-1;min-height:48px}
+.m-pv-save,.m-pv-undo{min-height:48px}
+.m-pv-save{background:var(--blue);color:#fff;border:0;border-radius:12px;font-weight:800}
+.m-pv-save:disabled{background:var(--fill);color:var(--sub)}
+.m-preview[data-mode=edit] .m-pv-phone{border-color:var(--blue)}
+.m-pv-stop.m-pv-ord{grid-template-columns:30px 1fr auto}
+.m-pv-mv{display:flex;gap:6px}
+.m-pv-move{width:44px;height:44px;min-height:44px;padding:0;border-radius:10px;font-size:16px}
+.m-pv-move:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.m-pv-stop[data-moved="1"]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
+@media (prefers-reduced-motion:no-preference){.m-pv-stop[data-moved="1"]{transition:box-shadow .2s}}
+.m-pv-stop.m-pv-ord[data-state=done]{opacity:1}

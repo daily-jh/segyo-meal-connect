@@ -199,7 +199,7 @@ const OpsApp=(()=>{
   function render(d){
    $('loadingView').hidden=true;data=d;if(d&&Array.isArray(d.rows))d.rows=overlay(d.rows);$('syncText').textContent=clock()+'에 불러온 명단이에요.';showService(d.service);$('loginView').hidden=true;
    const master=!!(d.master&&window.MasterView);document.querySelector('main').classList.toggle('admin',master);$('masterView').hidden=!master;$('teamView').hidden=master;
-   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onAnytime:toggleAnytime,onRefresh:refresh,onFollowup:saveFollowup,onCorrect:saveCorrect,onReassign:moveAssignment,onMonthly:loadMonthly,loadedAt:clock()});autoMaster();}else {drawTeam();showPage(d.visit&&['map','order'].includes(page)?'records':page,true);}
+   if(master){$('teamView').hidden=true;window.MasterView.render($('masterView'),d,{onToggle:toggleService,onAnytime:toggleAnytime,onRefresh:refresh,onFollowup:saveFollowup,onCorrect:saveCorrect,onReassign:moveAssignment,onReorder:masterReorder,onMonthly:loadMonthly,loadedAt:clock()});autoMaster();}else {drawTeam();showPage(d.visit&&['map','order'].includes(page)?'records':page,true);}
    idle();
   }
   // V3.0: 저장 뒤 명단은 뒤에서 다시 받는다. 봉사자는 기다리지 않고, 그사이 다른 조작이 있으면 이번 새로고침은 건너뛴다.
@@ -218,6 +218,15 @@ const OpsApp=(()=>{
    busy=true;const g=epoch;
    try{await api('ops.correct',{report_id:q.report_id,request_id:fixPending.id,result:q.result,wellness:q.wellness,reason:String(q.reason||'').slice(0,100)});if(g!==epoch)return false;fixPending=null;busy=false;await refresh();toast('기록을 고쳤어요. 고친 기록에는 정정 표시가 붙어요.');return true;}
    catch(e){if(g===epoch){if(e&&e.message==='CONFLICT'){busy=false;await refresh();say('이 기록은 그사이 이미 고쳐졌어요. 새로 불러온 기록에서 다시 확인해 주세요.');}else fail(e);}return false;}finally{if(g===epoch)busy=false;}
+  }
+  // V3.8.6: 마스터가 미리 보기 창에서 한 팀의 방문 순서를 바꾼다. 시트 배달배정 E열(방문 순서)만 바뀌고, 그 팀 봉사자 화면도 같은 순서가 된다.
+  async function masterReorder(q){
+   if(busy||!token||!q||!q.team||!Array.isArray(q.order))return false;
+   const ok=await ask({title:(q.teamName||'이 팀')+' 방문 순서를 바꿀까요?',message:'시트 배달배정 탭의 방문 순서 칸이 바뀌고, 그 팀 봉사자 화면에도 바로 이 순서로 보여요. 다음 배달일에도 이어져요. 오늘 배달 중이면 그 팀에 알려 주세요.',confirmText:'순서 저장'});
+   if(!ok||busy)return false;busy=true;const g=epoch;
+   try{const r=await api('ops.reorder',{team:q.team,order:q.order});if(g!==epoch)return false;if(!r||r.saved!==true)throw Error('SERVER_ERROR');busy=false;await refresh();toast((q.teamName?q.teamName+' ':'')+'방문 순서를 저장했어요.'+(r.changed?' '+r.changed+'곳이 바뀌었어요.':''));return true;}
+   catch(e){if(g!==epoch)return false;const c=e&&e.message;if(['FORBIDDEN','CLOSED','OFF_HOURS'].includes(c))toast('마스터 순서 바꾸기는 기관 Apps Script를 V3.8.6 새 버전으로 올린 뒤에 쓸 수 있어요.');else fail(e);return false;}
+   finally{if(g===epoch)busy=false;}
   }
   async function moveAssignment(q){
    if(busy||!token)return false;
