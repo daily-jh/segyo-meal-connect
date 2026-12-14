@@ -14,3 +14,6 @@
 #app .ops-route-fallback strong{flex:1 1 100%}
 #app .ops-route-fallback a.button{flex:1 1 100%}
 .weather-head button{white-space:nowrap;flex:0 0 auto}
+/* V3.8.1 지훈 팀장 "칸 균등하게, 상단 2개 하단 2개": 집 카드 버튼을 2칸 격자로. 홀수면 마지막 버튼이 한 줄을 다 쓴다. */
+#app .ops-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .ops-actions>.ops-ic:not(.ops-ic-rec):nth-child(odd):not(:has(~ .ops-ic:not(.ops-ic-rec))){grid-column:1/-1}

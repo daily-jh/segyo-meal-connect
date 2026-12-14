@@ -104,6 +104,9 @@ node --test tests/*.test.cjs tests/*.test.mjs
 
 배포·운영 절차는 `docs/DEPLOYMENT.md`, 보안 범위는 `docs/SECURITY.md`를 본다.
 
+## V3.8.1 집 카드 버튼 2칸 (2026-12-14)
+- 다음 배달지·집 카드의 전화하기·길안내·지도 보기·주소 복사를 2칸 격자로 같은 크기로 맞춤(위 2개, 아래 2개). 버튼이 3개면 마지막이 한 줄을 다 씀. 서버 변경 없음.
+
 ## V3.8.0 기록 전체 초기화·서버 검수 (2026-12-14)
 
 - 편집기에서 `previewResetRecords`로 비울 건수를 보고, `resetAllRecords`로 배달기록·안부확인을 0건으로 비운다.
