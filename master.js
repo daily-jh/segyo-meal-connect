@@ -16,7 +16,9 @@ const MasterView=(()=>{
  const pct=(a,b)=>b?Math.round(a*100/b):0;
  const hm=v=>{const m=/(\d{1,2}):(\d{2})/.exec(clean(v));return m?m[1].padStart(2,'0')+':'+m[2]:'';};
  // V3.2: 다시 그려도(새로고침·자동 새로고침) 보던 필터와 펼친 팀, 후속 조치 목록 열림을 그대로 둔다. 화면 메모리에만 있고 저장하지 않는다.
- const memo={team:'',area:'',q:'',show:'',sort:'',only:'',open:new Set(),follow:false,setup:false,month:'',monthly:null};
+ const memo={team:'',area:'',q:'',show:'',sort:'',only:'',open:new Set(),follow:false,setup:false,month:'',monthly:null,page:'home',scroll:{}};
+ const MPAGES=[['home','홈','ops-dock-home'],['check','확인할 일','ops-dock-records'],['list','명단','ops-dock-list'],['more','월간·배정','m-dock-more']];
+ const win=()=>typeof window!=='undefined'?window:{};
  function summarize(data){
   const rows=Array.isArray(data&&data.rows)?data.rows:[];
   const listed=Array.isArray(data&&data.teams)?data.teams:[];
@@ -142,7 +144,7 @@ const MasterView=(()=>{
  function urgentBand(s,pick){
   const hot=s.teams.filter(t=>t.urgent);if(!s.today.live||!hot.length)return [];
   const box=el('section','','m-section m-urgent-band');box.setAttribute('role','alert');
-  box.append(el('h3','긴급상황 '+s.today.urgent+'건이 기록됐어요'),el('p','바로 전화로 확인해 주세요. 팀을 누르면 그 집만 아래 명단에 보여요.'));
+  box.append(el('h3','긴급상황 '+s.today.urgent+'건이 기록됐어요'),el('p','바로 전화로 확인해 주세요. 팀을 누르면 그 집만 명단 탭에 보여요.'));
   const row=el('div','','m-urgent-teams');for(const t of hot){const b=el('button',t.name+' 긴급 '+t.urgent+'건 보기','m-urgent-go');b.type='button';b.dataset.tone=t.tone;b.addEventListener('click',()=>pick(t.team,'flag'));row.append(b);}
   box.append(row);return [box];
  }
@@ -301,6 +303,13 @@ head.append(title);const d=new Date(Date.now()+9*3600000);
  }
  function render(root,data,opts){
   const s=summarize(data);root.replaceChildren();
+  // V3.8.3: 마스터 화면도 배달 화면처럼 아래 탭으로 페이지를 나눈다(지훈 팀장 요청 2026-12-14). 홈·확인할 일·명단·월간·배정.
+  const pages={},tabs=[],dock=el('nav','','ops-dock ops-page-dock m-dock');dock.setAttribute('aria-label','마스터 페이지');
+  const openCount=(Array.isArray(data&&data.followups&&data.followups.items)?data.followups.items.filter(x=>x.status!=='처리 완료').length:0)+(Array.isArray(data&&data.streaks)?data.streaks.length:0);
+  for(const [k,t,c] of MPAGES){const p=el('div','','m-page');p.dataset.page=k;p.hidden=true;pages[k]=p;const b=el('button',t,c);b.type='button';b.dataset.mpage=k;if(k==='check'&&openCount){const n=el('span',openCount>99?'99+':openCount,'m-dock-count');n.setAttribute('aria-label',openCount+'건');b.append(n);}b.addEventListener('click',()=>go(k));tabs.push(b);dock.append(b);}
+  function go(id,how){if(!pages[id])return;const same=memo.page===id;if(!same)memo.scroll[memo.page]=win().scrollY||0;memo.page=id;for(const [k,p] of Object.entries(pages))p.hidden=k!==id;for(const b of tabs){if(b.dataset.mpage===id)b.setAttribute('aria-current','page');else if(b.removeAttribute)b.removeAttribute('aria-current');}if(root.dataset)root.dataset.page=id;const w=win();if(how!=='keep'&&w.scrollTo)w.scrollTo(0,how==='top'||same?0:(memo.scroll[id]||0));}
+  root.go=go;
+  const fillPages=(...groups)=>{MPAGES.forEach(([k],i)=>pages[k].append(...groups[i]));root.append(...Object.values(pages),dock);};
   const has=(v,list)=>list.includes(v)?v:'';
   const state={team:has(memo.team,s.teams.map(t=>t.team)),area:has(memo.area,s.areaNames),q:memo.q,show:memo.show,sort:memo.sort,only:STATES.some(([k])=>k===memo.only)?memo.only:''};
   const remember=()=>Object.assign(memo,{team:state.team,area:state.area,q:state.q,show:state.show,sort:state.sort,only:state.only});remember();
@@ -346,7 +355,7 @@ head.append(title);const d=new Date(Date.now()+9*3600000);
   sortSel.addEventListener('change',()=>{state.sort=sortSel.value;remember();draw();});
   search.addEventListener('input',()=>{state.q=search.value.trim();remember();draw();});
   const list=section('상세 명단',el('p','이름·주소·연락처가 보이는 영역입니다. 색 띠와 오른쪽 위 표시로 집마다 진행 상태를 구분해요.','access-note'),filters,legend,detail);
-  const pick=(name,show)=>{teamSel.value=name||'';state.team=name||'';showSel.value=show||'';state.show=show||'';state.only='';remember();draw();list.scrollIntoView&&list.scrollIntoView({behavior:'smooth',block:'start'});};
+  const pick=(name,show)=>{teamSel.value=name||'';state.team=name||'';showSel.value=show||'';state.show=show||'';state.only='';remember();draw();go('list','top');};
   const alertList=el('ul','','m-alerts');const more=el('ul','','m-alerts');
   for(const a of s.alerts){const li=el('li','','m-alert m-'+a.level);if(a.team){const b=el('button',a.text,'m-alert-go');b.type='button';b.addEventListener('click',()=>pick(a.team,a.show||''));li.append(b);}else li.textContent=a.text;(a.level==='info'?more:alertList).append(li);}
   if(!alertList.children.length)alertList.append(el('li',more.children.length?'바로 볼 항목은 없습니다.':'점검할 항목이 없습니다.','m-alert m-ok'));
@@ -358,10 +367,10 @@ head.append(title);const d=new Date(Date.now()+9*3600000);
   const follow=data&&data.followups?[followPanel(data.followups,Object.assign({},opts,{toneOf,nameOf}))]:[];
   const streak=data&&Array.isArray(data.streaks)?[streakPanel(data.streaks)]:[];
   const month=opts&&opts.onMonthly?[monthPanel(opts)]:[];
-  const alerts=section('점검 알림'+(count?' '+count+'건':''),el('p','알림을 누르면 아래 상세 명단이 그 팀으로 바뀝니다.','access-note'),...alertKids);
+  const alerts=section('점검 알림'+(count?' '+count+'건':''),el('p','알림을 누르면 명단 탭이 그 팀으로 열려요.','access-note'),...alertKids);
   const setup=[
    section('배정 현황',kpis(s)),
-   section('배달현황 구조도',el('p','팀을 누르면 아래 상세 명단이 그 팀으로 바뀝니다.','access-note'),tree(s,n=>pick(n,''))),
+   section('배달현황 구조도',el('p','팀을 누르면 명단 탭이 그 팀으로 열려요.','access-note'),tree(s,n=>pick(n,''))),
    section('팀별 현황',s.today.live?table(['팀','가정','오늘 기록','전달','부재·기타','남음','확인 필요','미확정','수량 합계'],s.teams.map(t=>[t.name,t.count,t.done,t.delivered,t.other,t.left,t.followUp+t.urgent,t.pending,t.quantity])):table(['팀','구분','가정','확정','미확정','수량 합계','수량 미입력','수령 확인','행정동'],s.teams.map(t=>[t.team,t.kind||'-',t.count,t.confirmed,t.pending,t.quantity,t.noQuantity,t.receiptCheck,Object.keys(t.areas).length]))),
    section('행정동별 분포',el('p','행정동 '+s.areaNames.length+'곳: '+s.areaNames.map(a=>a+' '+s.teams.reduce((n,t)=>n+(t.areas[a]||0),0)).join(', '),'access-note'),areaBox)];
   if(s.today.live){
@@ -369,9 +378,9 @@ head.append(title);const d=new Date(Date.now()+9*3600000);
    const sv=data.service||{},opsFirst=!!ops.length&&!sv.open;
    const more=el('details','','m-setup');more.open=memo.setup;more.addEventListener('toggle',()=>{memo.setup=more.open;});
    more.append(el('summary','배정 현황과 구조도 보기'),...setup);
-   root.append(...urgentBand(s,pick),...(opsFirst?ops:[]),todayKpis(s,opts&&opts.loadedAt),teamBoard(s,pick),...follow,...streak,alerts,...(opsFirst?[]:ops),list,...month,more);
-  }else root.append(...ops,...follow,...streak,alerts,...setup,...month,list);
-  draw();
+   fillPages([...urgentBand(s,pick),...(opsFirst?ops:[]),todayKpis(s,opts&&opts.loadedAt),teamBoard(s,pick),...(opsFirst?[]:ops)],[...follow,...streak,alerts],[list],[...month,more]);
+  }else fillPages([...ops,...setup.slice(0,2)],[...follow,...streak,alerts],[list],[...setup.slice(2),...month]);
+  draw();go(MPAGES.some(([k])=>k===memo.page)?memo.page:'home','keep');
   return s;
  }
  return {summarize,render,printMonthly};

@@ -465,7 +465,7 @@ const OpsApp=(()=>{
   $('recordDialog').addEventListener('click',e=>{const d=$('recordDialog');if(e.target!==d||!d.getBoundingClientRect)return;const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeRecord();});
   $('codeToggle').addEventListener('click',()=>{const c=$('code'),show=c.type==='password';c.type=show?'text':'password';$('codeToggle').setAttribute('aria-pressed',String(show));$('codeToggle').textContent=show?'숨기기':'보기';c.focus&&c.focus();});
   // V3.8.2 지훈 팀장 "세교 맛-잇다 누르면 홈으로": 맨 위 제목을 누르면 홈 화면 맨 위로 간다. 로그인 전·마스터 화면에서는 맨 위로만.
-  if($('brandHome'))$('brandHome').addEventListener('click',()=>{if(data&&!data.master&&!busy&&page!=='home'){pageScroll.home=0;showPage('home',true);}if(win.scrollTo)win.scrollTo(0,0);});
+  if($('brandHome'))$('brandHome').addEventListener('click',()=>{if(data&&data.master&&$('masterView').go){$('masterView').go('home','top');return;}if(data&&!data.master&&!busy&&page!=='home'){pageScroll.home=0;showPage('home',true);}if(win.scrollTo)win.scrollTo(0,0);});
   for(const b of document.querySelectorAll('[data-page-target]'))b.addEventListener('click',()=>{if(!data||data.master)return;const id=b.dataset.pageTarget;if(busy)return;if(id==='map')return openMap();if(id==='order')return openRoute();showPage(id==='delivery'&&data.visit?'records':id);});
   $('mapClose').addEventListener('click',()=>showPage('delivery'));$('mapPrev').addEventListener('click',()=>stepMap(-1));$('mapNext').addEventListener('click',()=>stepMap(1));
   $('mapRecord').addEventListener('click',()=>{const r=byId(mapAt);if(r&&canAdvance(data,r)){showPage('delivery');openRecord(r);}});
