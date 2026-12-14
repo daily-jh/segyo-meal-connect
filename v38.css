@@ -17,3 +17,25 @@
 /* V3.8.1 지훈 팀장 "칸 균등하게, 상단 2개 하단 2개": 집 카드 버튼을 2칸 격자로. 홀수면 마지막 버튼이 한 줄을 다 쓴다. */
 #app .ops-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 #app .ops-actions>.ops-ic:not(.ops-ic-rec):nth-child(odd):not(:has(~ .ops-ic:not(.ops-ic-rec))){grid-column:1/-1}
+/* V3.8.2 맨 위 제목을 누르면 홈으로: 제목 모양은 그대로, 누를 수 있다는 것만 알 수 있게 */
+.ops-brand-home{all:unset;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}
+.ops-brand-home:focus-visible{outline:3px solid var(--meal-accent,#c2571a);outline-offset:3px}
+.ops-brand-home:active{opacity:.7}
+/* V3.8.2 문앞 사진이 꼭 필요할 때: 사진 칸을 붉게, 부드럽게 깜빡여 눈에 띄게 */
+#recordDialog #photoPanel[data-need="1"]:not([hidden]){border:2px solid #c8372d;background:#fdecea;animation:v382-need 1.4s ease-in-out 0s 3}
+#recordDialog #photoPanel[data-need="1"] #photoTitle,#recordDialog #photoPanel[data-need="1"] strong{color:#a8241b}
+#recordDialog #photoPanel[data-need="1"] input::file-selector-button{border-color:#c8372d;color:#a8241b;font-weight:700}
+@keyframes v382-need{0%,100%{box-shadow:0 0 0 0 #c8372d00}50%{box-shadow:0 0 0 6px #c8372d38}}
+@media (prefers-reduced-motion:reduce){#recordDialog #photoPanel[data-need="1"]:not([hidden]){animation:none}}
+/* 사진을 올려 달라는 창 */
+#photoAsk{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100dvh - 32px);overflow:auto;width:min(360px,calc(100% - 32px));box-sizing:border-box;padding:22px 20px 18px;border:0;border-radius:18px;background:var(--card,#fff);text-align:center;box-shadow:0 18px 50px #0f1f3340}
+#photoAsk::backdrop{background:#0f1f3366}
+#photoAsk h3{margin:0 0 8px;font-size:19px;color:#a8241b}
+#photoAsk p{margin:0 0 16px;font-size:15px;line-height:1.5;color:var(--ink)}
+.ops-photo-ask-actions{display:grid;gap:8px}
+.ops-photo-ask-actions button{min-height:52px;border-radius:12px;font-size:16px;font-weight:800}
+#photoAskTake{background:#c8372d;color:#fff;border:0}
+/* V3.8.2 홈이 아닌 화면에도 맨 위 제목을 얇게 보여서 누르면 홈으로 */
+#app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header{display:flex;align-items:center;padding:4px 0 6px;min-height:0;border:0}
+#app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header .institution-mark,#app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header .ops-pill,#app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header .ops-title p{display:none}
+#app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header .ops-title h1{font-size:17px}
