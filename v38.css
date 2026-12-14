@@ -39,3 +39,12 @@
 #app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header{display:flex;align-items:center;padding:4px 0 6px;min-height:0;border:0}
 #app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header .institution-mark,#app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header .ops-pill,#app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header .ops-title p{display:none}
 #app:has(#teamView:not([hidden]):not([data-page=home])) .brand-header .ops-title h1{font-size:17px}
+/* V3.8.3 마스터 화면 아래 탭: 홈·확인할 일·명단·월간·배정 */
+#app .master{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+#app .master .m-page[hidden]{display:none!important}
+#app .master .m-page:not([hidden]){animation:v31-in-fwd var(--m-move,.24s) var(--m-dec,ease-out) both}
+#app .m-dock{grid-template-columns:repeat(4,minmax(0,1fr))}
+#app .m-dock button{position:relative}
+.m-dock-more{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M7 16v-5M12 16V6M17 16v-8'/%3E%3C/svg%3E")}
+#app .m-dock-count{position:absolute;top:3px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#c8372d;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#app .master .m-page:not([hidden]){animation:none}}

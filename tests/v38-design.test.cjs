@@ -6,7 +6,7 @@ test('V3.8 디자인 검수: 전달 완료 초록, 진행 점 색 안내, 길안
  assert.ok(app.lastIndexOf('/* v38.css */')>app.lastIndexOf('/* v31.css */'),'v38이 v31 빨강 규칙보다 뒤');
  assert.match(html,/<ol id="route"[^>]*><\/ol><p class="ops-dot-legend" aria-hidden="true"><span data-state="done">전달<\/span><span data-state="other">부재 등<\/span><span data-state="next">지금 집<\/span><span data-state="pending">남은 집<\/span><\/p>/);
  assert.match(css,/\.ops-route-fallback strong\{flex:1 1 100%\}/);assert.match(css,/\.weather-head button\{white-space:nowrap/);
- assert.match(html,/app\.css\?v=3\.8\.2/);
+ assert.match(html,/app\.css\?v=3\.8\.3/);
 });
 
 test('V3.8.1 집 카드 버튼은 2칸 격자, 홀수면 마지막이 한 줄', () => {
@@ -26,5 +26,18 @@ test('V3.8.2 제목 누르면 홈, 문앞 사진 강조와 안내 창', () => {
  assert.match(js, /PHOTO_REQUIRED'\);askPhoto\(\);/);
  assert.match(css, /#photoPanel\[data-need="1"\]:not\(\[hidden\]\)\{border:2px solid #c8372d/);
  assert.match(css, /prefers-reduced-motion:reduce\)\{#recordDialog #photoPanel\[data-need="1"\]/);
- assert.match(fs.readFileSync('sw.js', 'utf8'), /meal-v3\.8\.2/);
+ assert.match(fs.readFileSync('sw.js', 'utf8'), /meal-v3\.8\.[23]/);
+});
+
+test('V3.8.3 마스터 화면 아래 탭: 홈·확인할 일·명단·월간·배정', () => {
+ const m = fs.readFileSync('master.js', 'utf8');
+ assert.match(m, /\['home','홈','ops-dock-home'\],\['check','확인할 일','ops-dock-records'\],\['list','명단','ops-dock-list'\],\['more','월간·배정','m-dock-more'\]/);
+ assert.match(m, /ops-dock ops-page-dock m-dock/);
+ assert.match(m, /draw\(\);go\('list','top'\);/);
+ assert.match(m, /go\(MPAGES\.some\(\(\[k\]\)=>k===memo\.page\)\?memo\.page:'home','keep'\)/);
+ assert.match(fs.readFileSync('ops.js', 'utf8'), /data\.master&&\$\('masterView'\)\.go\)\{\$\('masterView'\)\.go\('home','top'\)/);
+ const css = fs.readFileSync('v38.css', 'utf8');
+ assert.match(css, /#app \.master \.m-page\[hidden\]\{display:none!important\}/);
+ assert.match(css, /#app \.m-dock-count\{/);
+ assert.match(fs.readFileSync('sw.js', 'utf8'), /meal-v3\.8\.3/);
 });
