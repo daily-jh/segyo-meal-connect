@@ -17,15 +17,15 @@ test('V3.9.0 유의사항은 글자로만 붙이고 기록 창·마스터 미리
 });
 const body=ops.slice(ops.indexOf('async function preparePhoto'),ops.indexOf('function syncWell'));
 function photoCtx({bitmap=true,imgOk=true,sizes}){
- let n=0;const revoked=[];
+ let n=0;const revoked=[],calls=[];
  const c=vm.createContext({
-  createImageBitmap:async()=>{if(!bitmap)throw Error('decode');return {width:4000,height:3000,close(){}};},
+  createImageBitmap:async(f,o)=>{calls.push(o||null);if(!bitmap)throw Error('decode');return {width:o?1600:4000,height:o?1200:3000,close(){}};},
   URL:{createObjectURL:()=>'blob:x',revokeObjectURL:u=>revoked.push(u)},
   Image:class{set src(_){setTimeout(()=>imgOk?(this.width=4000,this.height=3000,this.onload()):this.onerror(),0);}},
   document:{createElement:()=>({getContext:()=>({drawImage(){}}),toDataURL:()=>'data:image/jpeg;base64,/9j/'+'A'.repeat(sizes[n++]??10)})},
   Math,Error
  });
- vm.runInContext(body+';globalThis.prep=preparePhoto;',c);return {c,tries:()=>n,revoked};
+ vm.runInContext(body+';globalThis.prep=preparePhoto;',c);return {c,tries:()=>n,revoked,calls};
 }
 test('V3.9.0 앨범의 큰 사진은 크기를 줄여 다시 만들어 올린다',async()=>{
  const t=photoCtx({sizes:[600000,450000]});const j=await t.c.prep({});assert.ok(j.startsWith('/9j/')&&j.length<=500000);assert.equal(t.tries(),2);
@@ -34,5 +34,8 @@ test('V3.9.0 앨범의 큰 사진은 크기를 줄여 다시 만들어 올린다
 test('V3.9.0 브라우저가 못 여는 사진(HEIC 등)은 따로 알려 준다',async()=>{
  const t=photoCtx({bitmap:false,imgOk:false,sizes:[]});await assert.rejects(t.c.prep({}),/PHOTO_UNREADABLE/);assert.deepEqual(t.revoked,['blob:x']);
  const ok=photoCtx({bitmap:false,imgOk:true,sizes:[100]});assert.ok((await ok.c.prep({})).startsWith('/9j/'));
- assert.match(ops,/PHOTO_UNREADABLE:'이 사진은 이 휴대폰 브라우저에서 열 수 없는 형식이에요/);
+ assert.match(ops,/PHOTO_UNREADABLE:'이 사진은 이 휴대폰 브라우저에서 열 수 없는 형식이에요\. 갤럭시는 카메라 설정의/);
+});
+test('V3.9.0 갤럭시 고화소 사진은 처음부터 줄여서 푼다',async()=>{
+ const t=photoCtx({sizes:[100]});await t.c.prep({});assert.equal(t.calls[0].resizeWidth,1600);assert.equal(t.calls.length,1);
 });
