@@ -20,7 +20,8 @@ const PROP_WRAP_={
  getProperty:k=>{if(PROP_MAP_)return Object.prototype.hasOwnProperty.call(PROP_MAP_,k)?PROP_MAP_[k]:null;return PROP_WRAP_.raw().getProperty(k);},
  getProperties:()=>PROP_MAP_?Object.assign({},PROP_MAP_):PROP_WRAP_.raw().getProperties(),
  setProperty:(k,v)=>{PROP_WRAP_.raw().setProperty(k,v);if(PROP_MAP_)PROP_MAP_[k]=String(v);return PROP_WRAP_;},
- setProperties:(o,d)=>{PROP_WRAP_.raw().setProperties(o,d);if(PROP_MAP_){if(d)PROP_MAP_={};for(const k of Object.keys(o))PROP_MAP_[k]=String(o[k]);}return PROP_WRAP_;},
+ // V3.8.8: 두 번째 값을 비워 둔 채(undefined) 넘기면 Apps Script가 오류를 내서 운영·시간 버튼이 저장되지 않았다. 지울 때만 true를 넘긴다.
+ setProperties:(o,d)=>{if(d)PROP_WRAP_.raw().setProperties(o,true);else PROP_WRAP_.raw().setProperties(o);if(PROP_MAP_){if(d)PROP_MAP_={};for(const k of Object.keys(o))PROP_MAP_[k]=String(o[k]);}return PROP_WRAP_;},
  deleteProperty:k=>{PROP_WRAP_.raw().deleteProperty(k);if(PROP_MAP_)delete PROP_MAP_[k];return PROP_WRAP_;}
 };
 const P=()=>PROP_WRAP_;
