@@ -6,7 +6,7 @@ test('V3.8 디자인 검수: 전달 완료 초록, 진행 점 색 안내, 길안
  assert.ok(app.lastIndexOf('/* v38.css */')>app.lastIndexOf('/* v31.css */'),'v38이 v31 빨강 규칙보다 뒤');
  assert.match(html,/<ol id="route"[^>]*><\/ol><p class="ops-dot-legend" aria-hidden="true"><span data-state="done">전달<\/span><span data-state="other">부재 등<\/span><span data-state="next">지금 집<\/span><span data-state="pending">남은 집<\/span><\/p>/);
  assert.match(css,/\.ops-route-fallback strong\{flex:1 1 100%\}/);assert.match(css,/\.weather-head button\{white-space:nowrap/);
- assert.match(html,/app\.css\?v=3\.8\.1/);
+ assert.match(html,/app\.css\?v=3\.8\.2/);
 });
 
 test('V3.8.1 집 카드 버튼은 2칸 격자, 홀수면 마지막이 한 줄', () => {
@@ -14,4 +14,17 @@ test('V3.8.1 집 카드 버튼은 2칸 격자, 홀수면 마지막이 한 줄', 
  const at = css.lastIndexOf('#app .ops-actions{grid-template-columns:repeat(2,minmax(0,1fr))}');
  assert.ok(at > css.lastIndexOf('.ops-actions{grid-template-columns:repeat(3'), '2칸 규칙이 예전 3칸 규칙보다 뒤에 있어야 함');
  assert.match(css, /:nth-child\(odd\):not\(:has\(~ \.ops-ic:not\(\.ops-ic-rec\)\)\)\{grid-column:1\/-1\}/);
+});
+
+test('V3.8.2 제목 누르면 홈, 문앞 사진 강조와 안내 창', () => {
+ const html = fs.readFileSync('index.html', 'utf8'), js = fs.readFileSync('ops.js', 'utf8'), css = fs.readFileSync('app.css', 'utf8');
+ assert.match(html, /<h1><button type="button" id="brandHome"[^>]*>세교 맛-잇다<\/button><\/h1>/);
+ assert.match(js, /\$\('brandHome'\)\.addEventListener\('click'/);
+ assert.match(html, /id="recordForm" method="dialog" novalidate/);
+ assert.match(html, /<dialog id="photoAsk"[^>]*>.*id="photoAskTake".*id="photoAskClose".*<\/dialog>/);
+ assert.match(js, /function photoNeed\(\)/);
+ assert.match(js, /PHOTO_REQUIRED'\);askPhoto\(\);/);
+ assert.match(css, /#photoPanel\[data-need="1"\]:not\(\[hidden\]\)\{border:2px solid #c8372d/);
+ assert.match(css, /prefers-reduced-motion:reduce\)\{#recordDialog #photoPanel\[data-need="1"\]/);
+ assert.match(fs.readFileSync('sw.js', 'utf8'), /meal-v3\.8\.2/);
 });
