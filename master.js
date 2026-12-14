@@ -261,7 +261,7 @@ const MasterView=(()=>{
    if(!editing){
     small.textContent='봉사자 화면 미리 보기';count.textContent=(rows.length-left.length)+' / '+rows.length+(t.visit?'명':'가정')+' 기록';bar.hidden=false;
     for(const r of rows){const done=r.status&&r.status!=='PENDING',li=el('li','','m-pv-stop');li.dataset.state=rowState(r);if(r===next)li.dataset.next='1';
-     li.append(el('span',String(r.sequence),'m-pv-no'));const body=el('span','','m-pv-body');body.append(el('strong',clean(r.name)||'이름 미기재'),el('span',(clean(r.address)+' '+clean(r.detail)).trim()||'주소 미기재','m-pv-addr'));li.append(body,el('span',r===next?'다음 배달지':done?(RESULT[r.status]||'기록됨'):'배달 전','m-pv-state'));list.append(li);}
+     li.append(el('span',String(r.sequence),'m-pv-no'));const body=el('span','','m-pv-body');body.append(el('strong',clean(r.name)||'이름 미기재'),el('span',(clean(r.address)+' '+clean(r.detail)).trim()||'주소 미기재','m-pv-addr'));if(clean(r.caution))body.append(el('span','출입·유의 '+clean(r.caution),'m-pv-caution'));li.append(body,el('span',r===next?'다음 배달지':done?(RESULT[r.status]||'기록됨'):'배달 전','m-pv-state'));list.append(li);}
     if(!rows.length)list.append(el('li','확정된 배달지가 없어요. 봉사자 화면에도 빈 명단으로 보여요.','m-pv-empty'));
     note.textContent='기록은 할 수 없어요. 미확정 배정은 봉사자 화면에 보이지 않아요.';
    }else{

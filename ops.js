@@ -27,7 +27,7 @@ const OpsApp=(()=>{
  ];
  const label=(list,code)=>(list.find(x=>x[0]===code)||[])[1]||'';
  const DELIVERED=['DELIVERED_DIRECT','DELIVERED_CONTACTLESS','DELIVERED_PROXY','VISITED'];
- const ERRORS={PHOTO_REQUIRED:'문앞에 두고 왔다면 사진을 꼭 첨부해 주세요.',PHOTO_FAILED:'사진을 처리하거나 저장하지 못했어요. 사진을 다시 선택하거나 담당자에게 문의해 주세요.',PHOTO_NOT_CONFIGURED:'기관 사진 저장 폴더 설정 또는 권한 확인이 필요해요. 담당자에게 문의해 주세요.',AUTH_REQUIRED:'다시 접속해 주세요.',AUTH_FAILED:'접속코드가 맞지 않아요. 다시 확인해 주세요.',SLOW:'서버 응답이 늦어 접속을 멈췄어요. 잠시 뒤 한 번 더 눌러 주세요.',LOCKED:'접속 시도가 너무 많아 잠시 막혔어요. 조금 뒤에 다시 해 주세요.',NOT_CONFIGURED:'기관 서버 준비가 끝나지 않았어요. 복지관에 알려 주세요.',SCHEMA_ERROR:'배정 명단 점검이 필요해요. 복지관에 알려 주세요.',SOURCE_UNAVAILABLE:'기관 자료에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.',FORBIDDEN:'이 배달지는 우리 팀 배정이 아니에요.',BUSY_RETRY:'다른 기록을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.',CLOSED:'지금은 미운영이라 배달 화면이 닫혀 있어요.',OFF_HOURS:'배달 화면은 배달일(매월 둘째·넷째 월요일) 9시~18시에만 열려요.',NOT_CONFIRMED:'아직 확정되지 않은 배정이라 기록할 수 없어요. 복지관에 확인해 주세요.',NOT_ENABLED:'운영 기능이 아직 켜지지 않았어요.',CONFLICT:'이 배달지는 오늘 이미 기록되어 있어요.',REQUEST_CONFLICT:'같은 요청이 다른 내용으로 저장되어 있어요. 복지관에 알려 주세요.',INVALID_RESULT:'직접 만나서 전달한 경우에만 \'특이사항 없음\'을 고를 수 있어요.',INVALID_REQUEST:'요청을 다시 보내 주세요.',ORDER_CHANGED:'그사이 명단이 바뀌었어요. 새로고침한 뒤 다시 순서를 정해 주세요.',SEQUENCE_FORMULA:'방문 순서 칸에 수식이 있어 바꿀 수 없어요. 복지관에 알려 주세요.',NO_CHANGE:'바뀐 내용이 없어요. 결과나 안부를 다르게 골라 주세요.',ASSIGN_FORMULA:'배정 칸에 수식이 있어 바꿀 수 없어요. 시트에서 직접 고쳐 주세요.'};
+ const ERRORS={PHOTO_UNREADABLE:'이 사진은 이 휴대폰 브라우저에서 열 수 없는 형식이에요(아이폰 HEIC 원본 등). 카메라로 바로 찍거나 다른 사진을 골라 주세요.',PHOTO_REQUIRED:'문앞에 두고 왔다면 사진을 꼭 첨부해 주세요.',PHOTO_FAILED:'사진을 처리하거나 저장하지 못했어요. 사진을 다시 선택하거나 담당자에게 문의해 주세요.',PHOTO_NOT_CONFIGURED:'기관 사진 저장 폴더 설정 또는 권한 확인이 필요해요. 담당자에게 문의해 주세요.',AUTH_REQUIRED:'다시 접속해 주세요.',AUTH_FAILED:'접속코드가 맞지 않아요. 다시 확인해 주세요.',SLOW:'서버 응답이 늦어 접속을 멈췄어요. 잠시 뒤 한 번 더 눌러 주세요.',LOCKED:'접속 시도가 너무 많아 잠시 막혔어요. 조금 뒤에 다시 해 주세요.',NOT_CONFIGURED:'기관 서버 준비가 끝나지 않았어요. 복지관에 알려 주세요.',SCHEMA_ERROR:'배정 명단 점검이 필요해요. 복지관에 알려 주세요.',SOURCE_UNAVAILABLE:'기관 자료에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.',FORBIDDEN:'이 배달지는 우리 팀 배정이 아니에요.',BUSY_RETRY:'다른 기록을 저장하는 중이에요. 잠시 뒤 다시 눌러 주세요.',CLOSED:'지금은 미운영이라 배달 화면이 닫혀 있어요.',OFF_HOURS:'배달 화면은 배달일(매월 둘째·넷째 월요일) 9시~18시에만 열려요.',NOT_CONFIRMED:'아직 확정되지 않은 배정이라 기록할 수 없어요. 복지관에 확인해 주세요.',NOT_ENABLED:'운영 기능이 아직 켜지지 않았어요.',CONFLICT:'이 배달지는 오늘 이미 기록되어 있어요.',REQUEST_CONFLICT:'같은 요청이 다른 내용으로 저장되어 있어요. 복지관에 알려 주세요.',INVALID_RESULT:'직접 만나서 전달한 경우에만 \'특이사항 없음\'을 고를 수 있어요.',INVALID_REQUEST:'요청을 다시 보내 주세요.',ORDER_CHANGED:'그사이 명단이 바뀌었어요. 새로고침한 뒤 다시 순서를 정해 주세요.',SEQUENCE_FORMULA:'방문 순서 칸에 수식이 있어 바꿀 수 없어요. 복지관에 알려 주세요.',NO_CHANGE:'바뀐 내용이 없어요. 결과나 안부를 다르게 골라 주세요.',ASSIGN_FORMULA:'배정 칸에 수식이 있어 바꿀 수 없어요. 시트에서 직접 고쳐 주세요.'};
  const isEndpoint=v=>/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(v)||/^https:\/\/[A-Za-z0-9.-]+\/meal-pilot\/api$/.test(v);
  // 순수 함수: 테스트에서 바로 부른다.
  // V3.6: 연결 문제로 못 보낸 것인지(다시 보내면 되는지) 가른다. 서버가 거절한 것은 다시 보내지 않는다.
@@ -142,6 +142,8 @@ const OpsApp=(()=>{
    const a=el('article','',primary?'ops-stop ops-next':'ops-stop');a.dataset.status=r.status||'PENDING';a.dataset.wellness=r.wellness||'';a.id='stop-'+r.id;
    const head=el('div','','ops-stop-head');head.append(el('span',r.sequence,'ops-seq'),el('h3',r.name),el('span',statusText(r),'ops-chip'));a.append(head);
    a.append(el('p',[r.address,r.detail].filter(Boolean).join(' '),'ops-addr'));
+   // V3.9.0: 대상자관리 F열(배달 유의사항)의 현관 비밀번호·주의사항을 그 집을 맡은 팀에게만 보인다.
+   if(r.caution){const c=el('p','','ops-caution');c.append(el('strong','출입·유의 '),document.createTextNode(r.caution));a.append(c);}
    const meta=el('p','','ops-meta ops-meta-row');for(const t of [r.area||'행정동 미기재','수령 '+(r.receipt||'확인 필요'),'수량 '+(r.quantity??'미정')])meta.append(el('span',t));a.append(meta);
    if(r.status&&r.status!=='PENDING'){const w=label(WELLNESS,r.wellness);a.append(el('p',(r.localOnly?'이 화면에 기록':'기록 '+(r.recordedAt||''))+(w?', 안부 '+w:''),r.wellness==='URGENT'||r.wellness==='FOLLOW_UP'?'ops-flag':'ops-meta'));if(r.localOnly){a.classList.add('is-local');a.append(el('span',undoJob&&undoJob.rowId===r.id?'5초 뒤 저장돼요':'아직 보내지 못했어요. 연결되면 보내요','ops-local'));}}
    const actions=el('div','','ops-actions');
@@ -265,16 +267,19 @@ const OpsApp=(()=>{
   function touchWell(){wellTouched=true;syncWell();}
   async function preparePhoto(file){
    let image;let objectUrl='';
-   try{image=await createImageBitmap(file);}catch(_){objectUrl=URL.createObjectURL(file);try{image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('PHOTO_FAILED'));img.src=objectUrl;});}catch(e){URL.revokeObjectURL(objectUrl);throw e;}}
+   try{image=await createImageBitmap(file);}catch(_){objectUrl=URL.createObjectURL(file);try{image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('PHOTO_UNREADABLE'));img.src=objectUrl;});}catch(e){URL.revokeObjectURL(objectUrl);throw e;}}
    try {
-    const scale = Math.min(1, 960 / Math.max(image.width,image.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1,Math.round(image.width*scale));
-    canvas.height = Math.max(1,Math.round(image.height*scale));
-    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-    const jpeg = canvas.toDataURL('image/jpeg',0.68).split(',')[1];
-    if(!jpeg || jpeg.length>500000)throw Error('PHOTO_FAILED');
-    return jpeg;
+    // V3.9.0: 앨범의 큰 사진도 올라가게, 크기를 줄여 가며 다시 만든다.
+    for(const [side,q] of [[960,0.68],[720,0.6],[560,0.5]]){
+     const scale = Math.min(1, side / Math.max(image.width,image.height));
+     const canvas = document.createElement('canvas');
+     canvas.width = Math.max(1,Math.round(image.width*scale));
+     canvas.height = Math.max(1,Math.round(image.height*scale));
+     canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+     const jpeg = canvas.toDataURL('image/jpeg',q).split(',')[1];
+     if(jpeg && jpeg.length<=500000 && jpeg.startsWith('/9j/'))return jpeg;
+    }
+    throw Error('PHOTO_FAILED');
    } finally {if(typeof image.close==='function')image.close();if(objectUrl)URL.revokeObjectURL(objectUrl);}
   }
   function syncWell(){const f=$('recordForm'),result=f.elements.result.value;const panel=$('photoPanel');if(panel){const input=$('absencePhoto'),eligible=!data.visit&&['ABSENT','DELIVERED_CONTACTLESS'].includes(result);panel.hidden=!!data.visit;input.disabled=!eligible;input.required=eligible&&result==='DELIVERED_CONTACTLESS';photoNeed();if(!eligible)input.value='';if($('photoTitle'))$('photoTitle').textContent=input.required?'문앞 사진 찍기 (필수)':eligible?'부재 사진 첨부 (선택)':'배달 사진 첨부';if($('photoHelp'))$('photoHelp').textContent=input.required?'문앞에 둔 반찬이 보이게 찍어 주세요. 얼굴·호수·개인정보는 보이지 않게 해 주세요.':eligible?'사진을 찍거나 앨범에서 선택할 수 있어요. 얼굴·호수·개인정보가 보이지 않게 촬영해 주세요.':'문앞에 두고 왔으면 사진이 필요하고, 부재는 선택이에요.';}for(const i of f.querySelectorAll('input[name="wellness"]')){const ok=wellnessAllowed(result,i.value);i.disabled=!ok;if(!ok&&i.checked)i.checked=false;i.closest('label').classList.toggle('is-off',!ok);}$('urgentNote').hidden=f.elements.wellness.value!=='URGENT';pending=null;const w=f.elements.wellness.value,list=data&&data.visit?VISIT_RESULTS:RESULTS,save=$('recordSave');save.textContent=result&&w?label(list,result)+', '+label(WELLNESS,w)+' 저장':'기록 저장';if(save.classList)save.classList.toggle('is-ready',!!(result&&w));}
@@ -397,7 +402,7 @@ const OpsApp=(()=>{
   function stepMap(d){const list=pick(data&&data.rows,'all'),k=list.findIndex(r=>r.id===mapAt)+d;if(list[k]){mapAt=list[k].id;drawMap();}}
   function closeRecord(){const d=$('recordDialog');pending=null;if(!d.open)return;if(calm()||!d.dataset){d.close();return;}d.dataset.phase='closing';setTimeout(()=>{delete d.dataset.phase;if(d.open)d.close();},200);}
   function openRecord(r,keep){
-   if(orderUnverified)return say('저장된 순서를 먼저 확인해 주세요.');if(!canAdvance(data,r))return say('현재 배달지의 결과를 먼저 기록해 주세요.');current=r;pending=null;if($('absencePhoto')&&!(keep&&keep.keepPhoto))$('absencePhoto').value='';$('recordTitle').textContent=r.sequence+'. '+r.name;$('recordAddress').textContent=[r.address,r.detail].filter(Boolean).join(' ');
+   if(orderUnverified)return say('저장된 순서를 먼저 확인해 주세요.');if(!canAdvance(data,r))return say('현재 배달지의 결과를 먼저 기록해 주세요.');current=r;pending=null;if($('absencePhoto')&&!(keep&&keep.keepPhoto))$('absencePhoto').value='';$('recordTitle').textContent=r.sequence+'. '+r.name;$('recordAddress').textContent=[r.address,r.detail].filter(Boolean).join(' ');if($('recordCaution')){$('recordCaution').textContent=r.caution?'출입·유의 '+r.caution:'';$('recordCaution').hidden=!r.caution;}
    wellTouched=false;choices($('resultChoices'),'result',data&&data.visit?VISIT_RESULTS:RESULTS,pickResult,!(data&&data.visit));choices($('wellChoices'),'wellness',WELLNESS,touchWell);if(keep&&$('recordForm').querySelectorAll){for(const i of $('recordForm').querySelectorAll('input[name="result"]'))i.checked=i.value===keep.result;wellTouched=true;syncWell();for(const i of $('recordForm').querySelectorAll('input[name="wellness"]'))i.checked=!i.disabled&&i.value===keep.wellness;}syncWell();$('recordSave').disabled=false;$('recordDialog').showModal();
   }
   // V3.6 현장 안전장치
@@ -424,12 +429,12 @@ const OpsApp=(()=>{
    const key=current.id+'|'+result+'|'+wellness;if(!pending||pending.key!==key)pending={key,id:(crypto.randomUUID?crypto.randomUUID():fallbackId())};
    busy=true;$('recordSave').disabled=true;busyBtn('recordSave',true);const g=epoch;
    try{
-    const file=['ABSENT','DELIVERED_CONTACTLESS'].includes(result)&&!data.visit&&$('absencePhoto')?.files?.[0];let photo=null;if(file){try{photo=await preparePhoto(file);}catch(_){throw Error('PHOTO_FAILED');}}if(g!==epoch)return;
+    const file=['ABSENT','DELIVERED_CONTACTLESS'].includes(result)&&!data.visit&&$('absencePhoto')?.files?.[0];let photo=null;if(file){try{photo=await preparePhoto(file);}catch(e){throw Error(e&&e.message==='PHOTO_UNREADABLE'?'PHOTO_UNREADABLE':'PHOTO_FAILED');}}if(g!==epoch)return;
     const row=current,list=data&&data.visit?VISIT_RESULTS:RESULTS;
     undoJob={rowId:row.id,row,title:row.sequence+'번 '+label(list,result),at:Date.now()+UNDO_MS,action:photo?'ops.recordPhoto':'ops.record',payload:{assignment_id:row.id,request_id:pending.id,result,wellness,...(photo?{photo}:{})},photoFile:file||null,epoch:g};
     pending=null;$('recordDialog').close();busy=false;data.rows=overlay(data.rows);if(!data.visit)showPage('delivery');drawTeam();drawSendBar();buzz();
     {const j=undoJob;j.timer=setTimeout(()=>{if(undoJob===j)commitUndo();},UNDO_MS);}stopTick();undoTick=every(()=>{if(!undoJob)return stopTick();drawSendBar();},250);
-   }catch(e){if(g!==epoch)return;if(['PHOTO_REQUIRED','PHOTO_FAILED'].includes(e.message)){if($('photoHelp'))$('photoHelp').textContent=message(e.message);say(message(e.message));}else fail(e);}
+   }catch(e){if(g!==epoch)return;if(['PHOTO_REQUIRED','PHOTO_FAILED','PHOTO_UNREADABLE'].includes(e.message)){if($('photoHelp'))$('photoHelp').textContent=message(e.message);say(message(e.message));}else fail(e);}
    finally{busyBtn('recordSave',false);if(g===epoch){busy=false;$('recordSave').disabled=false;}}
   }
   function undoSave(){
@@ -456,7 +461,7 @@ const OpsApp=(()=>{
     if(netError(e)){if(!outbox.includes(j))outbox.push(j);j.retried=true;drawSendBar();toast('연결이 약해 '+j.title+' 기록을 잠시 들고 있어요.');return;}
     outbox=outbox.filter(x=>x!==j);data.rows=data.rows.map(r=>r.id===j.rowId&&r.localOnly?{...j.row}:r);drawTeam();drawSendBar();
     if(e.message==='CONFLICT'){await refresh();say('이미 다른 기록이 있어요. 명단을 새로 불러왔어요.');return;}
-    if(['PHOTO_REQUIRED','PHOTO_FAILED','PHOTO_NOT_CONFIGURED'].includes(e.message)){say(message(e.message)+' '+j.title+' 기록이 저장되지 않았어요.');return;}
+    if(['PHOTO_REQUIRED','PHOTO_FAILED','PHOTO_UNREADABLE','PHOTO_NOT_CONFIGURED'].includes(e.message)){say(message(e.message)+' '+j.title+' 기록이 저장되지 않았어요.');return;}
     if(j.photoFile&&['NOT_CONFIGURED','INVALID_REQUEST','SERVER_ERROR','FORBIDDEN'].includes(e.message)){say('사진 저장이 완료되지 않아 '+j.title+' 기록이 저장되지 않았어요. 기관 서버 버전과 드라이브 권한을 담당자에게 확인해 주세요.');return;}
     fail(e);if(token)say(j.title+' 기록이 저장되지 않았어요. '+message(e&&e.message));
    }

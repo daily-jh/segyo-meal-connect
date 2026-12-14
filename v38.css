@@ -66,3 +66,8 @@
 .m-pv-stop[data-moved="1"]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
 @media (prefers-reduced-motion:no-preference){.m-pv-stop[data-moved="1"]{transition:box-shadow .2s}}
 .m-pv-stop.m-pv-ord[data-state=done]{opacity:1}
+/* V3.9.0 출입·유의사항(현관 비밀번호·대면 금지 등) */
+#app .ops-caution,.ops-dialog .ops-caution{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff6e0;color:#5c3b00;font-size:.95rem;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+#app .ops-caution strong,.ops-dialog .ops-caution strong{color:#8a4b00;margin-right:4px}
+#app .ops-dialog .ops-caution{margin:4px 0 10px}
+.m-pv-body .m-pv-caution{display:block;margin-top:4px;padding:4px 8px;border-radius:8px;background:#fff6e0;color:#5c3b00;font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
