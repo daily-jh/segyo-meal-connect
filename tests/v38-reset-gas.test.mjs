@@ -63,3 +63,17 @@ test('V3.8 검수: 기록 고치기·팀 옮기기 뒤에는 20초 임시 저장
  for(const a of ['ops.record','ops.recordPhoto','ops.reorder','ops.correct','ops.reassign','delivery.submit'])assert.ok(list.includes(a),a);
  assert.match(fs.readFileSync('gas/Setup.gs','utf8'),/function resetAllRecords\(\)\{clearGridCache_\(\);/);
 });
+
+test('V3.8.5 마스터 명단: 한 팀 이름이 어긋나도 전체를 막지 않고 그 팀만 problem으로 알린다', () => {
+  const H = { recipients: ['대상자번호','대상자명','도로명주소','상세주소(동·호수)','연락처','배달 유의사항','이용 상태','수령 방식','담당 사회복지사','대체 연락처','지도용 동 번호','행정동','배달팀'], teams: ['봉사자번호','봉사자명','배달조','활동 상태','접속코드 검증값','연락처','소속','구분','접속코드 발급 상태'], assignments: ['배정번호','일정번호','대상자번호','봉사자번호','방문 순서','제공 수량','수정 버전','확정 상태','배달팀(원본)'] };
+  const c = vm.createContext({ PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) }, Utilities: { formatDate: () => '2026-12-14', getUuid: () => 'u' }, Logger: { log() {} } });
+  vm.runInContext(fs.readFileSync('gas/dist/Bundle.gs', 'utf8'), c);
+  const data = { recipients: [H.recipients, ['R-2026-001','합성1','합성 주소 1','','','','이용 중','배달','','','','합성동','A팀'], ['R-2026-002','합성2','합성 주소 2','','','','이용 중','배달','','','','합성동','B팀']],
+    teams: [H.teams, ['TEAM-00','배달 마스터','','활동 중','','','','마스터','발급 완료'], ['TEAM-01','A팀','','활동 중','','','','봉사자','발급 완료'], ['TEAM-02','B팀 님','','활동 중','','','','봉사자','발급 완료']],
+    assignments: [H.assignments, ['D-1','','R-2026-001','TEAM-01','1','1','1','확정','A팀'], ['D-2','','R-2026-002','TEAM-02','1','1','1','확정','B팀']] };
+  const out = JSON.parse(JSON.stringify(c.pilotRoute_(data, 'TEAM-00')));
+  assert.equal(out.master, true);
+  assert.deepEqual(out.rows.map(r => r.id), ['D-1']);
+  assert.deepEqual(out.teams.map(t => [t.id, t.team, t.count, t.problem || '']), [['TEAM-01','A팀',1,''], ['TEAM-02','B팀 님',0,'SCHEMA']]);
+  assert.throws(() => c.pilotRoute_(data, 'TEAM-02'), /SCHEMA_ERROR/, '그 팀 봉사자 화면은 여전히 막는다');
+});

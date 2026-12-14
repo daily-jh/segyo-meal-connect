@@ -31,7 +31,7 @@ const MasterView=(()=>{
    const areas={};for(const r of list){const a=clean(r.area)||'행정동 미기재';areas[a]=(areas[a]||0)+1;}
    const done=list.filter(r=>r.status&&r.status!=='PENDING'),delivered=done.filter(r=>OK.includes(r.status));
    const confirmed=list.filter(r=>r.assignment==='확정');
-   return {id:clean(info.id),team:name,name:clean(info.label)||name,kind:clean(info.kind)||(visit?'내방':''),visit,count:list.length,
+   return {id:clean(info.id),team:name,name:clean(info.label)||name,problem:info.problem==='SCHEMA',kind:clean(info.kind)||(visit?'내방':''),visit,count:list.length,
     done:done.length,delivered:delivered.length,deliveredQty:delivered.reduce((n,r)=>n+qty(r),0),other:done.length-delivered.length,
     left:confirmed.filter(r=>!r.status||r.status==='PENDING').length,
     followUp:done.filter(r=>r.wellness==='FOLLOW_UP').length,urgent:done.filter(r=>r.wellness==='URGENT').length,
@@ -46,6 +46,8 @@ const MasterView=(()=>{
   if(live)for(const t of teams){if(t.urgent)alerts.push({level:'urgent',team:t.team,show:'flag',text:t.name+': 긴급상황 '+t.urgent+'건, 바로 확인해 주세요'});if(t.followUp)alerts.push({level:'warn',team:t.team,show:'flag',text:t.name+': 담당자 확인 필요 '+t.followUp+'건'});}
   if(sv.enabled&&sv.open&&sv.anytime)alerts.push({level:'warn',text:'봉사팀 화면이 시간 제한 없이 열려 있습니다. 시범 운영이 끝나면 ‘배달 시간에만’을 눌러 주세요.'});
   for(const t of teams){
+   // V3.8.5: 서버가 이 팀 명단을 시트 불일치로 비워 보냈다. 원인과 고칠 곳을 바로 알려 준다.
+   if(t.problem){alerts.push({level:'urgent',team:t.team,text:t.name+': 팀 이름이 시트끼리 달라 명단을 못 불러왔어요. 봉사자관리 B열, 배달배정 I열, 대상자관리 M열의 팀 이름을 똑같이 맞춰 주세요.'});continue;}
    if(!t.count)alerts.push({level:'warn',team:t.team,text:t.name+': 배정된 가정이 없습니다.'});
    if(t.pending)alerts.push({level:'warn',team:t.team,show:'pending',text:t.name+': 미확정 배정 '+t.pending+'건'+(live?'(기록할 수 없음)':'')});
    if(t.noQuantity)alerts.push({level:'info',team:t.team,text:t.name+': 제공 수량 미입력 '+t.noQuantity+'건'});
