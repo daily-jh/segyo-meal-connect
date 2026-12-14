@@ -73,6 +73,8 @@ function routeInner_(q){
  if(q.action==='auth.login'||q.action==='pilot.list')dbCheck_();else db_();tick_('시트 열기');
  if(q.action==='auth.login'){const r=locked_(()=>login_(q.code));tick_('그 밖');if(pilotMode_()&&P().getProperty('PILOT_ENABLED')==='YES'){try{const d=readFree_(()=>pilotList_(r.id));d.token=r.token;return d;}catch(_){}}return {token:r.token};}
  if(q.action==='pilot.list')return readFree_(()=>dispatch_(q));
+ // V3.8.7: 운영·시간 설정은 스크립트 속성 한 번만 바꾸므로 전역 잠금을 기다리지 않는다. 배달 중 사진·기록 저장이 잠금을 오래 잡아도 마스터 버튼이 막히지 않게(지훈 2026-12-14).
+ if(q.action==='ops.setAnytime'||q.action==='ops.setOpen')return dispatch_(q);
  try{return locked_(()=>dispatch_(q));}finally{if(['ops.recordPhoto','ops.record','ops.reorder','ops.correct','ops.reassign','delivery.submit'].includes(q.action))clearGridCache_();}
 }
 function pilotMode_(){return teamMode_()&&P().getProperty('PILOT_ENABLED')==='YES';}
