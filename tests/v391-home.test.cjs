@@ -21,7 +21,7 @@ test('V3.9.1 CSS: 홈 진행 카드 중복 숨김, 배달 점 한 줄, app.css �
  assert.match(css,/\[data-page=home\] \.ops-progress\{display:none\}/);
  assert.match(css,/\.ops-route\{flex-wrap:nowrap;overflow-x:auto/);
  assert.match(app,/\/\* v39\.css \*\//);
- assert.match(html,/app\.css\?v=3\.9\.2/);assert.match(fs.readFileSync(__dirname+'/../sw.js','utf8'),/meal-v3\.9\.2/);
+ assert.match(html,/app\.css\?v=3\.9\.3/);assert.match(fs.readFileSync(__dirname+'/../sw.js','utf8'),/meal-v3\.9\.3/);
 });
 const weather=fs.readFileSync(__dirname+'/../weather.js','utf8');
 test('V3.9.1 2차 배달 시간은 서버 운영 시간을 따르고 날씨 한 줄 주의를 띄운다',()=>{
