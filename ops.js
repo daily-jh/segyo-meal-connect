@@ -108,7 +108,7 @@ const OpsApp=(()=>{
  function statusText(r){if(!r.status||r.status==='PENDING')return r.assignment==='확정'?(r.receipt==='내방'?'수령 전':'배달 전'):'배정 확인 중';return (r.receipt==='내방'&&label(VISIT_RESULTS,r.status))||label(RESULTS,r.status)||'기록됨';}
  function start(){
   const $=id=>document.getElementById(id),cfg=window.MEAL_CONFIG||{},endpoint=String(cfg.pilotApi||''),configured=isEndpoint(endpoint);
-  let token='',epoch=0,timer=0,warnTimer=0,busy=false,data=null,filter='pending',current=null,pending=null,wake=null,seen=null,lastNext='',draft=[],sel='',points=null,here=null,page='home',pageScroll={},pointsLoading=false,orderUnverified=false,locating=false,locationHint='',locationAttempt=0,wellTouched=false;
+  let token='',epoch=0,timer=0,warnTimer=0,busy=false,data=null,filter='pending',current=null,pending=null,wake=null,seen=null,lastNext='',draft=[],sel='',points=null,here=null,hereAt=0,page='home',pageScroll={},pointsLoading=false,orderUnverified=false,locating=false,locationHint='',locationAttempt=0,wellTouched=false;
   const nav=typeof navigator==='object'?navigator:{};
   const UNDO_MS=5000;let undoJob=null,outbox=[],flushing=false,undoTick=0,idleHold=0;
   const win=typeof window==='object'?window:{};
@@ -186,14 +186,16 @@ const OpsApp=(()=>{
    for(const [t,n] of [['전달',p.delivered],['다른 결과',p.other],['확인 필요',p.followUp+p.urgent]]){const li=el('li');li.append(el('strong',n),el('span',t));ul.append(li);}
    box.append(ul);if(!visit){const again=revisitList(rows);if(again)box.append(again);}box.append(el('p',p.urgent?'긴급상황으로 기록한 분이 있어요. 복지관에 연락했는지 한 번 더 확인해 주세요.':'수고 많으셨어요. 다 끝났으면 로그아웃해 주세요.','ops-meta'));if(!p.urgent){const out=el('button','로그아웃하고 마치기','secondary ops-finish-out');out.type='button';out.addEventListener('click',()=>safeLogout('수고 많으셨어요. 로그아웃했어요.'));box.append(out);}return box;
   }
+  function homeAgain(){if(data&&!data.master&&page==='home')drawHomeNext(data.rows||[],progress(data.rows||[]),!!data.visit);}
+  function farText(a,b){const ok=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&p.lat>=33&&p.lat<=39&&p.lng>=124&&p.lng<=132;if(!ok(a)||!ok(b))return '';const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng),h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2,m=2*R*Math.asin(Math.min(1,Math.sqrt(h)));if(m>50000)return '';return m<1000?'직선 약 '+Math.max(10,Math.round(m/10)*10)+'m':'직선 약 '+(Math.round(m/100)/10)+'km';}
   function drawHomeNext(rows,p,visit){
    const box=$('homeNext');if(!box)return;box.replaceChildren();const nx=visit?null:nextStop(rows);
    if(p.urgent){const u=el('p','긴급으로 기록한 분이 '+p.urgent+'명 있어요. 복지관(031-290-8501)에 알렸는지 한 번 더 확인해 주세요.','ops-home-urgent');u.setAttribute('role','alert');box.append(u);}
    if(nx){const b=el('button','','ops-home-next-card');b.type='button';b.dataset.pageTarget='delivery';b.setAttribute('aria-label','다음 집 '+nx.sequence+'번 '+nx.name+', 누르면 배달하기 화면으로');
     const head=el('span','','ops-home-next-head');head.append(el('small','다음 집'),el('b',nx.sequence+'번'));
     const body=el('span','','ops-home-next-body');body.append(el('strong',nx.name),el('span',[nx.address,nx.detail].filter(Boolean).join(' ')||'주소 없음','ops-home-next-addr'));
-    const tags=el('span','','ops-home-next-tags');if(nx.assignment!=='확정')tags.append(el('em','배정 미확정','is-warn'));if(nx.caution)tags.append(el('em','출입·유의사항 있음','is-note'));if(tags.children&&tags.children.length)body.append(tags);
-    b.append(head,body);b.addEventListener('click',()=>showPage('delivery'));box.append(b);}
+    const tags=el('span','','ops-home-next-tags');if(nx.assignment!=='확정')tags.append(el('em','배정 미확정','is-warn'));if(nx.caution)tags.append(el('em','출입·유의사항 있음','is-note'));{const fresh=here&&Date.now()-hereAt<600000,far=fresh&&points?farText(here,points[nx.id]):'';if(far)tags.append(el('em',far,'is-far'));}if(tags.children&&tags.children.length)body.append(tags);
+    b.append(head,body);b.addEventListener('click',()=>showPage('delivery'));box.append(b);if(canPoints()&&!(here&&Date.now()-hereAt<600000&&points&&points[nx.id])){const f=el('button',locating||pointsLoading?'위치 확인 중…':'내 위치로 다음 집 거리 보기','secondary ops-home-far');f.type='button';f.disabled=!!(locating||pointsLoading);f.addEventListener('click',()=>{loadPoints();if(!(here&&Date.now()-hereAt<600000))locate();homeAgain();});box.append(f);}}
    else if(p.total&&!p.left&&data.mode==='OPERATION')box.append(finished(p,visit,rows));
    box.hidden=!(box.children&&box.children.length);
   }
@@ -376,7 +378,7 @@ const OpsApp=(()=>{
    $('routeGoNote').textContent=locationHint||(provider==='tmap'&&L&&!isPhone()?'티맵 길안내는 휴대폰에서 열려요. 컴퓨터에서는 네이버지도를 골라 주세요.':'')||(plan.missing.length?plan.missing.join(', ')+'번 집은 지도 위치를 못 찾아 한 번에 길안내를 만들 수 없어요. 아래 다른 방법을 써 주세요.':'');
    $('routeGoNote').hidden=!$('routeGoNote').textContent;
   }
-  async function loadPoints(){if(points||pointsLoading||!token||!canPoints())return;pointsLoading=true;const g=epoch;try{const d=await api('route.points');if(g!==epoch)return;points=d&&d.points||{};}catch{if(g===epoch)points=null;}finally{if(g===epoch)pointsLoading=false;}if(g===epoch&&page==='map')drawMap();}
+  async function loadPoints(){if(points||pointsLoading||!token||!canPoints())return;pointsLoading=true;const g=epoch;try{const d=await api('route.points');if(g!==epoch)return;points=d&&d.points||{};}catch{if(g===epoch)points=null;}finally{if(g===epoch)pointsLoading=false;}if(g===epoch)homeAgain();if(g===epoch&&page==='map')drawMap();}
   function openRoute(){if(!data||data.master||data.visit)return;if(page==='order')return;draft=pick(data.rows,'all').map(r=>r.id);const nx=nextStop(data.rows);sel=nx?nx.id:draft[0]||'';showPage('order');drawRouteDialog();}
   function locate(){
    if(locating||!token)return;
@@ -388,10 +390,10 @@ const OpsApp=(()=>{
    const finish=(p,e)=>{
     if(g!==epoch||attempt!==locationAttempt||!token||!locating)return;
     clearTimeout(timer);locating=false;btn.disabled=false;busyBtn('routeHere',false);
-    if(p&&Number.isFinite(p.coords.latitude)&&Number.isFinite(p.coords.longitude)){here={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)};btn.textContent='내 위치 확인하고 길안내';show('');return;}
+    if(p&&Number.isFinite(p.coords.latitude)&&Number.isFinite(p.coords.longitude)){here={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)};hereAt=Date.now();btn.textContent='내 위치 확인하고 길안내';show('');homeAgain();return;}
     here=null;btn.textContent='내 위치 확인하고 길안내';
     const msg=e&&e.code===1?'위치 권한이 차단되었습니다. iPhone Safari의 페이지 메뉴 → 웹 사이트 설정 → 위치 → 허용 또는 요청으로 바꿔 주세요. iPhone 설정 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트도 확인해 주세요.':e&&e.code===3?'위치 확인 시간이 초과되었습니다. GPS가 수신되는 곳에서 다시 눌러 주세요.':'현재 위치를 확인하지 못했습니다. 위치 서비스와 네트워크를 확인해 주세요.';
-    show(msg+' 아래 \'위치 확인 없이 길안내\'로도 갈 수 있어요.');
+    show(msg+' 아래 \'위치 확인 없이 길안내\'로도 갈 수 있어요.');if(page==='home')toast(msg);homeAgain();
    };
    timer=setTimeout(()=>finish(null,{code:3}),12000);
    try{nav.geolocation.getCurrentPosition(p=>finish(p),e=>finish(null,e),{enableHighAccuracy:false,timeout:10000,maximumAge:0});}catch(_){finish(null,{code:2});}

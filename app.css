@@ -1487,3 +1487,5 @@ html.m-printing .m-print-sheet{display:block;color:#000;font-size:11pt}
 #app .ops-revisit-go{flex:0 0 auto;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--sep);border-radius:12px;background:var(--card);color:var(--blue-ink,var(--blue));font-weight:750;text-decoration:none}
 #app .ops-revisit .ops-meta{margin:8px 0 0}
 #app .ops-home-next .ops-finish{margin:0}
+#app .ops-home-next-tags .is-far{background:var(--blue-soft);color:var(--blue-ink,var(--blue))}
+#app .ops-home-far{width:100%;min-height:44px;margin:0;font-size:14.5px}

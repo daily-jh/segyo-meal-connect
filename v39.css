@@ -55,3 +55,6 @@
 #app .ops-revisit-go{flex:0 0 auto;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--sep);border-radius:12px;background:var(--card);color:var(--blue-ink,var(--blue));font-weight:750;text-decoration:none}
 #app .ops-revisit .ops-meta{margin:8px 0 0}
 #app .ops-home-next .ops-finish{margin:0}
+/* V3.9.2 다음 집까지 직선거리(위치 허용 때만, 10분 지나면 다시 확인) */
+#app .ops-home-next-tags .is-far{background:var(--blue-soft);color:var(--blue-ink,var(--blue))}
+#app .ops-home-far{width:100%;min-height:44px;margin:0;font-size:14.5px}
