@@ -1439,3 +1439,23 @@ html.m-printing .m-print-sheet{display:block;color:#000;font-size:11pt}
 #app .m-sms .m-sms-open{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:#244e70;color:#fff;font-weight:700;text-decoration:none}
 #app .m-sms .m-sms-item[data-sent="1"] .m-sms-open{background:#e7edf3;color:#244e70}
 #app .m-sms .m-sms-none{color:#8a4b00;font-weight:700}
+/* v39.css */
+#app .ops-team[data-page=home] .ops-progress{display:none}
+#app .ops-home-next{display:grid;gap:10px;margin:0 0 14px}
+#app .ops-home-urgent{margin:0;padding:12px 14px;border-radius:var(--meal-radius);background:var(--meal-urgent-soft);color:var(--meal-urgent);border-left:4px solid var(--meal-urgent);font-weight:700;line-height:1.5}
+#app .ops-home-next-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;width:100%;min-height:0;margin:0;padding:14px 16px;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--sep);border-left:4px solid var(--meal-accent);border-radius:var(--meal-radius);box-shadow:none;font-weight:400}
+#app .ops-home-next-card:hover{background:var(--card)}
+#app .ops-home-next-card:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#app .ops-home-next-head{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:56px;gap:2px}
+#app .ops-home-next-head small{font-size:12px;font-weight:700;color:var(--meal-accent-ink,var(--sub))}
+#app .ops-home-next-head b{font-size:24px;line-height:1.1;font-weight:850;color:var(--meal-accent);font-variant-numeric:tabular-nums}
+#app .ops-home-next-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+#app .ops-home-next-body strong{font-size:19px;line-height:1.3;font-weight:800;overflow-wrap:anywhere}
+#app .ops-home-next-addr{font-size:14px;line-height:1.45;color:var(--sub);overflow-wrap:anywhere}
+#app .ops-home-next-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+#app .ops-home-next-tags em{font-style:normal;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+#app .ops-home-next-tags .is-warn{background:var(--warn-soft);color:var(--warn)}
+#app .ops-home-next-tags .is-note{background:#fff4d6;color:#7a5200}
+#app .ops-route{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:4px 2px 6px;scroll-behavior:auto}
+#app .ops-route::-webkit-scrollbar{display:none}
+#app .ops-route li{flex:0 0 auto}
