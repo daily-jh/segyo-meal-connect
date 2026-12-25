@@ -23,3 +23,18 @@ test('V3.9.1 CSS: 홈 진행 카드 중복 숨김, 배달 점 한 줄, app.css �
  assert.match(app,/\/\* v39\.css \*\//);
  assert.match(html,/app\.css\?v=3\.9\.1/);assert.match(fs.readFileSync(__dirname+'/../sw.js','utf8'),/meal-v3\.9\.1/);
 });
+const weather=fs.readFileSync(__dirname+'/../weather.js','utf8');
+test('V3.9.1 2차 배달 시간은 서버 운영 시간을 따르고 날씨 한 줄 주의를 띄운다',()=>{
+ assert.doesNotMatch(weather,/hour>=12&&hour<=17/);
+ assert.match(weather,/window\.MealWeather=\{setHours/);
+ assert.match(ops,/MealWeather\.setHours\(data\.service\.hours\)/);
+ assert.match(html,/id="weatherLine" class="ops-weather-line"/);
+ for(const t of ['빙판길','비 올 확률','눈 소식','더워요','바람이 세요'])assert.ok(weather.includes(t),t);
+});
+test('V3.9.1 2차 다 마치면 홈에도 요약, 부재·재방문 예정 집은 다시 들를 목록과 길안내',()=>{
+ assert.match(ops,/function revisitList\(rows\)/);
+ assert.match(ops,/\['ABSENT','RESCHEDULED'\]\.includes\(r\.status\)/);
+ assert.match(ops,/box\.append\(finished\(p,visit,rows\)\)/);
+ assert.match(ops,/a\.rel='noopener noreferrer'/);
+ assert.match(css,/\.ops-quick\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});

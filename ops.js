@@ -173,11 +173,18 @@ const OpsApp=(()=>{
    if((filter==='pending'&&done)||(filter==='done'&&!done)||($('stopSearch')&&$('stopSearch').value.trim())){filter='all';if($('stopSearch'))$('stopSearch').value='';drawTeam();}
    const card=document.getElementById('record-'+r.id)||document.getElementById('stop-'+r.id);if(card&&card.scrollIntoView){card.scrollIntoView({behavior:calm()?'auto':'smooth',block:'center'});pulse(card,'is-flash');}
   }
-  function finished(p,visit){
+  function revisitList(rows){
+   const list=(Array.isArray(rows)?rows:[]).filter(r=>['ABSENT','RESCHEDULED'].includes(r.status)).sort((a,b)=>(a.sequence||0)-(b.sequence||0));if(!list.length)return null;
+   const wrap=el('div','','ops-revisit');wrap.append(el('h4','한 번 더 들러 볼 집 '+list.length+'곳','ops-revisit-title'));const ul=el('ul','','ops-revisit-list');
+   const prov=($('routeProvider')&&$('routeProvider').value)||'naver';
+   for(const r of list){const li=el('li');const t=el('span','','ops-revisit-name');t.append(el('strong',r.sequence+'. '+r.name),el('small',label(RESULTS,r.status)||'다시 방문'));li.append(t);const href=navHref(r,prov);if(href){const a=el('a','길안내','button secondary ops-revisit-go');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('referrerpolicy','no-referrer');a.setAttribute('aria-label',r.sequence+'번 '+r.name+' 길안내 열기');li.append(a);}ul.append(li);}
+   wrap.append(ul,el('p','다시 가서 전해 드렸다면 복지관에 알려 주세요. 기록 고치기는 담당자가 해요.','ops-meta'));return wrap;
+  }
+  function finished(p,visit,rows){
    const box=el('div','','ops-finish');box.append(el('h3',visit?'오늘 내방 수령을 모두 기록했어요':'오늘 배달을 모두 기록했어요'));
    const ul=el('ul','','ops-finish-stats');
    for(const [t,n] of [['전달',p.delivered],['다른 결과',p.other],['확인 필요',p.followUp+p.urgent]]){const li=el('li');li.append(el('strong',n),el('span',t));ul.append(li);}
-   box.append(ul,el('p',p.urgent?'긴급상황으로 기록한 분이 있어요. 복지관에 연락했는지 한 번 더 확인해 주세요.':'수고 많으셨어요. 다 끝났으면 로그아웃해 주세요.','ops-meta'));if(!p.urgent){const out=el('button','로그아웃하고 마치기','secondary ops-finish-out');out.type='button';out.addEventListener('click',()=>safeLogout('수고 많으셨어요. 로그아웃했어요.'));box.append(out);}return box;
+   box.append(ul);if(!visit){const again=revisitList(rows);if(again)box.append(again);}box.append(el('p',p.urgent?'긴급상황으로 기록한 분이 있어요. 복지관에 연락했는지 한 번 더 확인해 주세요.':'수고 많으셨어요. 다 끝났으면 로그아웃해 주세요.','ops-meta'));if(!p.urgent){const out=el('button','로그아웃하고 마치기','secondary ops-finish-out');out.type='button';out.addEventListener('click',()=>safeLogout('수고 많으셨어요. 로그아웃했어요.'));box.append(out);}return box;
   }
   function drawHomeNext(rows,p,visit){
    const box=$('homeNext');if(!box)return;box.replaceChildren();const nx=visit?null:nextStop(rows);
@@ -187,6 +194,7 @@ const OpsApp=(()=>{
     const body=el('span','','ops-home-next-body');body.append(el('strong',nx.name),el('span',[nx.address,nx.detail].filter(Boolean).join(' ')||'주소 없음','ops-home-next-addr'));
     const tags=el('span','','ops-home-next-tags');if(nx.assignment!=='확정')tags.append(el('em','배정 미확정','is-warn'));if(nx.caution)tags.append(el('em','출입·유의사항 있음','is-note'));if(tags.children&&tags.children.length)body.append(tags);
     b.append(head,body);b.addEventListener('click',()=>showPage('delivery'));box.append(b);}
+   else if(p.total&&!p.left&&data.mode==='OPERATION')box.append(finished(p,visit,rows));
    box.hidden=!(box.children&&box.children.length);
   }
   function centerStrip(strip,item){if(!strip||!item||!strip.getBoundingClientRect||!item.getBoundingClientRect)return;const a=strip.getBoundingClientRect(),b=item.getBoundingClientRect();if(!a.width)return;strip.scrollLeft+=b.left-a.left-(a.width-b.width)/2;}
@@ -196,11 +204,11 @@ const OpsApp=(()=>{
    const visit=!!data.visit;$('teamName').textContent=data.label||data.team;$('teamDate').textContent=data.service&&data.service.date?dayText(data.service.date)+(visit?' 내방 수령':' 배달'):'';
    const note=$('modeNote');note.hidden=data.mode==='OPERATION';if(data.mode!=='OPERATION')note.textContent='지금은 조회 전용이에요. 운영이 시작되면 결과를 기록할 수 있어요.';
    $('doneText').textContent='기록 '+p.done+' / '+p.total+'가정';$('leftText').textContent=p.left?(visit?'아직 안 오신 분 '+p.left+'명':'남은 배달 '+p.left+'곳'):(visit?'오늘 내방 수령을 모두 기록했어요':'오늘 배달을 모두 기록했어요');{const lt=$('leftText');if(lt.dataset){const v=String(p.left);if(lt.dataset.v!==undefined&&lt.dataset.v!==v&&lt.classList){lt.classList.remove('is-bump');void lt.offsetWidth;lt.classList.add('is-bump');}lt.dataset.v=v;}}
-   $('progress').max=Math.max(p.total,1);$('progress').value=p.done;$('deliveredText').textContent='전달 완료 '+p.delivered+'건';const summary=$('homeSummary');summary.replaceChildren();for(const [title,n,kind] of [['전체 배정',p.total,'total'],['남은 가정',p.left,'left'],['기록 완료',p.done,'done'],['전달 완료',p.delivered,'delivered']]){const m=el('div','','ops-home-metric');m.dataset.kind=kind;m.append(el('small',title),el('strong',n));summary.append(m);}$('deliveryHeading').textContent=visit?'내방 수령':'배달 진행';$('deliveryGate').textContent=visit?'방문하신 분을 기록 현황에서 선택해 주세요.':nextStop(rows)?.assignment!=='확정'&&p.left?'다음 배정이 미확정입니다. 담당자에게 확인하거나 순서를 조정해 주세요.':'현재 가정의 배달 결과와 안부를 저장하면 다음 배달지로 이동합니다.';$('tabMap').hidden=visit;$('tabOrder').hidden=visit;$('teamView').dataset.visit=visit?'1':'';{const nx=nextStop(rows),hn=$('homeNav');if(hn){const href=!visit&&nx?navHref(nx,($('routeProvider')&&$('routeProvider').value)||'naver'):'';hn.hidden=!href;if(href){hn.href=href;hn.setAttribute('aria-label',nx.sequence+'번 배달지까지 길안내 열기');}else if(hn.removeAttribute)hn.removeAttribute('href');}for(const q of document.querySelectorAll('[data-visit-hide]'))q.hidden=visit;}drawHomeNext(rows,p,visit);$('homeStart').textContent=visit?'내방 기록하기':!p.left&&p.total?'오늘 마무리 보기':p.done?'이어서 배달하기':'배달 시작하기';
+   $('progress').max=Math.max(p.total,1);$('progress').value=p.done;$('deliveredText').textContent='전달 완료 '+p.delivered+'건';const summary=$('homeSummary');summary.replaceChildren();for(const [title,n,kind] of [['전체 배정',p.total,'total'],['남은 가정',p.left,'left'],['기록 완료',p.done,'done'],['전달 완료',p.delivered,'delivered']]){const m=el('div','','ops-home-metric');m.dataset.kind=kind;m.append(el('small',title),el('strong',n));summary.append(m);}$('deliveryHeading').textContent=visit?'내방 수령':'배달 진행';$('deliveryGate').textContent=visit?'방문하신 분을 기록 현황에서 선택해 주세요.':nextStop(rows)?.assignment!=='확정'&&p.left?'다음 배정이 미확정입니다. 담당자에게 확인하거나 순서를 조정해 주세요.':'현재 가정의 배달 결과와 안부를 저장하면 다음 배달지로 이동합니다.';$('tabMap').hidden=visit;$('tabOrder').hidden=visit;$('teamView').dataset.visit=visit?'1':'';{const nx=nextStop(rows),hn=$('homeNav');if(hn){const href=!visit&&nx?navHref(nx,($('routeProvider')&&$('routeProvider').value)||'naver'):'';hn.hidden=!href;if(href){hn.href=href;hn.setAttribute('aria-label',nx.sequence+'번 배달지까지 길안내 열기');}else if(hn.removeAttribute)hn.removeAttribute('href');}for(const q of document.querySelectorAll('[data-visit-hide]'))q.hidden=visit;}drawHomeNext(rows,p,visit);if(win.MealWeather&&data.service&&data.service.hours)win.MealWeather.setHours(data.service.hours);$('homeStart').textContent=visit?'내방 기록하기':!p.left&&p.total?'오늘 마무리 보기':p.done?'이어서 배달하기':'배달 시작하기';
    const q=$('stopSearch')?$('stopSearch').value:'';const next=visit?null:nextStop(rows);$('nextCard').replaceChildren();
    drawRoute(rows,visit?null:pick(rows,'pending')[0]);$('routeOpen').hidden=visit||!rows.length;
    if(next){const box=el('div','','ops-next-wrap');const card=stopCard(next,true);if(lastNext&&lastNext!==next.id)card.classList.add('is-enter');box.append(el('h3','다음 배달지','ops-label'),card);$('nextCard').append(box);}
-   else if(p.total&&!p.left&&data.mode==='OPERATION')$('nextCard').append(finished(p,visit));
+   else if(p.total&&!p.left&&data.mode==='OPERATION')$('nextCard').append(finished(p,visit,rows));
    lastNext=next?next.id:'';
    for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
    if($('opsTabs').dataset)$('opsTabs').dataset.at=filter;
