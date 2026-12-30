@@ -83,3 +83,5 @@ function previewTrialRecords(){const m=previewTrialRecords_();Logger.log(m);retu
 function clearTrialRecords(){clearGridCache_();const m=clearTrialRecords_();clearGridCache_();Logger.log(m);return m;}
 function previewResetRecords(){const m=previewResetRecords_();Logger.log(m);return m;}
 function resetAllRecords(){clearGridCache_();const m=resetAllRecords_();clearGridCache_();Logger.log(m);return m;}
+function previewCompleteLastDelivery(){const m=previewCompleteLastDelivery_();Logger.log(m);return m;}
+function completeLastDelivery(){clearGridCache_();const m=completeLastDelivery_();clearGridCache_();Logger.log(m);return m;}
