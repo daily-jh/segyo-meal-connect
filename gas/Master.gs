@@ -105,3 +105,53 @@ function opsReassign_(id,q){
  opsAudit_(ss,id,'배정 변경',q.assignment_id,plan.from+' → '+plan.team+' '+plan.sequence+'번');
  return {saved:true,team:plan.teamName,sequence:plan.sequence};
 }
+
+// ===== V3.9.4 지난 배달일 사후 일괄 완료(지훈 팀장, 2026-12-30) =====
+// 봉사자분들께 앱 사용 안내를 하지 못해 기록 없이 배달이 끝난 날, 담당자가 '전 가정 배달 완료'를 확인한 뒤 편집기에서 한 번에 남긴다.
+// 대상: 배달팀(마스터 TEAM-00·내방 TEAM-90 제외)의 '확정' 배정 가운데 그 배달일 기록이 아직 없는 집. 이미 기록된 집은 건드리지 않는다.
+// 결과 = 전달완료(대면), 안부 = 확인하지 못함(실제 안부는 모르므로 지어내지 않는다). 12번째 칸에 표시를 남기고 접근기록에 한 줄을 더한다.
+// 날짜 = 오늘(한국 시간) 또는 그 전의 가장 가까운 배달일(둘째·넷째 월요일). 다시 실행해도 같은 집을 두 번 기록하지 않는다.
+const OPS_BULK_MARK='사후 일괄 완료(앱 사용 안내 전, 담당자 확인)';
+function opsDay_(x){const m=/^(\d{4})[-.\/]\s*(\d{1,2})[-.\/]\s*(\d{1,2})\.?$/.exec(pilotClean_(x));return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';}
+function opsLastDeliveryDay_(now){
+ let t=now.getTime()+9*3600e3;
+ for(let i=0;i<40;i++,t-=864e5){const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth(),dd=d.getUTCDate();if(opsIsDeliveryDay_(y,m,dd))return y+'-'+String(m+1).padStart(2,'0')+'-'+String(dd).padStart(2,'0');}
+ throw Error('최근 배달일을 찾지 못했어요.');
+}
+// Pure part: rows to append for one delivery day.
+function opsPlanCompleteDay_(data,grid,date,stamp,uuid){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('INVALID_REQUEST');
+ const teams=pilotRecords_(data.teams,'teams'),assignments=pilotRecords_(data.assignments,'assignments'),done={};
+ (grid||[]).slice(1).forEach(r=>{if(pilotClean_(r[0])&&opsDay_(r[8])===date)done[pilotClean_(r[1])]=true;});
+ const rows=[],byTeam={};let already=0,unconfirmed=0;
+ teams.forEach(t=>{
+  const id=pilotClean_(t[0]);if(id===PILOT_MASTER_ID||id===PILOT_VISIT_ID||!/^TEAM-\d{2,}$/.test(id))return;
+  let route;try{route=pilotRoute_(data,id);}catch(e){if(e.message==='FORBIDDEN')return;throw e;}
+  route.rows.forEach(x=>{
+   if(done[x.id]){already++;return;}
+   if(x.assignment!=='확정'){unconfirmed++;return;}
+   const a=assignments.find(r=>pilotClean_(r[0])===x.id);
+   rows.push([uuid(),x.id,id,pilotClean_(a[6])||'1',RESULT_KO.DELIVERED_DIRECT,WELL_KO.UNCHECKED,stamp,pilotClean_(a[2]),date,x.quantity||'',pilotClean_(a[1]),OPS_BULK_MARK]);
+   done[x.id]=true;byTeam[route.team]=(byTeam[route.team]||0)+1;
+  });
+ });
+ return {date:date,rows:rows,byTeam:byTeam,already:already,unconfirmed:unconfirmed};
+}
+function opsCompleteText_(p,saved){
+ const list=Object.keys(p.byTeam).map(k=>k+' '+p.byTeam[k]+'집').join(', ');
+ return p.date+' 배달 '+(saved?'완료 기록 '+p.rows.length+'건을 남겼습니다':'완료로 기록할 집 '+p.rows.length+'곳')+(list?' ('+list+')':'')+
+  ' · 이미 기록이 있는 집 '+p.already+'곳은 그대로'+(p.unconfirmed?' · 배정이 미확정인 '+p.unconfirmed+'곳은 빼 두었습니다(배달배정에서 확정으로 바꾼 뒤 다시 실행)':'')+
+  (saved||!p.rows.length?'':' · 남기려면 completeLastDelivery를 실행하세요.');
+}
+function previewCompleteLastDelivery_(){adminIdentity_();const ss=db_();return opsCompleteText_(opsPlanCompleteDay_(pilotData_(ss),opsLogGrid_(ss),opsLastDeliveryDay_(new Date()),'',()=>''),false);}
+function completeLastDelivery_(){
+ adminIdentity_();
+ return locked_(()=>{
+  const ss=db_(),stamp=Utilities.formatDate(new Date(),'Asia/Seoul',"yyyy-MM-dd'T'HH:mm:ssXXX");
+  const p=opsPlanCompleteDay_(pilotData_(ss),opsLogGrid_(ss),opsLastDeliveryDay_(new Date()),stamp,()=>Utilities.getUuid());
+  if(!p.rows.length)return opsCompleteText_(p,true);
+  const log=sheet_(ss,'DELIVERY_LOG');p.rows.forEach(r=>log.appendRow(r));SpreadsheetApp.flush();
+  opsAudit_(ss,'편집기','사후 일괄 완료','배달기록 '+p.date,p.rows.length+'건 · 사유: 봉사자 앱 사용 안내 전, 담당자가 전 가정 배달 완료 확인');
+  return opsCompleteText_(p,true);
+ });
+}
